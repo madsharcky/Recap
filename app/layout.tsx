@@ -94,6 +94,11 @@ h3 { font-family: var(--font-text); letter-spacing: -0.01em; }
             __html: `try { var p = localStorage.getItem("recap-palette"); if (p === "a" || p === "b" || p === "c") document.documentElement.dataset.palette = p; } catch (e) {}`,
           }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)`,
+          }}
+        />
       </head>
       <body>
         <SiteHeader />

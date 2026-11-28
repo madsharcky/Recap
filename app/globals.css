@@ -106,3 +106,100 @@
   /* prototype affordance for the desktop review: hidden on a phone */
   .palette-switcher { display: none; }
 }
+
+/*
+  Tour detail (#4) page CSS — the itinerary list (day rows or time blocks), the
+  inclusions/exclusions checklist, the deposit line and the similar-tour cards.
+  The kit has no recipe for these; keep them flat, on the page's own tokens.
+*/
+.itinerary {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.itinerary__row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 2fr;
+  gap: var(--s-2) var(--s-5);
+  align-items: baseline;
+  padding: var(--s-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.itinerary__row p {
+  margin: 0;
+}
+.itinerary__day,
+.itinerary__time {
+  font-family: var(--font-text, system-ui, sans-serif);
+  font-size: var(--t-small);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--p-ink);
+  white-space: nowrap;
+}
+.itinerary--time .itinerary__row {
+  grid-template-columns: minmax(140px, 1fr) 2fr;
+}
+@media (max-width: 639px) {
+  .itinerary__row {
+    grid-template-columns: 1fr;
+    gap: var(--s-1);
+  }
+}
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.checklist li {
+  font-size: var(--t-body, 17px);
+  line-height: 1.5;
+}
+.deposit-line {
+  margin: var(--s-5) 0 var(--s-4);
+  font-size: var(--t-lead, 20px);
+  line-height: 1.45;
+}
+.deposit-line b { font-weight: 600; }
+.card--similar h3 a { color: var(--ink); text-decoration: none; }
+.card--similar h3 a:hover { color: var(--p-accent); }
+.card__photo {
+  display: block;
+  width: calc(100% + 2 * var(--c-pad, 28px));
+  margin: calc(-1 * var(--c-pad, 28px)) calc(-1 * var(--c-pad, 28px)) var(--s-4);
+  height: 200px;
+  object-fit: cover;
+  background: var(--surface);
+  border-radius: var(--c-r, 20px) var(--c-r, 20px) 0 0;
+}
+@media (min-width: 1024px) {
+  .card--similar h3 { font-size: 17px; }
+}
+
+/* the page never runs past the right line: pin the hero media to the wrap's box.
+   (The kit's .hero__media rule leaves the media's left/right off the page's own lines
+   in some rendering paths — the fix lives here, not in the kit's files.) */
+.hero--split .hero__media { left: 0; right: 0; }
+
+/* tour detail — the itinerary / inclusions section photo: full height of the right column of the split */
+.itinerary-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--surface);
+  border-radius: var(--r-md, 12px);
+}
+@media (max-width: 639px) {
+  .itinerary-photo { height: auto; max-height: 480px; }
+}
+
+/* tour detail split sections: one grid row that fills the wrap, so the photo fills its column */
+section.split > .wrap.grid { grid-template-rows: minmax(0, 1fr); align-content: stretch; align-items: stretch; }
+section.split > .wrap.grid > .itinerary-photo { height: 100%; }

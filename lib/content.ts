@@ -233,6 +233,15 @@ export type ReferencePrice = {
   };
 };
 
+/*
+  An itinerary block is one line of the tour's shape: for the half-day archetype it is a time block
+  (the client's own words, not a made-up schedule); for the multi-day archetype it is a day row,
+  whose text is an honest placeholder until the client confirms the itinerary.
+*/
+export type ItineraryBlock =
+  | { kind: "time"; time: string; text: string }
+  | { kind: "day"; text: string; placeholder?: boolean };
+
 export type Tour = {
   slug: string;
   name: string;
@@ -245,11 +254,14 @@ export type Tour = {
   languages: string[];
   /** the client has not provided a meeting point — always marked pending */
   meetingPoint: null;
-  itinerary: string[];
+  itinerary: ItineraryBlock[];
   inclusions: string[];
   exclusions: string[];
   referencePrice: ReferencePrice;
   photo: Photo;
+  /** the honest headline the hero h1 shows — the tour name plus where it starts (Nairobi);
+      derived from the brief, never invented */
+  headline: string;
   /** every archetype in this module is a draft pending the client's confirmation */
   status: "draft";
 };
@@ -258,6 +270,7 @@ export const TOURS: Tour[] = [
   {
     slug: "3-day-masai-mara-safari",
     name: "3-Day Masai Mara Safari Package",
+    headline: "3-Day Masai Mara Safari from Nairobi",
     archetype: "multi-day safari Package",
     category: "wildlife",
     duration: "3 days / 2 nights",
@@ -266,7 +279,13 @@ export const TOURS: Tour[] = [
     vehicle: "4x4 Land Cruiser or Safari Van",
     languages: ["English", "Swahili"],
     meetingPoint: null,
-    itinerary: [],
+    // Three day rows (the safari runs 3 days / 2 nights, stated in the duration); each is an honest
+    // placeholder — the itinerary is confirmed per customer on WhatsApp, not invented here.
+    itinerary: [
+      { kind: "day", text: "Confirmed per customer on WhatsApp", placeholder: true },
+      { kind: "day", text: "Confirmed per customer on WhatsApp", placeholder: true },
+      { kind: "day", text: "Confirmed per customer on WhatsApp", placeholder: true },
+    ],
     inclusions: [
       "Transport in a suitable safari vehicle",
       "Professional driver-guide service",
@@ -293,6 +312,7 @@ export const TOURS: Tour[] = [
   {
     slug: "half-day-nairobi-national-park-tour",
     name: "Half-Day Nairobi National Park Tour",
+    headline: "Half-Day Nairobi National Park Tour",
     archetype: "half-day city tour",
     category: "wildlife",
     duration: "Half day (approx. 5 hours, from 6:00 AM to 11:00 AM)",
@@ -301,7 +321,11 @@ export const TOURS: Tour[] = [
     vehicle: "Toyota Noah / Voxy for city tours",
     languages: ["English", "Swahili"],
     meetingPoint: null,
-    itinerary: ["Depart Nairobi at about 6:00 AM", "Explore Nairobi National Park", "Return to Nairobi by about 11:00 AM"],
+    itinerary: [
+      { kind: "time", time: "About 6:00 AM", text: "Depart Nairobi" },
+      { kind: "time", time: "", text: "Explore Nairobi National Park" },
+      { kind: "time", time: "About 11:00 AM", text: "Return to Nairobi" },
+    ],
     inclusions: [
       "Transport in a suitable city vehicle",
       "Professional driver-guide service",
@@ -410,8 +434,22 @@ export const COPY = {
     lead: "RECAP Tours and Travel plans safaris, nature escapes, coastal stays and cultural experiences around Kenya — every tour tailored to your schedule and your budget.",
   },
   tourDetail: {
-    h1Prefix: "",
-    leadPlaceholder: "Ask a driver-guide on WhatsApp for this tour's current options.",
+    kickerSuffix: "Reference price — final cost set per customer",
+    heroActions: { quote: "Get a quote", whatsapp: "Ask on WhatsApp" },
+    itineraryHeading: "Itinerary",
+    itinerarySub: {
+      day: "The trip runs 3 days and 2 nights — the day-by-day rhythm is set per customer.",
+      time: "The trip runs about 5 hours — the schedule is set per customer.",
+    },
+    inclusionsHeading: "What is included",
+    exclusionsHeading: "What is not included",
+    exclusionsPending: "None are listed for this package yet — exclusions are set per customer.",
+    detailsHeading: "Price and details",
+    detailsLead: "The reference price is a starting point — the final cost, vehicle option and meeting point are set per customer.",
+    meetingPending: "Set per customer — ask a driver-guide on WhatsApp.",
+    deposit: "A deposit is required to confirm — the amount and your payment link follow by WhatsApp.",
+    customNote: "Can't find the details you want? Every package can be tailored — accommodation, activities or travel dates. Ask for a custom tour and we will reply on WhatsApp.",
+    closingHeading: "Ready to plan it with us?",
   },
   about: {
     h1: "About RECAP",
