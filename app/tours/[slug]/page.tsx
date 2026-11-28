@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- the design kit is plain files from public/assets, not next/image; the hero photo and section photos are kit-rendered images. */
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import Moments from "@/components/moments";
 import { COPY, CONTACTS, CATEGORIES, TOURS, getTour } from "@/lib/content";
 
 /*
@@ -181,6 +182,7 @@ export default async function TourDetail({ params }: PageProps<"/tours/[slug]">)
 
       {/* the closing call — the dealt word-highlight moment, the deposit line and the offer — the one
           booking surface of the page */}
+      <Moments />
       <section className="section statement" id="closing" data-moment="word-highlight" aria-label="Ready to plan it with us?">
         <div className="wrap">
           <p className="t-label">{d.closingHeading}</p>

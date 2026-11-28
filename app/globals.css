@@ -109,8 +109,8 @@
 
 /*
   Tour detail (#4) page CSS — the itinerary list (day rows or time blocks), the
-  inclusions/exclusions checklist, the deposit line and the similar-tour cards.
-  The kit has no recipe for these; keep them flat, on the page's own tokens.
+  inclusions/exclusions checklist and the deposit line. The kit has no recipe
+  for these; keep them flat, on the page's own tokens.
 */
 .itinerary {
   list-style: none;
@@ -167,21 +167,6 @@
   line-height: 1.45;
 }
 .deposit-line b { font-weight: 600; }
-.card--similar h3 a { color: var(--ink); text-decoration: none; }
-.card--similar h3 a:hover { color: var(--p-accent); }
-.card__photo {
-  display: block;
-  width: calc(100% + 2 * var(--c-pad, 28px));
-  margin: calc(-1 * var(--c-pad, 28px)) calc(-1 * var(--c-pad, 28px)) var(--s-4);
-  height: 200px;
-  object-fit: cover;
-  background: var(--surface);
-  border-radius: var(--c-r, 20px) var(--c-r, 20px) 0 0;
-}
-@media (min-width: 1024px) {
-  .card--similar h3 { font-size: 17px; }
-}
-
 /* the page never runs past the right line: pin the hero media to the wrap's box.
    (The kit's .hero__media rule leaves the media's left/right off the page's own lines
    in some rendering paths — the fix lives here, not in the kit's files.) */
