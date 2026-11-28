@@ -34,6 +34,10 @@ After adding or deleting a route, run `npx next typegen` before relying on the `
 
 The kit is served as plain CSS from `public/assets/`, linked in `app/layout.tsx` (never imported through the bundler) — that file's ordered `<link>` notes are the index. `backgrounds.css` is linked but `backgrounds.js` is NOT loaded: ground tints (`--g-k`, `--g-kl`, `--g-kd`) keep the CSS default (`1`), so grounds render at full strength and no contrast-headroom detection runs. If a palette is ever swapped or a dark ground is used, check that before adding/editing one.
 
+### Dev server and stale CSS
+
+After editing CSS, confirm the served stylesheet actually contains the new rule before re-checking (page HTML and `/_next/static/chunks/*.css` can both be stale under a running dev server — kill it, `rm -rf .next`, and restart). The production-mode smoke check ships with the repo: `npm run smoke` (needs `npm run build` first).
+
 ### Hindsight (persistent memory)
 
 Use Hindsight (hindsight_retain / hindsight_recall / hindsight_reflect) as well as the local Memory tool — the bank is the cross-session source for client, project and environment facts, not just per-session state. Memory entries are retained asynchronously ("Memory queued for storage") and may take up to ~10 minutes before a recall/reflect can reliably return them — don't claim a fact is stored until a recall confirms it or the wait is sufficient.
