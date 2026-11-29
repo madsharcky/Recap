@@ -377,6 +377,15 @@ main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex
 
 
 
+/* the featured tours section is two screens on a phone: the cards fill the slack, so the
+   second screen is not a short row over empty ground */
+@media (max-width: 639px) {
+  main > section#featured > .wrap { display: flex; flex-direction: column; }
+  main > section#featured > .wrap > .grid { display: grid; flex: 1 1 auto; align-content: stretch; grid-auto-rows: 1fr; }
+  main > section#featured > .wrap > .grid > .span-6 { display: flex; min-height: 0; }
+  main > section#featured > .wrap > .grid > .span-6 > .tour-card { flex: 1 1 auto; }
+}
+
 /* the why RECAP split on a phone: the column stacks, the strip pins to the column's own bottom */
 @media (max-width: 639px) {
   .split > .wrap.grid > .split__text,
