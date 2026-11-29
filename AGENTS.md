@@ -38,6 +38,10 @@ The kit is served as plain CSS from `public/assets/`, linked in `app/layout.tsx`
 
 Visual quality gate for pages: see `docs/agents/design-gate.md` (workflow, verdict trust order, waivers).
 
+### Pre-commit hook
+
+Not installed by default. Run `npm run setup:hooks` once after cloning — it installs a local pre-commit hook (lint + the class contract) that runs offline before every commit. Hook is a local file in `.git/hooks/`, never committed; CI re-runs the full lint + build + test on every PR.
+
 ### Dev server and stale CSS
 
 After editing CSS, confirm the served stylesheet actually contains the new rule before re-checking (page HTML and `/_next/static/chunks/*.css` can both be stale under a running dev server — kill it, `rm -rf .next`, and restart). The production-mode smoke check ships with the repo: `npm run smoke` (needs `npm run build` first). It also guards a stale built stylesheet — every class defined in `app/globals.css` must survive into the built bundle, or it fails with "built stylesheet is stale".
