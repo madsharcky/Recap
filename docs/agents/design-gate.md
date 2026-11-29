@@ -16,7 +16,7 @@ After a page build, before reporting a page as done:
 Keep the gate in the foreground (one run at a time, 10-minute timeout) — never background it. If you must back it, end the turn and act only on the completion notification; do not foreground-wait on it (a `sleep` polling a backgrounded gate hung this exact run and got cut short by the user).
 
 The gate takes ~8–10 minutes per run. Iterate to a stable state first — fill the layout
-problems, the closing-section split, the copy, the moment — and do not restart the gate mid-fix. Killing and restarting on a half-changed page burns 10 minutes per round for a verdict that describes a build that doesn't exist. That means one gate run per page change: after all fixes settle, not one per edit. Before the gate, confirm the built stylesheet serves the new rule (`curl` the served CSS and grep the changed class; if it doesn't, rebuild with `rm -rf .next && npm run build`) — the built bundle can be stale even when you just built, and `npm run smoke`'s built-CSS guard will also fail with "built stylesheet is stale" if it is.
+problems, the closing-section split, the copy, the moment — and do not restart the gate mid-fix. Killing and restarting on a half-changed page burns 10 minutes per round for a verdict that describes a build that doesn't exist. That means one gate run per page change: after all fixes settle, not one per edit. Batch the fixes, then rebuild (`rm -rf .next && npm run build`), then one gate run — never gate mid-fix, never re-gate between a CSS fix and a copy fix. Before the gate, confirm the built stylesheet serves the new rule (`curl` the served CSS and grep the changed class; if it doesn't, rebuild with `rm -rf .next && npm run build`) — the built bundle can be stale even when you just built, and `npm run smoke`'s built-CSS guard will also fail with "built stylesheet is stale" if it is.
 
 ## Verdict trust order
 
@@ -44,6 +44,15 @@ Empty categories (no live tours in the module) use plain `.cat-col` / `.cat-phot
 A split photograph uses the shared `.split__photo` column with an `img.split-photo` (`app/globals.css`: `.split > .wrap.grid > .split__photo .split-photo`) — never a parallel class: check this selector before adding one, the shared pattern is what the other split sections (why-RECAP, how) already use and what the gate's container-edges/split-pair rules read.
 
 Cards keep `.fill` + `.tour-card__photo` so the card visual reads as a real photograph (the hole/fill checks); every card carries its photo's fill rather than an empty band.
+
+## Sharp photo gotcha
+
+The stand-in photo variants in public/assets/photos/ are named "-500"/"-960" but
+are not really 500/960px — a "-500" file can be ~390x292. A cell stretched taller
+than the source (e.g. a phone photo filled to 100% of a two-screen split) fails
+photo-upscale. Either drop the srcSet for that image and use the full-size file,
+or stop stretching the cell taller than the source supports. Inline the cell
+rule last in globals.css so it wins over the kit's 360px phone cap.
 
 ## Verifying the page is right
 

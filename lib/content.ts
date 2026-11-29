@@ -447,6 +447,19 @@ export const FAQ: Faq[] = [
 
 /* ----------------------------------------------------------- copy */
 
+/**
+  The three differentiators, in the business's own voice. The client brief (Q11)
+  phrases the third with an umbrella word that collapses many distinct nations
+  and cultures into a single label; the site does NOT use that framing. The
+  third differentiator is instead the actual, specific claim: Nairobi-based and
+  Kenyan, guided by a licensed individual guide.
+*/
+const DIFFERENTIATORS = [
+  "Professional service — every client is made to feel that their journey was thoughtfully created for them.",
+  "Personalised experiences — every tour is tailored to your schedule and your budget.",
+  "Genuine Kenyan hospitality — Nairobi-based, guided by a licensed individual guide.",
+] as const;
+
 export const COPY = {
   home: {
     h1: "Safaris and tours across Kenya",
@@ -464,11 +477,7 @@ export const COPY = {
     whyHeading: "Why RECAP",
     whyLead:
       "RECAP is a professional tour operator based near Nairobi, shaped by academic training, hospitality-industry experience and practical exposure to travel operations — including a tourism attachment in Rwanda.",
-    whyPromises: [
-      "Professional service — every client is made to feel that their journey was thoughtfully created for them.",
-      "Personalised experiences — every tour is tailored to your schedule and your budget.",
-      "Authentic African hospitality — Nairobi-based, guided by a licensed individual guide.",
-    ],
+    whyPromises: [...DIFFERENTIATORS],
     howHeading: "How a booking runs",
     howSub: "Three steps from a first message to a confirmed trip.",
     howSteps: [
@@ -523,17 +532,27 @@ export const COPY = {
   },
   about: {
     h1: "About RECAP",
+    kicker: "RECAP Tours and Travel",
     lead: "RECAP Tours and Travel is a professional tour operator based near Nairobi, built on a passion for travel, tourism and hospitality — and on a desire to connect people with meaningful experiences.",
+    fact: "From Nairobi, Kenya — where every tour starts",
+    heroActions: { quote: "Get a quote", tours: "See the tours" },
+    storyHeading: "Our history",
     story:
       "The business was born out of a passion for travel, tourism and hospitality and the desire to connect people with meaningful experiences. It is shaped by academic training, hospitality-industry experience and practical exposure to travel operations — including a tourism attachment in Rwanda, where tour operations, destination experiences, cultural tourism and hospitality were learned hands on with international travellers.",
-    promises:
-      "Professional service, personalised experiences and authentic African hospitality: every client is made to feel that their journey was thoughtfully created for them.",
+    promisesHeading: "What makes RECAP different",
+    promises: [...DIFFERENTIATORS],
+    credentialsHeading: "Credentials and accreditation",
     credentials: [
       { name: "Individual tour guide licence", state: "Held" },
       { name: "Tour operator licence", state: "In progress" },
     ],
+    credentialsFutureLabel: "More accreditations",
+    credentialsFutureNote: "This slot opens as the business grows.",
     credentialsNote:
       "The credentials and accreditation section is updated as the business grows.",
+    closingHeading: "Ready to plan it with us?",
+    closingDeposit:
+      "A deposit is required to confirm — the amount and your payment link follow by WhatsApp.",
   },
   contact: {
     h1: "Contact us",
