@@ -231,7 +231,7 @@ font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
 - Palette: the strongest earth-tone identity of the set — warm brown
   `#614743` (319), burnt orange `#cd6100` (122), cream `#f1ebdf` (114).
 - Fonts: Inter (500/700) for UI/body + Playfair Display (400) for display.
-  A proven modern-luxury pairing for African hospitality.
+  A proven modern-luxury pairing for Kenyan hospitality.
 ```css
 /* Serena (extracted) */
 --serena-brown: #614743;
