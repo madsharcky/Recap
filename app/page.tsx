@@ -269,11 +269,14 @@ export default function Home() {
 
       {/* the testimonials empty state — one honest line, a decorative quote mark and the follow-along links */}
       <section className="section testimonials" id="testimonials" aria-labelledby="testimonials-h">
-        <div className="wrap">
-          <p className="testimonials__mark" aria-hidden="true">&ldquo;</p>
-          <div className="testimonials__body">
+        <div className="wrap grid">
+          <div className="testimonials__main">
+            <p className="testimonials__mark" aria-hidden="true">&ldquo;</p>
             <h2 id="testimonials-h">{c.testimonialsHeading}</h2>
             <p>{c.testimonialsLine}</p>
+          </div>
+          <aside className="testimonials__follow" aria-label={c.testimonialsFollow}>
+            <p className="t-label">{c.testimonialsFollow}</p>
             <div className="testimonials__links">
               <a className="testimonials__link" href={CONTACTS.instagram.href} data-placeholder="">
                 {ICON.instagram}
@@ -284,7 +287,7 @@ export default function Home() {
                 Facebook
               </a>
             </div>
-          </div>
+          </aside>
         </div>
       </section>
 
