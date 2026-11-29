@@ -344,6 +344,21 @@ main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex
 .credential__state b { color: var(--ink); font-weight: 600; }
 .credentials__note { margin: 0; font-size: var(--t-small); color: var(--muted); }
 
+/* about (#7): the story split is one screen tall; its column is slightly tighter than the shared pattern so the content lands above the bottom padding */
+.section.split--story > .wrap.grid > .split__text { gap: var(--s-4); }
+
+/* about: the three credential slots (two held and one growable) share a row, and the growable slot is an honest dashed placeholder, not a fake licence */
+.credentials--about .credentials__list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1023px) { .credentials--about .credentials__list { grid-template-columns: 1fr; } }
+.credential--future {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md, 12px);
+  padding: var(--s-3);
+  align-content: center;
+}
+.credential--future .credential__name { color: var(--muted); font-weight: 500; }
+.credential--future .credential__state { color: var(--muted); line-height: 1.5; }
+
 /* the testimonials empty state: the honest words on the left, the follow-along card on the right */
 main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) auto; align-content: start; }
 .testimonials__mark {
@@ -405,6 +420,13 @@ main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) au
   .split > .wrap.grid > .split__text,
   .split > .wrap.grid > .split__photo { grid-column: 1 / -1; }
   .split > .wrap.grid > .split__photo .split-photo { height: auto; max-height: 360px; }
+  /* the about (#7) story split holds the story and the whole credentials strip:
+     the photo fills the one phone column gap it leaves, not a fixed crop */
+  .split--story > .wrap.grid > .split__photo .split-photo {
+    height: 100%;
+    max-height: none;
+    min-height: 420px;
+  }
 }
 
 /* how a booking runs: the three steps in the left column — the step and its one-line sub set on the column's left line, the number and icon set as a right-hand badge */
