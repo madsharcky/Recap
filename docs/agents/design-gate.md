@@ -13,8 +13,10 @@ After a page build, before reporting a page as done:
 - `node .agents/skills/design-taste-frontend/scripts/gate.mjs --start "http://127.0.0.1:3004/tours"` — arms the build (3 rounds), prints the command
 - `node .agents/skills/design-taste-frontend/scripts/gate.mjs | tee .taste-skill/gate.log` — runs it (~10 min on CPU Chrome). Tee the output: a backgrounded run truncates its stream and the log file is the only complete record. `gate.log` is transient; never commit it.
 
+Keep the gate in the foreground (one run at a time, 10-minute timeout) — never background it. If you must back it, end the turn and act only on the completion notification; do not foreground-wait on it (a `sleep` polling a backgrounded gate hung this exact run and got cut short by the user).
+
 The gate takes ~8–10 minutes per run. Iterate to a stable state first — fill the layout
-problems, the closing-section split, the copy, the moment — and do not restart the gate mid-fix. Killing and restarting on a half-changed page burns 10 minutes per round for a verdict that describes a build that doesn't exist.
+problems, the closing-section split, the copy, the moment — and do not restart the gate mid-fix. Killing and restarting on a half-changed page burns 10 minutes per round for a verdict that describes a build that doesn't exist. That means one gate run per page change: after all fixes settle, not one per edit. Before the gate, confirm the built stylesheet serves the new rule (`curl` the served CSS and grep the changed class; if it doesn't, rebuild with `rm -rf .next && npm run build`) — the built bundle can be stale even when you just built, and `npm run smoke`'s built-CSS guard will also fail with "built stylesheet is stale" if it is.
 
 ## Verdict trust order
 
@@ -37,7 +39,9 @@ problems, the closing-section split, the copy, the moment — and do not restart
 
 The `.g2` two-screen sections (hero + categories): the kit's `.fill` image column collapses at phone/tablet (`flex: 1 1 0`). The page overrides it in `app/globals.css` with `main > section.g2.section` specificity — keep the specificity at the `main > section.g2.section` level, not the kit's bare selector.
 
-Empty categories (no live tours in the module) use plain `.cat-col` / `.cat-photo` wrappers, NOT `.span-6` wrappers — `.span-6` puts the empty column inside the card family and triggers the empty-area gate finding.
+Empty categories (no live tours in the module) use plain `.cat-col` / `.cat-photo` wrappers, NOT `.span-6` wrappers — `.span-6` puts the empty column inside the card family and triggers the empty-area gate finding. Note that `.cat-photo` is an existing class with an existing meaning on /tours — grep for a class name before reusing it; an invented class in the stylesheet must not shadow or collide with one.
+
+A split photograph uses the shared `.split__photo` column with an `img.split-photo` (`app/globals.css`: `.split > .wrap.grid > .split__photo .split-photo`) — never a parallel class: check this selector before adding one, the shared pattern is what the other split sections (why-RECAP, how) already use and what the gate's container-edges/split-pair rules read.
 
 Cards keep `.fill` + `.tour-card__photo` so the card visual reads as a real photograph (the hole/fill checks); every card carries its photo's fill rather than an empty band.
 

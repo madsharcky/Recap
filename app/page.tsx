@@ -133,7 +133,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* the four categories — a compact text list on the left, the four category photographs stacked on the right */}
+      {/* the four categories — a compact text list on the left, one honest photograph on the right */}
       <section className="section split" id="categories" aria-labelledby="categories-h">
         <div className="wrap grid">
           <div className="split__text">
@@ -160,17 +160,16 @@ export default function Home() {
             </ul>
           </div>
           <div className="split__photo">
-            <div className="cat-gallery">
-              {CATEGORIES.map((category) => (
-                <a key={category.id} className="cat-gallery__cell" href={`/tours#cat-${category.id}`}>
-                  <img
-                    src={category.photo.src}
-                    alt={category.photo.alt}
-                    loading="lazy"
-                  />
-                </a>
-              ))}
-            </div>
+            <a className="cat-lead" href={`/tours#cat-${CATEGORIES[0].id}`}>
+              <img
+                src={CATEGORIES[0].photo.src}
+                srcSet={CATEGORIES[0].photo.srcSet}
+                sizes="(max-width: 900px) 100vw, 1280px"
+                alt={CATEGORIES[0].photo.alt}
+                loading="lazy"
+                style={IMAGE_STYLE}
+              />
+            </a>
           </div>
         </div>
       </section>

@@ -17,6 +17,7 @@
  */
 import { spawn } from "node:child_process";
 import net from "node:net";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 
 const ROUTES = [
   { path: "/", must: ["<html"] },
@@ -38,6 +39,35 @@ function freePort() {
       s.close(() => resolve(port));
     });
   });
+}
+
+// Stale-build guard — every class defined in app/globals.css must survive into the
+// built stylesheet chunks. A CSS change that reaches the source but not the bundle
+// (the standard .next staleness trap) is caught here instead of downstream by a
+// stale gate verdict or a silently unstyled page.
+function staleCssFailures() {
+  if (!existsSync("app/globals.css")) return ["app/globals.css not found — run from the repo root"];
+  const source = readFileSync("app/globals.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, " ");
+  const ownClasses = new Set();
+  for (const m of source.matchAll(/\.([A-Za-z][A-Za-z0-9_-]*)/g)) ownClasses.add(m[1]);
+  const chunksDir = ".next/static/chunks";
+  if (!existsSync(chunksDir)) return ["no build found at .next — run npm run build first"];
+  const built = readdirSync(chunksDir)
+    .filter((f) => f.endsWith(".css"))
+    .map((f) => readFileSync(`${chunksDir}/${f}`, "utf8"))
+    .join("\n");
+  if (!built.trim()) return ["no built CSS found in .next/static/chunks — run npm run build first"];
+  const missing = [...ownClasses].filter((cls) => !built.includes(`.${cls}`));
+  return missing.length
+    ? [`built stylesheet is stale: .${missing.join(", .")} defined in app/globals.css but missing from ${chunksDir} — rebuild (rm -rf .next && npm run build)`]
+    : [];
+}
+
+const cssFailures = staleCssFailures();
+if (cssFailures.length) {
+  console.error("smoke: FAIL");
+  for (const f of cssFailures) console.error(`  - ${f}`);
+  process.exit(1);
 }
 
 const port = await freePort();
