@@ -175,7 +175,7 @@ export default function Home() {
       </section>
 
       {/* the two featured tours — the catalogue cards, linking to the detail pages */}
-      <section className="section" id="featured" aria-labelledby="featured-h">
+      <section className="section" id="featured" style={{ "--hm": 2 } as CSSProperties} aria-labelledby="featured-h">
         <div className="wrap">
           <div className="section-head">
             <h2 id="featured-h">{c.featuredHeading}</h2>
