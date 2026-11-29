@@ -40,7 +40,7 @@ Visual quality gate for pages: see `docs/agents/design-gate.md` (workflow, verdi
 
 ### Dev server and stale CSS
 
-After editing CSS, confirm the served stylesheet actually contains the new rule before re-checking (page HTML and `/_next/static/chunks/*.css` can both be stale under a running dev server — kill it, `rm -rf .next`, and restart). The production-mode smoke check ships with the repo: `npm run smoke` (needs `npm run build` first).
+After editing CSS, confirm the served stylesheet actually contains the new rule before re-checking (page HTML and `/_next/static/chunks/*.css` can both be stale under a running dev server — kill it, `rm -rf .next`, and restart). The production-mode smoke check ships with the repo: `npm run smoke` (needs `npm run build` first). It also guards a stale built stylesheet — every class defined in `app/globals.css` must survive into the built bundle, or it fails with "built stylesheet is stale".
 
 ### Hindsight (persistent memory)
 
