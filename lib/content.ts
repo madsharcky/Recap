@@ -448,16 +448,16 @@ export const FAQ: Faq[] = [
 /* ----------------------------------------------------------- copy */
 
 /**
-  The three differentiators, verbatim from the client brief (Q11: "Professional
-  services, personalised experiences and authentic African hospitality. I make
-  every client feel that their journey was thoughtfully created for them.").
-  Shared by both the home Why RECAP list and the About page — the business's own
-  voice, in the business's name.
+  The three differentiators, in the business's own voice. The client brief (Q11)
+  phrases the third as "authentic African hospitality"; the site does NOT use that
+  label — it lumps every African culture under one word. The third differentiator
+  is instead the actual, specific claim: Nairobi-based and Kenyan, guided by a
+  licensed individual guide.
 */
 const DIFFERENTIATORS = [
   "Professional service — every client is made to feel that their journey was thoughtfully created for them.",
   "Personalised experiences — every tour is tailored to your schedule and your budget.",
-  "Authentic African hospitality — Nairobi-based, guided by a licensed individual guide.",
+  "Genuine Kenyan hospitality — Nairobi-based, guided by a licensed individual guide.",
 ] as const;
 
 export const COPY = {
