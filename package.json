@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "smoke": "node scripts/smoke.mjs",
+    "test": "npm run check:classes && node scripts/smoke.mjs",
+    "check:classes": "node scripts/css-classes.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

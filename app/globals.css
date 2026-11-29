@@ -106,3 +106,321 @@
   /* prototype affordance for the desktop review: hidden on a phone */
   .palette-switcher { display: none; }
 }
+
+/*
+  Tour detail (#4) page CSS — the itinerary list (day rows or time blocks), the
+  inclusions/exclusions checklist and the deposit line. The kit has no recipe
+  for these; keep them flat, on the page's own tokens.
+*/
+.itinerary {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.itinerary__row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 2fr;
+  gap: var(--s-2) var(--s-5);
+  align-items: baseline;
+  padding: var(--s-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.itinerary__row p {
+  margin: 0;
+}
+.itinerary__day,
+.itinerary__time {
+  font-family: var(--font-text, system-ui, sans-serif);
+  font-size: var(--t-small);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--p-ink);
+  white-space: nowrap;
+}
+.itinerary--time .itinerary__row {
+  grid-template-columns: minmax(140px, 1fr) 2fr;
+}
+@media (max-width: 639px) {
+  .itinerary__row {
+    grid-template-columns: 1fr;
+    gap: var(--s-1);
+  }
+}
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.checklist li {
+  font-size: var(--t-body, 17px);
+  line-height: 1.5;
+}
+.deposit-line {
+  margin: var(--s-5) 0 var(--s-4);
+  font-size: var(--t-lead, 20px);
+  line-height: 1.45;
+}
+.deposit-line b { font-weight: 600; }
+/* the page never runs past the right line: pin the hero media to the wrap's box.
+   (The kit's .hero__media rule leaves the media's left/right off the page's own lines
+   in some rendering paths — the fix lives here, not in the kit's files.) */
+.hero--split .hero__media { left: 0; right: 0; }
+
+/* tour detail — the itinerary / inclusions section photo: full height of the right column of the split */
+.split-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--surface);
+  border-radius: var(--r-md, 12px);
+}
+@media (max-width: 639px) {
+  .split-photo { height: auto; max-height: 480px; }
+}
+
+/* tour detail split sections: one grid row that fills the wrap, so the photo fills its column */
+section.split > .wrap.grid { grid-template-rows: minmax(0, 1fr); align-content: stretch; align-items: stretch; }
+section.split > .wrap.grid > .split-photo { height: 100%; }
+
+/* tours index — the tour card: the kit's plain .card carried by the tour's own
+   spec lines. The price is the one accent touch (proposals: CTAs, prices, active
+   states); the facts are small muted labels over their values, not a second card style. */
+.tour-card { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); }
+.tour-card__head { display: grid; gap: 6px; }
+.tour-card__photo {
+  display: block;
+  flex: 1 1 0;
+  min-height: 120px;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--r-md, 12px);
+  background: var(--surface);
+}
+.tour-card .card__link { margin-top: auto; }
+.tour-card__price {
+  margin: 0;
+  font-size: var(--t-body);
+  line-height: 1.5;
+  color: color-mix(in oklab, var(--ink) 72%, var(--card));
+}
+.tour-card__price strong {
+  font-size: var(--t-h2, 24px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--accent);
+}
+.tour-card__facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.tour-card__facts li {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: var(--s-2);
+  align-items: baseline;
+}
+.tour-card__label {
+  font-size: var(--t-label);
+  line-height: 1.4;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: color-mix(in oklab, var(--ink) 78%, var(--card));
+}
+.tour-card__value {
+  font-size: var(--t-body);
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/* the .g2 category section (two screens): row 1 is the head and the photograph,
+   the photograph fills the row; row 2 is the tour cards, stretched to the row so
+   both rows end on the same line */
+main > section.g2.section > .wrap > .group { align-self: stretch; display: flex; flex-direction: column; gap: var(--head-gap); min-height: 0; }
+main > section.g2.section > .wrap > .group > .fill { flex: 1 1 0; min-height: 0; }
+main > section.g2.section > .wrap > .group > .fill > .split-photo { display: block; width: 100%; height: 100%; }
+main > section.g2.section > .wrap > .group > .grid { flex: 1 1 auto; align-self: stretch; min-height: 0; }
+main > section.g2.section > .wrap > .group > .grid > .span-6 { display: flex; min-height: 0; }
+main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex: 1 1 auto; }
+
+/* the empty categories' columns: a head left and the photograph right, by grid-column
+   so they stay out of the card family (.span-6) */
+.split > .wrap.grid > .cat-col { grid-column: 1 / span 6; }
+.split > .wrap.grid > .cat-photo { grid-column: 7 / -1; }
+@media (max-width: 639px) {
+  .split > .wrap.grid > .cat-col,
+  .split > .wrap.grid > .cat-photo { grid-column: 1 / -1; }
+  /* give the two-screen section's photograph a defined height on a phone, so
+     its band covers the first part of the section instead of pinching to a sliver */
+  main > section.g2.section > .wrap > .group > .fill > .split-photo { height: 320px; max-height: none; }
+}
+/* below desktop the section is auto-taller (a phone stacks the groups), so the
+   .fill's height does not resolve: let the photograph size naturally instead */
+@media (max-width: 1023px) {
+  main > section.g2.section > .wrap > .group > .fill { flex: none; }
+  main > section.g2.section > .wrap > .group > .fill > .split-photo { height: auto; max-height: 480px; }
+}
+
+/* the footer's one credit line (the full list lives on /credits): a small muted
+   line in the legal row, never a caption under a photograph */
+.footer__legal .credits { font-size: var(--t-small, 13px); color: var(--muted); text-decoration: none; }
+.footer__legal .credits:hover { color: var(--ink); text-decoration: underline; }
+
+/* the photograph credits page: one list, one line per frame, source and licence linked */
+.credits-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.credits-list li { font-size: var(--t-body); line-height: 1.5; color: var(--ink); border-bottom: 1px solid var(--line); padding-bottom: var(--s-3); }
+.credits-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.credits-list a { color: var(--accent); text-decoration: none; }
+.credits-list a:hover { text-decoration: underline; }
+
+/* ──────────────────────────────────────────────────────────── home (#6) */
+/* the hard-fact line under the hero lead (one fact on the first screen) */
+.hero__fact {
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* the four categories: the compact text list on the left, one honest photograph on the right */
+.cat-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-4);
+}
+.cat-row { display: grid; gap: 3px; text-decoration: none; color: var(--ink); }
+.cat-row__name { font-size: var(--t-h3, 18px); font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.cat-row__blurb { color: var(--muted); font-size: var(--t-small); line-height: 1.45; }
+.cat-row__link {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 2px;
+  font-size: var(--t-small); font-weight: 600; color: var(--ink);
+}
+.cat-row__link svg { width: 14px; height: 14px; }
+.cat-lead { display: block; overflow: hidden; border-radius: var(--r-md, 12px); background: var(--surface); height: 100%; }
+.cat-lead img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* the shared split pattern: the copy on the left, the photograph on the right */
+.split > .wrap.grid > .split__text { grid-column: 1 / span 6; display: flex; flex-direction: column; gap: var(--s-5); }
+.split > .wrap.grid > .split__photo { grid-column: 7 / -1; }
+.split > .wrap.grid > .split__text .credentials { margin-top: auto; }
+.split > .wrap.grid > .split__photo .split-photo { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-md, 12px); }
+
+/* the credentials strip: the two credentials and the grow-with-us note, full width under the split */
+.credentials {
+  margin-top: var(--s-6);
+  border-top: 1px solid var(--line);
+  padding-top: var(--s-5);
+  display: grid;
+  gap: var(--s-3);
+}
+.credentials__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+@media (max-width: 639px) {
+  .credentials__list { grid-template-columns: 1fr; }
+}
+.credential { display: grid; gap: 4px; }
+.credential__name { font-size: var(--t-body, 16px); font-weight: 500; margin: 0; }
+.credential__state { font-size: var(--t-small); color: var(--muted); margin: 0; }
+.credential__state b { color: var(--ink); font-weight: 600; }
+.credentials__note { margin: 0; font-size: var(--t-small); color: var(--muted); }
+
+/* the testimonials empty state: the honest words on the left, the follow-along card on the right */
+main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) auto; align-content: start; }
+.testimonials__mark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(190px, 19vw, 270px);
+  line-height: 0.55;
+  color: var(--surface);
+  font-weight: 400;
+}
+.testimonials__main { display: flex; flex-direction: column; justify-content: space-between; align-self: stretch; }
+.testimonials__main h2 { margin: var(--s-4) 0 0; }
+.testimonials__main > p:not(.testimonials__mark) { color: var(--muted); max-width: 520px; }
+.testimonials__follow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+  padding: var(--s-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md, 12px);
+  background: var(--card);
+}
+.testimonials__links { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.testimonials__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 44px;
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm, 8px);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-body, 17px);
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.testimonials__link:hover { border-color: var(--accent); transform: translateY(-2px); }
+.testimonials__link svg { width: 24px; height: 24px; }
+@media (min-width: 900px) {
+  main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr); }
+  main > section.testimonials > .wrap.grid > .testimonials__main { grid-column: 1 / span 6; }
+  main > section.testimonials > .wrap.grid > .testimonials__follow { grid-column: 7 / -1; align-self: stretch; }
+}
+
+
+/* the featured tours section is two screens on a phone: the cards fill the slack, so the
+   second screen is not a short row over empty ground */
+@media (max-width: 639px) {
+  main > section#featured > .wrap { display: flex; flex-direction: column; }
+  main > section#featured > .wrap > .grid { display: grid; flex: 1 1 auto; align-content: stretch; grid-auto-rows: 1fr; }
+  main > section#featured > .wrap > .grid > .span-6 { display: flex; min-height: 0; }
+  main > section#featured > .wrap > .grid > .span-6 > .tour-card { flex: 1 1 auto; }
+}
+
+/* the why RECAP split on a phone: the column stacks, the strip pins to the column's own bottom */
+@media (max-width: 639px) {
+  .split > .wrap.grid > .split__text,
+  .split > .wrap.grid > .split__photo { grid-column: 1 / -1; }
+  .split > .wrap.grid > .split__photo .split-photo { height: auto; max-height: 360px; }
+}
+
+/* how a booking runs: the three steps in the left column — the step and its one-line sub set on the column's left line, the number and icon set as a right-hand badge */
+.how__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.how__step { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.how__text { display: grid; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.how__badge { display: flex; align-items: center; gap: var(--s-2); flex: 0 0 auto; }
+.how__num { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line-strong); font-size: var(--t-small); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.how__ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-sm, 10px); border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); }
+.how__ic svg { width: 22px; height: 22px; }
+.how__label { font-size: var(--t-h3, 18px); font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.how__sub { color: var(--muted); font-size: var(--t-small); line-height: 1.45; }
+@media (max-width: 639px) {
+  .how__step { gap: var(--s-2); }
+  .how__badge { gap: var(--s-2); }
+  .how__ic { width: 40px; height: 40px; }
+  .how__ic svg { width: 19px; height: 19px; }
+  .how__num { width: 30px; height: 30px; }
+}

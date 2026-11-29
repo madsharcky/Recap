@@ -27,6 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      className="m-enter"
       data-type="service"
       data-radius="soft"
       data-buttons="solid"
@@ -57,7 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
    burnt orange) for CTAs, prices and active states. WhatsApp green (#25d366) is
    reserved for the WhatsApp element and appears nowhere else. */
 :root {
-  --p-bg: #ffffff; --p-surface: #f2f2f2; --p-ink: #1a1a1a; --p-muted: #69727d;
+  --p-bg: #ffffff; --p-surface: #f2f2f2; --p-ink: #1a1a1a; --p-muted: #454b54;
   --p-accent: #cd6100; --p-accent-ink: #111111; --p-action: #cd6100; --p-action-ink: #111111;
   --p-inv-bg: #1a1a1a; --p-inv-surface: #272727; --p-inv-ink: #ffffff; --p-inv-muted: #9f9f9f;
   --p-inv-accent: #cd6100; --p-inv-accent-ink: #111111; --p-inv-action: #cd6100; --p-inv-action-ink: #111111;
@@ -73,7 +74,7 @@ h3 { font-family: var(--font-text); letter-spacing: -0.01em; }
 /* Proposal A — "Savanna & Shuka": warm cream base, deep shuka red for CTAs and active
    states, gold (#edc969) reserved for highlights and action buttons on dark surfaces. */
 :root[data-palette="a"] {
-  --p-bg: #faf6ef; --p-surface: #f1e9db; --p-ink: #1c1c1c; --p-muted: #6e6257;
+  --p-bg: #faf6ef; --p-surface: #f1e9db; --p-ink: #1c1c1c; --p-muted: #4f463c;
   --p-accent: #a63a2b; --p-accent-ink: #faf6ef; --p-action: #a63a2b; --p-action-ink: #faf6ef;
   --p-inv-bg: #1c1c1c; --p-inv-surface: #2b2b2b; --p-inv-ink: #faf6ef; --p-inv-muted: #b5a99a;
   --p-inv-accent: #edc969; --p-inv-accent-ink: #1c1c1c; --p-inv-action: #edc969; --p-inv-action-ink: #1c1c1c;
@@ -81,7 +82,7 @@ h3 { font-family: var(--font-text); letter-spacing: -0.01em; }
 /* Proposal B — "Coast & Coral": warm white base, dark teak-brown ink, coral-stone
    beige surfaces, deep cobalt accent/CTA. */
 :root[data-palette="b"] {
-  --p-bg: #fbf9f4; --p-surface: #f0e7d7; --p-ink: #4a352a; --p-muted: #756453;
+  --p-bg: #fbf9f4; --p-surface: #f0e7d7; --p-ink: #4a352a; --p-muted: #57473e;
   --p-accent: #1f3a5f; --p-accent-ink: #fbf9f4; --p-action: #1f3a5f; --p-action-ink: #fbf9f4;
   --p-inv-bg: #1f3a5f; --p-inv-surface: #2a4763; --p-inv-ink: #fbf9f4; --p-inv-muted: #b8c4d6;
   --p-inv-accent: #d8c3a5; --p-inv-accent-ink: #4a352a; --p-inv-action: #d8c3a5; --p-inv-action-ink: #4a352a;
@@ -92,6 +93,11 @@ h3 { font-family: var(--font-text); letter-spacing: -0.01em; }
         <script
           dangerouslySetInnerHTML={{
             __html: `try { var p = localStorage.getItem("recap-palette"); if (p === "a" || p === "b" || p === "c") document.documentElement.dataset.palette = p; } catch (e) {}`,
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)`,
           }}
         />
       </head>

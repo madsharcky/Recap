@@ -17,8 +17,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
-      - name: Tests (runs once a test script exists)
-        run: |
-          if [ -n "$(node -p "require('./package.json').scripts.test || ''")" ]; then
-            npm test
-          fi
+      - name: Tests
+        run: npm test

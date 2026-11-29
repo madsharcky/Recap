@@ -1,0 +1,604 @@
+/*
+  The content module — the single source of truth for everything the public
+  pages display (spec #1, issue #3). Every category, tour, FAQ entry, route
+  copy block and contact placeholder lives here, in English, in RECAP's
+  professional-operator voice, so future i18n is a translation pass over one
+  file rather than a rewrite.
+
+  Every fact in this file comes from one of three places:
+  - the client brief (docs/customer/to-questionnaire-judiths-kenya-tours.md,
+    all 33 answers verbatim, 2026-11-26);
+  - a logged reference (ADR 0001: each reference price carries its source);
+  - a marked placeholder for what the client has not provided yet.
+
+  Nothing is invented: no reviews, no real contacts, no prices beyond the
+  logged reference set, no itinerary beyond the client's own words.
+*/
+
+export const SITE = {
+  businessName: "RECAP Tours and Travel",
+  tagline: "Tours and travel from Nairobi, planned around your schedule and your budget.",
+  locatedIn: "Nairobi, Kenya",
+  // The client brief names no logo, colours or real contact values yet.
+  // The logo is the wordmark "RECAP" in the header (spec, branding); logo and
+  // colour proposals follow once the client picks a palette.
+  logoPlaceholder: true,
+} as const;
+
+/* ---------------------------------------------------------------- photos */
+
+/**
+  Licensed stand-in photographs of the real destinations. Every frame is a
+  STAND-IN for the client's own photograph: the report (docs/content-module-report.md)
+  lists each one's photographer, licence and source page, and the client's
+  photograph replaces it one for one before launch (spec, imagery). Alt text
+  is written new — the file titles name someone else's place.
+*/
+export type Photo = {
+  /** public/assets/photos-relative path, as the <img> src */
+  src: string;
+  /** 2x-ish srcset for the hero */
+  srcSet?: string;
+  width: number;
+  height: number;
+  alt: string;
+  by: string;
+  licence: string;
+  licenceUrl: string;
+  page: string;
+  source: "Wikimedia Commons";
+};
+
+export const PHOTOS = {
+  hero: {
+    src: "/assets/photos/photo-f181901610.webp",
+    srcSet:
+      "/assets/photos/photo-f181901610-500.webp 500w, /assets/photos/photo-f181901610-960.webp 960w, /assets/photos/photo-f181901610-1280.webp 1280w, /assets/photos/photo-f181901610.webp 1920w",
+    width: 1920,
+    height: 1280,
+    alt: "Masai Mara landscape at sunset",
+    by: "Daniel Case",
+    licence: "CC BY-SA 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+    page: "https://commons.wikimedia.org/wiki/File:Landscape_of_Masai_Mara,_Kenya,_at_sunset.jpg",
+    source: "Wikimedia Commons",
+  },
+  wildlife: {
+    src: "/assets/photos/photo-f124793824.webp",
+    srcSet:
+      "/assets/photos/photo-f124793824-500.webp 500w, /assets/photos/photo-f124793824-960.webp 960w, /assets/photos/photo-f124793824.webp 1280w",
+    width: 1280,
+    height: 837,
+    alt: "Masai Mara landscape",
+    by: "flowcomm",
+    licence: "CC BY 2.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/2.0",
+    page: "https://commons.wikimedia.org/wiki/File:Landscape,_Masai_Mara,_Kenya_(52452028118).jpg",
+    source: "Wikimedia Commons",
+  },
+  lake: {
+    src: "/assets/photos/photo-f194876096.webp",
+    srcSet:
+      "/assets/photos/photo-f194876096-500.webp 500w, /assets/photos/photo-f194876096-960.webp 960w, /assets/photos/photo-f194876096.webp 1280w",
+    width: 1280,
+    height: 962,
+    alt: "Lake Naivasha shoreline",
+    by: "Letherian3",
+    licence: "CC BY-SA 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+    page: "https://commons.wikimedia.org/wiki/File:Lake_Naivasha_Kenya_0111.jpg",
+    source: "Wikimedia Commons",
+  },
+  coast: {
+    src: "/assets/photos/photo-f25863446.webp",
+    srcSet:
+      "/assets/photos/photo-f25863446-500.webp 500w, /assets/photos/photo-f25863446-960.webp 960w, /assets/photos/photo-f25863446.webp 1280w",
+    width: 1280,
+    height: 962,
+    alt: "Diani Beach",
+    by: "FredD",
+    licence: "CC BY-SA 3.0",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0",
+    page: "https://commons.wikimedia.org/wiki/File:Diani_beach.JPG",
+    source: "Wikimedia Commons",
+  },
+  cultural: {
+    src: "/assets/photos/photo-f172064342-960.webp",
+    srcSet:
+      "/assets/photos/photo-f172064342-500.webp 500w, /assets/photos/photo-f172064342-960.webp 960w",
+    width: 960,
+    height: 722,
+    alt: "Karen Blixen Museum House in Nairobi",
+    by: "さえぼー",
+    licence: "CC0",
+    licenceUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    page: "https://commons.wikimedia.org/wiki/File:Karen_Blixen_Museum_House.jpg",
+    source: "Wikimedia Commons",
+  },
+  savannaSafari: {
+    src: "/assets/photos/photo-f2612785.webp",
+    srcSet:
+      "/assets/photos/photo-f2612785-500.webp 500w, /assets/photos/photo-f2612785-960.webp 960w, /assets/photos/photo-f2612785.webp 1280w",
+    width: 1280,
+    height: 883,
+    alt: "Elephants in Amboseli National Park",
+    by: "Paul Mannix",
+    licence: "CC BY-SA 2.0",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/2.0",
+    page: "https://commons.wikimedia.org/wiki/File:Loxodonta_africana_-Amboseli_National_Park,_Kenya-8.jpg",
+    source: "Wikimedia Commons",
+  },
+  how: {
+    src: "/assets/photos/photo-f176792351-960.webp",
+    srcSet:
+      "/assets/photos/photo-f176792351-500.webp 500w, /assets/photos/photo-f176792351-960.webp 960w",
+    width: 960,
+    height: 640,
+    alt: "A safari vehicle in the morning at Samburu National Reserve",
+    by: "Daniel Case",
+    licence: "CC BY-SA 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+    page: "https://commons.wikimedia.org/wiki/File:Morning_Samburu_National_Reserve_landscape_with_safari_vehicle,_Kenya.jpg",
+    source: "Wikimedia Commons",
+  },
+  why: {
+    src: "/assets/photos/photo-f182462810.webp",
+    srcSet:
+      "/assets/photos/photo-f182462810-500.webp 500w, /assets/photos/photo-f182462810-960.webp 960w, /assets/photos/photo-f182462810.webp 1280w",
+    width: 1280,
+    height: 810,
+    alt: "Safari vehicle parked under an acacia tree on a savanna",
+    by: "Daniel Case",
+    licence: "CC BY-SA 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+    page: "https://commons.wikimedia.org/wiki/File:Safari_vehicle_parked_under_acacia_tree_on_savanna,_Maasai_Mara,_Kenya.jpg",
+    source: "Wikimedia Commons",
+  },
+  nairobiCity: {
+    src: "/assets/photos/photo-f202243592-960.webp",
+    srcSet:
+      "/assets/photos/photo-f202243592-500.webp 500w, /assets/photos/photo-f202243592-960.webp 960w",
+    width: 960,
+    height: 722,
+    alt: "Nairobi city skyline viewed from Upper Hill",
+    by: "Elite Jac",
+    licence: "CC BY 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/4.0",
+    page: "https://commons.wikimedia.org/wiki/File:View_of_Nairobi_City,_Kenya._As_taken_from_Upper_Hill.jpg",
+    source: "Wikimedia Commons",
+  },
+} as const satisfies Record<string, Photo>;
+
+export const HERO_PHOTO: Photo = PHOTOS.hero;
+
+/* ---------------------------------------------------------- categories */
+
+export type Category = {
+  id: "wildlife" | "lake-nature" | "coastal" | "cultural";
+  name: string;
+  /** one line, RECAP's voice */
+  blurb: string;
+  /** the client's own listed destinations (brief Q1) */
+  destinations: string[];
+  photo: Photo;
+};
+
+export const CATEGORIES: Category[] = [
+  {
+    id: "wildlife",
+    name: "Wildlife safaris and national parks",
+    blurb:
+      "Multi-day safaris and half-day park visits into Kenya's reserve lands.",
+    destinations: [
+      "Masai Mara National Reserve",
+      "Amboseli National Park",
+      "Tsavo East National Park",
+      "Tsavo West National Park",
+      "Lake Nakuru National Park",
+      "Nairobi National Park",
+    ],
+    photo: PHOTOS.wildlife,
+  },
+  {
+    id: "lake-nature",
+    name: "Lake, nature and adventure",
+    blurb:
+      "Full-day water, forest and tea-country escapes, and three-day Lake Victoria journeys.",
+    destinations: [
+      "Lake Naivasha National Park",
+      "Hell's Gate National Park",
+      "Lake Victoria Tours",
+      "Karura Forest",
+      "Tea Farm",
+    ],
+    photo: PHOTOS.lake,
+  },
+  {
+    id: "coastal",
+    name: "Coastal Kenya and beach holidays",
+    blurb:
+      "From three days on the coast, with beachfront stays and the islands.",
+    destinations: [
+      "Diani Beach",
+      "Watamu",
+      "Malindi",
+      "Lamu Island",
+      "Mombasa",
+      "Wasini Island",
+    ],
+    photo: PHOTOS.coast,
+  },
+  {
+    id: "cultural",
+    name: "Cultural, historical and unique experiences",
+    blurb:
+      "Half-day and full-day tours of Nairobi's museums, reserves and story-telling places.",
+    destinations: [
+      "Bomas of Kenya",
+      "Karen Blixen Museum",
+      "Giraffe Centre",
+      "Sheldrick Wildlife Trust",
+      "Nairobi Museum",
+    ],
+    photo: PHOTOS.cultural,
+  },
+];
+
+/* ------------------------------------------------------------- tours */
+
+export type ReferencePrice = {
+  /** the "from" price as published by the regional operator */
+  from: string;
+  currency: "KES" | "CHF";
+  perPerson: boolean;
+  source: {
+    operator: string;
+    listing: string;
+    url: string;
+    checkedAt: string;
+  };
+};
+
+/*
+  An itinerary block is one line of the tour's shape: for the half-day archetype it is a time block
+  (the client's own words, not a made-up schedule); for the multi-day archetype it is a day row,
+  whose text is an honest placeholder until the client confirms the itinerary.
+*/
+export type ItineraryBlock =
+  | { kind: "time"; time: string; text: string }
+  | { kind: "day"; text: string; placeholder?: boolean };
+
+export type Tour = {
+  slug: string;
+  name: string;
+  /** the two agreed detail archetypes (spec #1) */
+  archetype: "multi-day safari Package" | "half-day city tour";
+  category: Category["id"];
+  duration: string;
+  groupSize: string;
+  vehicle: string;
+  languages: string[];
+  /** the client has not provided a meeting point — always marked pending */
+  meetingPoint: null;
+  itinerary: ItineraryBlock[];
+  inclusions: string[];
+  exclusions: string[];
+  referencePrice: ReferencePrice;
+  photo: Photo;
+  /** the honest headline the hero h1 shows — the tour name plus where it starts (Nairobi);
+      derived from the brief, never invented */
+  headline: string;
+  /** every archetype in this module is a draft pending the client's confirmation */
+  status: "draft";
+};
+
+export const TOURS: Tour[] = [
+  {
+    slug: "3-day-masai-mara-safari",
+    name: "3-Day Masai Mara Safari Package",
+    headline: "3-Day Masai Mara Safari from Nairobi",
+    archetype: "multi-day safari Package",
+    category: "wildlife",
+    duration: "3 days / 2 nights",
+    groupSize:
+      "No fixed group size — solo, private family and joining tours depend on vehicle capacity",
+    vehicle: "4x4 Land Cruiser or Safari Van",
+    languages: ["English", "Swahili"],
+    meetingPoint: null,
+    // Three day rows (the safari runs 3 days / 2 nights, stated in the duration); each is an honest
+    // placeholder — the itinerary is confirmed per customer on WhatsApp, not invented here.
+    itinerary: [
+      { kind: "day", text: "Confirmed per customer on WhatsApp", placeholder: true },
+      { kind: "day", text: "Confirmed per customer on WhatsApp", placeholder: true },
+      { kind: "day", text: "Confirmed per customer on WhatsApp", placeholder: true },
+    ],
+    inclusions: [
+      "Transport in a suitable safari vehicle",
+      "Professional driver-guide service",
+      "Park and conservancy fee",
+      "Accommodation",
+      "Meals as specified in the itinerary",
+      "Scheduled activities",
+    ],
+    exclusions: [],
+    referencePrice: {
+      from: "Ksh 23,100",
+      currency: "KES",
+      perPerson: true,
+      source: {
+        operator: "Bonfire Adventures",
+        listing: "3 Days Samburu",
+        url: "https://bonfireadventure.com/packages/3-days-samburu/",
+        checkedAt: "2026-11-28",
+      },
+    },
+    photo: PHOTOS.savannaSafari,
+    status: "draft",
+  },
+  {
+    slug: "half-day-nairobi-national-park-tour",
+    name: "Half-Day Nairobi National Park Tour",
+    headline: "Half-Day Nairobi National Park Tour",
+    archetype: "half-day city tour",
+    category: "wildlife",
+    duration: "Half day (approx. 5 hours, from 6:00 AM to 11:00 AM)",
+    groupSize:
+      "No fixed group size — solo, private family and joining tours depend on vehicle capacity",
+    vehicle: "Toyota Noah / Voxy for city tours",
+    languages: ["English", "Swahili"],
+    meetingPoint: null,
+    itinerary: [
+      { kind: "time", time: "About 6:00 AM", text: "Depart Nairobi" },
+      { kind: "time", time: "", text: "Explore Nairobi National Park" },
+      { kind: "time", time: "About 11:00 AM", text: "Return to Nairobi" },
+    ],
+    inclusions: [
+      "Transport in a suitable city vehicle",
+      "Professional driver-guide service",
+      "Park and conservancy fee",
+      "Scheduled activities",
+    ],
+    exclusions: [],
+    referencePrice: {
+      from: "CHF 163",
+      currency: "CHF",
+      perPerson: true,
+      source: {
+        operator: "Mara Triangle Safaris",
+        listing: "½-Day Classic Nairobi National Park",
+        url: "https://www.safaribookings.com/tours/t82859",
+        checkedAt: "2026-11-28",
+      },
+    },
+    photo: PHOTOS.nairobiCity,
+    status: "draft",
+  },
+];
+
+export const getTour = (slug: string) => TOURS.find((t) => t.slug === slug);
+
+/* -------------------------------------------------------------- FAQ */
+
+export type Faq = { q: string; a: string; placeholder?: boolean };
+
+export const FAQ: Faq[] = [
+  {
+    q: "What is included in the package?",
+    a: "Depending on the package: transport in a suitable safari vehicle, a professional driver-guide, park and conservancy fees, accommodation, meals as specified in the itinerary and scheduled activities. Any exclusions are mentioned in each package.",
+  },
+  {
+    q: "What destinations do you cover?",
+    a: "Kenya — wildlife safaris and national parks (Masai Mara, Amboseli, Tsavo East and West, Lake Nakuru, Nairobi National Park); Lake, nature and adventure (Lake Naivasha, Hell's Gate, Lake Victoria, Karura Forest, Tea Farm); Coastal Kenya and beach holidays (Diani Beach, Watamu, Malindi, Lamu Island, Mombasa, Wasini Island); and Cultural, historical and unique experiences (Bomas of Kenya, Karen Blixen Museum, Giraffe Centre, Sheldrick Wildlife Trust, Nairobi Museum).",
+  },
+  {
+    q: "What does the tour cost?",
+    a: "The 'from' prices shown on this site are reference prices from similar regional operators, not RECAP's confirmed rates. Every package is confirmed per customer on WhatsApp before anything is booked, and the total cost is quoted in your own message.",
+  },
+  {
+    q: "Can I customise the itinerary?",
+    a: "Yes. RECAP offers both standard packages and customised tours — accommodation, activities and travel dates can all be tailored to your preferences. Tell us what you would like and we will reply with a plan.",
+  },
+  {
+    q: "Do you offer private tours?",
+    a: "Yes. RECAP runs solo, private, family and joining tours, depending on vehicle capacity. There is no fixed group size for any of them.",
+  },
+  {
+    q: "What accommodation options are available?",
+    a: "Accommodation is specified per package — it is not listed on this site. Confirm the accommodation for your trip with a driver-guide on WhatsApp before booking.",
+    placeholder: true,
+  },
+  {
+    q: "What vehicles do you use?",
+    a: "4x4 Land Cruiser and Safari Vans for safaris, and Toyota Noah or Voxy for city tours, depending on the destination and the number of clients.",
+  },
+  {
+    q: "Are there months when you're fully booked?",
+    a: "RECAP is still building its booking calendar, so expect to be able to plan with us through the year. Peak seasons — school holidays, festive seasons and international travel periods — are the times most people ask for.",
+  },
+  {
+    q: "Is a deposit required?",
+    a: "Yes, a deposit is required to confirm a booking. There is no online payment step on this site — a deposit is confirmed per customer by WhatsApp, and the card option is a Stripe Payment link the owner sends to you.",
+  },
+  {
+    q: "How do I pay?",
+    a: "Local and international clients pay a deposit by card via a Stripe Payment link sent on WhatsApp, or by M-Pesa. Confirm your payment options with a driver-guide on WhatsApp.",
+  },
+  {
+    q: "What is the cancellation and refund policy?",
+    a: "RECAP's cancellation and refund policy is being confirmed by the business and is not written on this site yet. Ask a driver-guide on WhatsApp before paying a deposit.",
+    placeholder: true,
+  },
+  {
+    q: "Are airport transfers offered?",
+    a: "Airport transfer arrangements are being confirmed by the business and are not listed here yet. Confirm them with a driver-guide on WhatsApp.",
+    placeholder: true,
+  },
+  {
+    q: "Can you help with hotel or flight bookings?",
+    a: "Hotel and flight arrangements are being confirmed by the business and are not listed here yet. Confirm them with a driver-guide on WhatsApp.",
+    placeholder: true,
+  },
+  {
+    q: "What should I carry or wear?",
+    a: "The items and clothing to carry are confirmed per package — ask a driver-guide on WhatsApp for the list for your trip.",
+    placeholder: true,
+  },
+];
+
+/* ----------------------------------------------------------- copy */
+
+export const COPY = {
+  home: {
+    h1: "Safaris and tours across Kenya",
+    lead: "RECAP Tours and Travel plans safaris, nature escapes, coastal stays and cultural tours around Kenya — every tour tailored to your schedule and your budget.",
+    fact: "From Nairobi, Kenya — where every tour starts",
+    kicker: "RECAP Tours and Travel",
+    primary: { label: "Explore our tours", href: "/tours" },
+    secondary: { label: "Get a quote", href: "/contact" },
+    categoriesHeading: "The four kinds of trip",
+    categoriesSub:
+      "RECAP covers the whole country — four kinds of trip, every one planned around your schedule and your budget.",
+    featuredHeading: "Featured tours",
+    featuredSub:
+      "The two tours in the catalogue today — both are drafts, every one confirmed per customer.",
+    whyHeading: "Why RECAP",
+    whyLead:
+      "RECAP is a professional tour operator based near Nairobi, shaped by academic training, hospitality-industry experience and practical exposure to travel operations — including a tourism attachment in Rwanda.",
+    whyPromises: [
+      "Professional service — every client is made to feel that their journey was thoughtfully created for them.",
+      "Personalised experiences — every tour is tailored to your schedule and your budget.",
+      "Authentic African hospitality — Nairobi-based, guided by a licensed individual guide.",
+    ],
+    howHeading: "How a booking runs",
+    howSub: "Three steps from a first message to a confirmed trip.",
+    howSteps: [
+      { step: "Pick a tour", line: "A Standard package, or a Custom tour built to your preferences." },
+      { step: "Chat on WhatsApp", line: "Share your dates, your group and your budget — a driver-guide replies." },
+      { step: "Confirm with a deposit", line: "A deposit is required to confirm — the amount and your payment link follow by WhatsApp." },
+    ],
+    testimonialsHeading: "Testimonials",
+    testimonialsLine:
+      "There are no verified reviews yet — RECAP is still building its collection. Verified reviews will appear here as they arrive.",
+    testimonialsFollow: "Follow RECAP",
+    closingHeading: "Ready to plan it with us?",
+    closingDeposit:
+      "A deposit is required to confirm — the amount and your payment link follow by WhatsApp.",
+  },
+  toursIndex: {
+    h1: "Tours and travel from Nairobi",
+    lead: "RECAP Tours and Travel plans safaris, nature escapes, coastal stays and cultural experiences around Kenya — every tour tailored to your schedule and your budget.",
+    kicker: "RECAP Tours and Travel",
+    heroActions: { quote: "Get a quote", whatsapp: "Ask on WhatsApp" },
+    comingSoon:
+      "No tours in this category are live yet. Ask a driver-guide on WhatsApp for the current options.",
+    card: {
+      from: "From",
+      perPerson: "per person · reference price",
+      duration: "Duration",
+      groupSize: "Group size",
+      vehicle: "Vehicle",
+      view: "View the tour",
+    },
+    closingHeading: "Ready to plan it with us?",
+    closingText:
+      "Tell us your dates and your budget — we reply on WhatsApp.",
+  },
+  tourDetail: {
+    kickerSuffix: "Reference price — final cost set per customer",
+    heroActions: { quote: "Get a quote", whatsapp: "Ask on WhatsApp" },
+    itineraryHeading: "Itinerary",
+    itinerarySub: {
+      day: "The trip runs 3 days and 2 nights — the day-by-day rhythm is set per customer.",
+      time: "The trip runs about 5 hours — the schedule is set per customer.",
+    },
+    inclusionsHeading: "What is included",
+    exclusionsHeading: "What is not included",
+    exclusionsPending: "None are listed for this package yet — exclusions are set per customer.",
+    detailsHeading: "Price and details",
+    detailsLead: "The reference price is a starting point — the final cost, vehicle option and meeting point are set per customer.",
+    meetingPending: "Set per customer — ask a driver-guide on WhatsApp.",
+    deposit: "A deposit is required to confirm — the amount and your payment link follow by WhatsApp.",
+    customNote: "Can't find the details you want? Every package can be tailored — accommodation, activities or travel dates. Ask for a custom tour and we will reply on WhatsApp.",
+    closingHeading: "Ready to plan it with us?",
+  },
+  about: {
+    h1: "About RECAP",
+    lead: "RECAP Tours and Travel is a professional tour operator based near Nairobi, built on a passion for travel, tourism and hospitality — and on a desire to connect people with meaningful experiences.",
+    story:
+      "The business was born out of a passion for travel, tourism and hospitality and the desire to connect people with meaningful experiences. It is shaped by academic training, hospitality-industry experience and practical exposure to travel operations — including a tourism attachment in Rwanda, where tour operations, destination experiences, cultural tourism and hospitality were learned hands on with international travellers.",
+    promises:
+      "Professional service, personalised experiences and authentic African hospitality: every client is made to feel that their journey was thoughtfully created for them.",
+    credentials: [
+      { name: "Individual tour guide licence", state: "Held" },
+      { name: "Tour operator licence", state: "In progress" },
+    ],
+    credentialsNote:
+      "The credentials and accreditation section is updated as the business grows.",
+  },
+  contact: {
+    h1: "Contact us",
+    lead: "Get a quote from RECAP Tours and Travel. WhatsApp is the fastest way to reach a driver-guide — send your dates and your budget.",
+    note: "Official contacts are being confirmed — the WhatsApp number shown in the corner is a placeholder.",
+  },
+  adminLogin: {
+    h1: "Admin",
+    lead: "The owner admin panel is being prepared. The password and access are being set up — nothing is live yet.",
+  },
+  faq: {
+    h1: "Frequently asked questions",
+    lead: "The questions travellers ask before they book — answered here so you do not have to ask.",
+  },
+} as const;
+
+/* ---------------------------------------------------------- contacts */
+
+/**
+  Placeholder contacts until the client supplies the official values (brief Q18).
+  No real-format phone number or email address is rendered anywhere.
+*/
+export const CONTACTS = {
+  whatsapp: {
+    value: "0000000000",
+    href: "https://wa.me/0000000000",
+    display: "WhatsApp",
+    placeholder: true,
+    note: "Number to be confirmed by the client before launch",
+  },
+  phone: {
+    value: null,
+    href: null,
+    display: "Phone",
+    placeholder: true,
+    note: "Phone number to be confirmed by the client before launch",
+  },
+  email: {
+    value: null,
+    href: null,
+    display: "Email",
+    placeholder: true,
+    note: "Email to be confirmed by the client before launch",
+  },
+  instagram: {
+    value: "https://www.instagram.com/",
+    href: "https://www.instagram.com/",
+    display: "Instagram",
+    placeholder: true,
+    note: "Profile to be confirmed by the client before launch",
+  },
+  facebook: {
+    value: "https://www.facebook.com/",
+    href: "https://www.facebook.com/",
+    display: "Facebook",
+    placeholder: true,
+    note: "Profile to be confirmed by the client before launch",
+  },
+  mpesa: {
+    value: null,
+    href: null,
+    display: "M-Pesa",
+    placeholder: true,
+    note: "M-Pesa number to be confirmed by the client before launch",
+  },
+} as const;
+
+export type Contacts = typeof CONTACTS;
