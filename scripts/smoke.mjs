@@ -10,7 +10,7 @@
  *   - a tour page whose dealt moment marker never renders (data-moment on the
  *     closing section), which silently breaks the word-highlight moment.
  *
- * The route list is explicit on purpose: the site has seven routes and a URL added
+ * The route list is explicit on purpose: the site has eight routes and a URL added
  * by mistake should be caught here, not silently skipped.
  *
  * Run with: npm run smoke   (needs `npm run build` first — it serves the build).
@@ -23,6 +23,7 @@ const ROUTES = [
   { path: "/about", must: ["<html"] },
   { path: "/contact", must: ["<html"] },
   { path: "/tours", must: ["<html"] },
+  { path: "/credits", must: ["<html"] },
   { path: "/admin/login", must: ["<html"] },
   { path: "/tours/3-day-masai-mara-safari", must: ['data-moment="word-highlight"'] },
   { path: "/tours/half-day-nairobi-national-park-tour", must: ['data-moment="word-highlight"'] },

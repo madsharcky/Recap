@@ -1,0 +1,46 @@
+# Design gate
+
+The visual quality gate for pages. It is a checker script, not a test runner — run it
+against a production build, and let waivers be honest false findings, not blockers.
+
+## When to run it
+
+After a page build, before reporting a page as done:
+
+- `npm run build` (the gate serves the prod build)
+- `npm run smoke` (needs the build; asserts routes + SSR markup)
+- `npm run start -- -p 3004` (any port the gate can reach — pass it to --start below)
+- `node .agents/skills/design-taste-frontend/scripts/gate.mjs --start "http://127.0.0.1:3004/tours"` — arms the build (3 rounds), prints the command
+- `node .agents/skills/design-taste-frontend/scripts/gate.mjs` — runs it (~10 min on CPU Chrome)
+
+The gate takes ~8–10 minutes per run. Iterate to a stable state first — fill the layout
+problems, the closing-section split, the copy, the moment — and do not restart the gate mid-fix. Killing and restarting on a half-changed page burns 10 minutes per round for a verdict that describes a build that doesn't exist.
+
+## Verdict trust order
+
+`.taste-skill/` state files answer different questions — do not read `gate.json` alone:
+
+1. `build.done.json` — the build is closed (gate passed). It renames from `build.json` on success.
+2. `gate.json` — the latest verdict on disk (status, round, waivers, WARN list, failures). The WARN/FAIL set it shows can predate a later gate run or a page change — check its timestamp.
+3. Process output — the only verdict that is true *now*.
+
+`waivers.json` is the signed waiver ledger (max 5, one finding each, `check` + `target` + `reason`). It is never edited to hide a FAIL; a waiver goes in only when the finding is genuinely false for this page.
+
+## Honesty rules
+
+- Never edit the kit (`public/assets/**`, `.agents/skills/**`) to satisfy the gate.
+- Never hide the page from the checker.
+- A waiver must name the finding and say why it is false — kit-edited or checker-gaming findings get no waiver.
+- `npm test` runs the smoke check (`scripts/smoke.mjs`); CI runs lint, build, then test.
+
+## Non-kit layout gotchas (page-specific)
+
+The `.g2` two-screen sections (hero + categories): the kit's `.fill` image column collapses at phone/tablet (`flex: 1 1 0`). The page overrides it in `app/globals.css` with `main > section.g2.section` specificity — keep the specificity at the `main > section.g2.section` level, not the kit's bare selector.
+
+Empty categories (no live tours in the module) use plain `.cat-col` / `.cat-photo` wrappers, NOT `.span-6` wrappers — `.span-6` puts the empty column inside the card family and triggers the empty-area gate finding.
+
+Cards keep `.fill` + `.tour-card__photo` so the card visual reads as a real photograph (the hole/fill checks); every card carries its photo's fill rather than an empty band.
+
+## Verifying the page is right
+
+Browser-probe the served page (protocol is `http://127.0.0.1:3004/tours`) before trusting a gate run: the dev server may be stale (`rm -rf .next`, restart), and a previous build can serve under a fresh browser.
