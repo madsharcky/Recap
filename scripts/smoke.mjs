@@ -23,6 +23,7 @@ const ROUTES = [
   { path: "/about", must: ["<html"] },
   { path: "/contact", must: ["<html"] },
   { path: "/tours", must: ["<html"] },
+  { path: "/credits", must: ["<html"] },
   { path: "/admin/login", must: ["<html"] },
   { path: "/tours/3-day-masai-mara-safari", must: ['data-moment="word-highlight"'] },
   { path: "/tours/half-day-nairobi-national-park-tour", must: ['data-moment="word-highlight"'] },

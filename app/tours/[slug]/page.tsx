@@ -127,7 +127,7 @@ export default async function TourDetail({ params }: PageProps<"/tours/[slug]">)
             <ItineraryRows tour={tour} />
           </div>
           <div className="span-6 start-7">
-            <img className="itinerary-photo" src={tour.photo.src} alt={tour.photo.alt} style={imageStyle} />
+            <img className="split-photo" src={tour.photo.src} alt={tour.photo.alt} style={imageStyle} />
           </div>
         </div>
       </section>
@@ -157,7 +157,7 @@ export default async function TourDetail({ params }: PageProps<"/tours/[slug]">)
             )}
           </div>
           <div className="span-6 start-7">
-            <img className="itinerary-photo" src={tour.photo.src} alt={tour.photo.alt} style={imageStyle} />
+            <img className="split-photo" src={tour.photo.src} alt={tour.photo.alt} style={imageStyle} />
           </div>
         </div>
       </section>

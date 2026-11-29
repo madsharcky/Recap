@@ -34,7 +34,7 @@ export const SITE = {
   photograph replaces it one for one before launch (spec, imagery). Alt text
   is written new — the file titles name someone else's place.
 */
-type Photo = {
+export type Photo = {
   /** public/assets/photos-relative path, as the <img> src */
   src: string;
   /** 2x-ish srcset for the hero */
@@ -49,7 +49,7 @@ type Photo = {
   source: "Wikimedia Commons";
 };
 
-const PHOTOS = {
+export const PHOTOS = {
   hero: {
     src: "/assets/photos/photo-f181901610.webp",
     srcSet:
@@ -430,8 +430,23 @@ export const COPY = {
     tertiary: { label: "Contact us", href: "/contact" },
   },
   toursIndex: {
-    h1: "Tours",
+    h1: "Tours and travel from Nairobi",
     lead: "RECAP Tours and Travel plans safaris, nature escapes, coastal stays and cultural experiences around Kenya — every tour tailored to your schedule and your budget.",
+    kicker: "RECAP Tours and Travel",
+    heroActions: { quote: "Get a quote", whatsapp: "Ask on WhatsApp" },
+    comingSoon:
+      "No tours in this category are live yet. Ask a driver-guide on WhatsApp for the current options.",
+    card: {
+      from: "From",
+      perPerson: "per person · reference price",
+      duration: "Duration",
+      groupSize: "Group size",
+      vehicle: "Vehicle",
+      view: "View the tour",
+    },
+    closingHeading: "Ready to plan it with us?",
+    closingText:
+      "Tell us your dates and your budget — we reply on WhatsApp.",
   },
   tourDetail: {
     kickerSuffix: "Reference price — final cost set per customer",

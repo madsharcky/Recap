@@ -173,7 +173,7 @@
 .hero--split .hero__media { left: 0; right: 0; }
 
 /* tour detail — the itinerary / inclusions section photo: full height of the right column of the split */
-.itinerary-photo {
+.split-photo {
   display: block;
   width: 100%;
   height: 100%;
@@ -182,9 +182,105 @@
   border-radius: var(--r-md, 12px);
 }
 @media (max-width: 639px) {
-  .itinerary-photo { height: auto; max-height: 480px; }
+  .split-photo { height: auto; max-height: 480px; }
 }
 
 /* tour detail split sections: one grid row that fills the wrap, so the photo fills its column */
 section.split > .wrap.grid { grid-template-rows: minmax(0, 1fr); align-content: stretch; align-items: stretch; }
-section.split > .wrap.grid > .itinerary-photo { height: 100%; }
+section.split > .wrap.grid > .split-photo { height: 100%; }
+
+/* tours index — the tour card: the kit's plain .card carried by the tour's own
+   spec lines. The price is the one accent touch (proposals: CTAs, prices, active
+   states); the facts are small muted labels over their values, not a second card style. */
+.tour-card { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); }
+.tour-card__head { display: grid; gap: 6px; }
+.tour-card__photo {
+  display: block;
+  flex: 1 1 0;
+  min-height: 120px;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--r-md, 12px);
+  background: var(--surface);
+}
+.tour-card .card__link { margin-top: auto; }
+.tour-card__price {
+  margin: 0;
+  font-size: var(--t-body);
+  line-height: 1.5;
+  color: color-mix(in oklab, var(--ink) 72%, var(--card));
+}
+.tour-card__price strong {
+  font-size: var(--t-h2, 24px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--accent);
+}
+.tour-card__facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.tour-card__facts li {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: var(--s-2);
+  align-items: baseline;
+}
+.tour-card__label {
+  font-size: var(--t-label);
+  line-height: 1.4;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: color-mix(in oklab, var(--ink) 78%, var(--card));
+}
+.tour-card__value {
+  font-size: var(--t-body);
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/* the .g2 category section (two screens): row 1 is the head and the photograph,
+   the photograph fills the row; row 2 is the tour cards, stretched to the row so
+   both rows end on the same line */
+main > section.g2.section > .wrap > .group { align-self: stretch; display: flex; flex-direction: column; gap: var(--head-gap); min-height: 0; }
+main > section.g2.section > .wrap > .group > .fill { flex: 1 1 0; min-height: 0; }
+main > section.g2.section > .wrap > .group > .fill > .split-photo { display: block; width: 100%; height: 100%; }
+main > section.g2.section > .wrap > .group > .grid { flex: 1 1 auto; align-self: stretch; min-height: 0; }
+main > section.g2.section > .wrap > .group > .grid > .span-6 { display: flex; min-height: 0; }
+main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex: 1 1 auto; }
+
+/* the empty categories' columns: a head left and the photograph right, by grid-column
+   so they stay out of the card family (.span-6) */
+.split > .wrap.grid > .cat-col { grid-column: 1 / span 6; }
+.split > .wrap.grid > .cat-photo { grid-column: 7 / -1; }
+@media (max-width: 639px) {
+  .split > .wrap.grid > .cat-col,
+  .split > .wrap.grid > .cat-photo { grid-column: 1 / -1; }
+  /* give the two-screen section's photograph a defined height on a phone, so
+     its band covers the first part of the section instead of pinching to a sliver */
+  main > section.g2.section > .wrap > .group > .fill > .split-photo { height: 320px; max-height: none; }
+}
+/* below desktop the section is auto-taller (a phone stacks the groups), so the
+   .fill's height does not resolve: let the photograph size naturally instead */
+@media (max-width: 1023px) {
+  main > section.g2.section > .wrap > .group > .fill { flex: none; }
+  main > section.g2.section > .wrap > .group > .fill > .split-photo { height: auto; max-height: 480px; }
+}
+
+/* the footer's one credit line (the full list lives on /credits): a small muted
+   line in the legal row, never a caption under a photograph */
+.footer__legal .credits { font-size: var(--t-small, 13px); color: var(--muted); text-decoration: none; }
+.footer__legal .credits:hover { color: var(--ink); text-decoration: underline; }
+
+/* the photograph credits page: one list, one line per frame, source and licence linked */
+.credits-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.credits-list li { font-size: var(--t-body); line-height: 1.5; color: var(--ink); border-bottom: 1px solid var(--line); padding-bottom: var(--s-3); }
+.credits-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.credits-list a { color: var(--accent); text-decoration: none; }
+.credits-list a:hover { text-decoration: underline; }

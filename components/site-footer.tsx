@@ -3,9 +3,9 @@ import { CONTACTS } from "@/lib/content";
 
 /*
   The kit's closing footer (assets/system.css .footer.closing): row 1 the close,
-  row 2 the directory and the legal row. No credits line here yet (the footer
-  line and the full credit list land with the pages that use the photographs —
-  see docs/content-module-report.md).
+  row 2 the directory and the legal row, which carries the footer's one credit
+  line: a single link to /credits, the full credit list (the report lands once
+  the photographs land — docs/content-module-report.md).
 
   Placeholder contacts (brief Q18: the official contacts arrive before launch):
   the social links and the WhatsApp element are stand-ins, marked data-placeholder,
@@ -99,6 +99,7 @@ export default function SiteFooter() {
           </div>
           <div className="footer__legal">
             <span>&copy; {YEAR} RECAP Tours and Travel</span>
+            <Link className="credits" href="/credits">Photographs via Wikimedia Commons</Link>
             <div className="socials">
               <a
                 href={CONTACTS.instagram.href}
