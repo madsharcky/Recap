@@ -21,7 +21,7 @@ with a client-confirmed price before launch.
 
 ## Stand-in photographs (replace one for one before launch)
 
-All eight frames are stand-ins from Wikimedia Commons, CC0-BY/CC BY-SA/public
+All nine frames are stand-ins from Wikimedia Commons, CC BY-SA/public
 domain. Kept as `assets/img`-style files in `public/assets/photos/`.
 
 | Slot | File | Subject shown | Photographer | Licence | Source page |
@@ -34,6 +34,7 @@ domain. Kept as `assets/img`-style files in `public/assets/photos/`.
 | Tour detail archetype 1 (safari Package) | photo-f2612785.webp | Elephants, Amboseli National Park | Paul Mannix | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Loxodonta_africana_-Amboseli_National_Park,_Kenya-8.jpg |
 | Tour detail archetype 2 (half-day tour) | photo-f202243592-960.webp | Nairobi city skyline, Upper Hill | Elite Jac | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:View_of_Nairobi_City,_Kenya._As_taken_from_Upper_Hill.jpg |
 | Why RECAP (home) | photo-f182462810.webp | Safari vehicle parked under an acacia tree on a savanna | Daniel Case | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Safari_vehicle_parked_under_acacia_tree_on_savanna,_Maasai_Mara,_Kenya.jpg |
+| How it works (home) | photo-f176792351-960.webp | Morning Samburu National Reserve landscape with a safari vehicle | Daniel Case | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Morning_Samburu_National_Reserve_landscape_with_safari_vehicle,_Kenya.jpg |
 
 No photograph on the site is RECAP's own. No names, prices or reviews are
 shown on the page itself (no captions; the credit block is the report + the
@@ -77,7 +78,7 @@ footer credit line once pages use them).
 - Official WhatsApp / phone / email; M-Pesa number; Instagram and Facebook
   profile handles.
 - Real prices to replace the two reference prices.
-- Photos and video from the client (all eight frames are stand-ins to be
+- Photos and video from the client (all nine frames are stand-ins to be
   replaced one for one).
 - Meeting point for each package; per-package exclusions; itinerary
   inventory; cancellation/refund policy; airport transfers; hotel/flight
