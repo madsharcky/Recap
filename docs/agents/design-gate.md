@@ -45,6 +45,15 @@ A split photograph uses the shared `.split__photo` column with an `img.split-pho
 
 Cards keep `.fill` + `.tour-card__photo` so the card visual reads as a real photograph (the hole/fill checks); every card carries its photo's fill rather than an empty band.
 
+## Sharp photo gotcha
+
+The stand-in photo variants in public/assets/photos/ are named "-500"/"-960" but
+are not really 500/960px — a "-500" file can be ~390x292. A cell stretched taller
+than the source (e.g. a phone photo filled to 100% of a two-screen split) fails
+photo-upscale. Either drop the srcSet for that image and use the full-size file,
+or stop stretching the cell taller than the source supports. Inline the cell
+rule last in globals.css so it wins over the kit's 360px phone cap.
+
 ## Verifying the page is right
 
 Browser-probe the served page (protocol is `http://127.0.0.1:3004/tours`) before trusting a gate run: the dev server may be stale (`rm -rf .next`, restart), and a previous build can serve under a fresh browser.
