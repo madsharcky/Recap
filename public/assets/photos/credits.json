@@ -105,6 +105,35 @@
    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
    "page": "https://commons.wikimedia.org/wiki/File:View_of_Nairobi_City,_Kenya._As_taken_from_Upper_Hill.jpg",
    "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f182462810.webp",
+   "files": [
+    "photo-f182462810-500.webp",
+    "photo-f182462810-960.webp",
+    "photo-f182462810.webp"
+   ],
+   "id": "f182462810",
+   "alt": "Safari vehicle parked under acacia tree on savanna, Maasai Mara, Kenya",
+   "by": "Daniel Case",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Safari_vehicle_parked_under_acacia_tree_on_savanna,_Maasai_Mara,_Kenya.jpg",
+   "source": "Wikimedia Commons"
+  },
+  {
+   "file": "photo-f176792351-960.webp",
+   "files": [
+    "photo-f176792351-500.webp",
+    "photo-f176792351-960.webp"
+   ],
+   "id": "f176792351",
+   "alt": "Morning Samburu National Reserve landscape with safari vehicle, Kenya",
+   "by": "Daniel Case",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Morning_Samburu_National_Reserve_landscape_with_safari_vehicle,_Kenya.jpg",
+   "source": "Wikimedia Commons"
   }
  ]
 }

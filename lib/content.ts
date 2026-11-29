@@ -128,6 +128,32 @@ export const PHOTOS = {
     page: "https://commons.wikimedia.org/wiki/File:Loxodonta_africana_-Amboseli_National_Park,_Kenya-8.jpg",
     source: "Wikimedia Commons",
   },
+  how: {
+    src: "/assets/photos/photo-f176792351-960.webp",
+    srcSet:
+      "/assets/photos/photo-f176792351-500.webp 500w, /assets/photos/photo-f176792351-960.webp 960w",
+    width: 960,
+    height: 640,
+    alt: "A safari vehicle in the morning at Samburu National Reserve",
+    by: "Daniel Case",
+    licence: "CC BY-SA 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+    page: "https://commons.wikimedia.org/wiki/File:Morning_Samburu_National_Reserve_landscape_with_safari_vehicle,_Kenya.jpg",
+    source: "Wikimedia Commons",
+  },
+  why: {
+    src: "/assets/photos/photo-f182462810.webp",
+    srcSet:
+      "/assets/photos/photo-f182462810-500.webp 500w, /assets/photos/photo-f182462810-960.webp 960w, /assets/photos/photo-f182462810.webp 1280w",
+    width: 1280,
+    height: 810,
+    alt: "Safari vehicle parked under an acacia tree on a savanna",
+    by: "Daniel Case",
+    licence: "CC BY-SA 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+    page: "https://commons.wikimedia.org/wiki/File:Safari_vehicle_parked_under_acacia_tree_on_savanna,_Maasai_Mara,_Kenya.jpg",
+    source: "Wikimedia Commons",
+  },
   nairobiCity: {
     src: "/assets/photos/photo-f202243592-960.webp",
     srcSet:
@@ -423,11 +449,40 @@ export const FAQ: Faq[] = [
 
 export const COPY = {
   home: {
-    h1: "Tours from Nairobi into the wild",
+    h1: "Safaris and tours across Kenya",
     lead: "RECAP Tours and Travel plans safaris, nature escapes, coastal stays and cultural tours around Kenya — every tour tailored to your schedule and your budget.",
+    fact: "From Nairobi, Kenya — where every tour starts",
+    kicker: "RECAP Tours and Travel",
     primary: { label: "Explore our tours", href: "/tours" },
     secondary: { label: "Get a quote", href: "/contact" },
-    tertiary: { label: "Contact us", href: "/contact" },
+    categoriesHeading: "The four kinds of trip",
+    categoriesSub:
+      "RECAP covers the whole country — four kinds of trip, every one planned around your schedule and your budget.",
+    featuredHeading: "Featured tours",
+    featuredSub:
+      "The two tours in the catalogue today — both are drafts, every one confirmed per customer.",
+    whyHeading: "Why RECAP",
+    whyLead:
+      "RECAP is a professional tour operator based near Nairobi, shaped by academic training, hospitality-industry experience and practical exposure to travel operations — including a tourism attachment in Rwanda.",
+    whyPromises: [
+      "Professional service — every client is made to feel that their journey was thoughtfully created for them.",
+      "Personalised experiences — every tour is tailored to your schedule and your budget.",
+      "Authentic African hospitality — Nairobi-based, guided by a licensed individual guide.",
+    ],
+    howHeading: "How a booking runs",
+    howSub: "Three steps from a first message to a confirmed trip.",
+    howSteps: [
+      { step: "Pick a tour", line: "A Standard package, or a Custom tour built to your preferences." },
+      { step: "Chat on WhatsApp", line: "Share your dates, your group and your budget — a driver-guide replies." },
+      { step: "Confirm with a deposit", line: "A deposit is required to confirm — the amount and your payment link follow by WhatsApp." },
+    ],
+    testimonialsHeading: "Testimonials",
+    testimonialsLine:
+      "There are no verified reviews yet — RECAP is still building its collection. Verified reviews will appear here as they arrive.",
+    testimonialsFollow: "Follow RECAP",
+    closingHeading: "Ready to plan it with us?",
+    closingDeposit:
+      "A deposit is required to confirm — the amount and your payment link follow by WhatsApp.",
   },
   toursIndex: {
     h1: "Tours and travel from Nairobi",
@@ -474,8 +529,8 @@ export const COPY = {
     promises:
       "Professional service, personalised experiences and authentic African hospitality: every client is made to feel that their journey was thoughtfully created for them.",
     credentials: [
-      "Individual tour guide licence — held",
-      "Tour operator licence — in progress",
+      { name: "Individual tour guide licence", state: "Held" },
+      { name: "Tour operator licence", state: "In progress" },
     ],
     credentialsNote:
       "The credentials and accreditation section is updated as the business grows.",
