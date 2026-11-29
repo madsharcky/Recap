@@ -242,11 +242,13 @@ export default function Home() {
             <ol className="how__steps">
               {HOW_STEPS.map((step, i) => (
                 <li key={step.label} className="how__step">
-                  <span className="how__num" aria-hidden="true">{i + 1}</span>
-                  <span className="how__ic" aria-hidden="true">{step.icon}</span>
                   <span className="how__text">
                     <span className="how__label">{step.label}</span>
                     <span className="how__sub">{step.sub}</span>
+                  </span>
+                  <span className="how__badge" aria-hidden="true">
+                    <span className="how__num">{i + 1}</span>
+                    <span className="how__ic">{step.icon}</span>
                   </span>
                 </li>
               ))}
