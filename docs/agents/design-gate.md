@@ -13,6 +13,8 @@ After a page build, before reporting a page as done:
 - `node .agents/skills/design-taste-frontend/scripts/gate.mjs --start "http://127.0.0.1:3004/tours"` — arms the build (3 rounds), prints the command
 - `node .agents/skills/design-taste-frontend/scripts/gate.mjs | tee .taste-skill/gate.log` — runs it (~10 min on CPU Chrome). Tee the output: a backgrounded run truncates its stream and the log file is the only complete record. `gate.log` is transient; never commit it.
 
+Keep the gate in the foreground (one run at a time, 10-minute timeout) — never background it. If you must back it, end the turn and act only on the completion notification; do not foreground-wait on it (a `sleep` polling a backgrounded gate hung this exact run and got cut short by the user).
+
 The gate takes ~8–10 minutes per run. Iterate to a stable state first — fill the layout
 problems, the closing-section split, the copy, the moment — and do not restart the gate mid-fix. Killing and restarting on a half-changed page burns 10 minutes per round for a verdict that describes a build that doesn't exist.
 
