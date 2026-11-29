@@ -1,0 +1,19 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f176792351-960.webp",
+   "files": [
+    "photo-f176792351-500.webp",
+    "photo-f176792351-960.webp"
+   ],
+   "id": "f176792351",
+   "alt": "Morning Samburu National Reserve landscape with safari vehicle, Kenya",
+   "by": "Daniel Case",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Morning_Samburu_National_Reserve_landscape_with_safari_vehicle,_Kenya.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}

@@ -284,3 +284,119 @@ main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex
 .credits-list li:last-child { border-bottom: 0; padding-bottom: 0; }
 .credits-list a { color: var(--accent); text-decoration: none; }
 .credits-list a:hover { text-decoration: underline; }
+
+/* ──────────────────────────────────────────────────────────── home (#6) */
+/* the hard-fact line under the hero lead (one fact on the first screen) */
+.hero__fact {
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* the four categories: the compact text list on the left, the four category photographs as a 2x2 gallery on the right */
+.cat-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-4);
+}
+.cat-row { display: grid; gap: 3px; text-decoration: none; color: var(--ink); }
+.cat-row__name { font-size: var(--t-h3, 18px); font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.cat-row__blurb { color: var(--muted); font-size: var(--t-small); line-height: 1.45; }
+.cat-row__link {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 2px;
+  font-size: var(--t-small); font-weight: 600; color: var(--ink);
+}
+.cat-row__link svg { width: 14px; height: 14px; }
+.cat-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); height: 100%; }
+.cat-gallery__cell { display: block; overflow: hidden; border-radius: var(--r-md, 12px); background: var(--surface); }
+.cat-gallery__cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cat-gallery__cell:hover { border-color: var(--line-strong); }
+
+/* the shared split pattern: the copy on the left, the photograph (or gallery) on the right */
+.split > .wrap.grid > .split__text { grid-column: 1 / span 6; display: flex; flex-direction: column; gap: var(--s-5); }
+.split > .wrap.grid > .split__photo { grid-column: 7 / -1; }
+.split > .wrap.grid > .split__text .credentials { margin-top: auto; }
+.split > .wrap.grid > .split__photo .split-photo { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-md, 12px); }
+
+/* the credentials strip: the two credentials and the grow-with-us note, full width under the split */
+.credentials {
+  margin-top: var(--s-6);
+  border-top: 1px solid var(--line);
+  padding-top: var(--s-5);
+  display: grid;
+  gap: var(--s-3);
+}
+.credentials__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+@media (max-width: 639px) {
+  .credentials__list { grid-template-columns: 1fr; }
+}
+.credential { display: grid; gap: 4px; }
+.credential__name { font-size: var(--t-body, 16px); font-weight: 500; margin: 0; }
+.credential__state { font-size: var(--t-small); color: var(--muted); margin: 0; }
+.credential__state b { color: var(--ink); font-weight: 600; }
+.credentials__note { margin: 0; font-size: var(--t-small); color: var(--muted); }
+
+/* the testimonials empty state: a decorative quote mark, the one line and the follow-along links */
+.testimonials__mark {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(140px, 20vw, 220px);
+  line-height: 0.55;
+  color: var(--surface);
+  font-weight: 400;
+}
+.testimonials__body { max-width: 640px; }
+.testimonials__body p { color: var(--muted); }
+.testimonials__links { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-5); }
+.testimonials__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 44px;
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm, 8px);
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--t-body, 17px);
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.testimonials__link:hover { border-color: var(--accent); transform: translateY(-2px); }
+.testimonials__link svg { width: 24px; height: 24px; }
+
+
+
+
+/* the why RECAP split on a phone: the column stacks, the strip pins to the column's own bottom */
+@media (max-width: 639px) {
+  .split > .wrap.grid > .split__text,
+  .split > .wrap.grid > .split__photo { grid-column: 1 / -1; }
+  .split > .wrap.grid > .split__photo .split-photo { height: auto; max-height: 360px; }
+}
+
+/* how a booking runs: the three steps in the left column — number, icon, the step and its one-line sub */
+.how__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-4); }
+.how__step { display: grid; grid-template-columns: 42px auto 1fr; gap: var(--s-3); align-items: center; }
+.how__num { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line-strong); font-size: var(--t-small); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.how__ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-sm, 10px); border: 1px solid var(--line-strong); background: var(--card); color: var(--ink); }
+.how__ic svg { width: 22px; height: 22px; }
+.how__text { display: grid; gap: 3px; min-width: 0; }
+.how__label { font-size: var(--t-h3, 18px); font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.how__sub { color: var(--muted); font-size: var(--t-small); line-height: 1.45; }
+@media (max-width: 639px) {
+  .how__step { grid-template-columns: auto auto 1fr; gap: var(--s-3); }
+  .how__ic { width: 40px; height: 40px; }
+  .how__ic svg { width: 19px; height: 19px; }
+}
