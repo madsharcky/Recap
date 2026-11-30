@@ -30,6 +30,10 @@ Single-context: `GLOSSARY.md` at the repo root + `docs/adr/`. See `docs/agents/d
 
 `docs/customer-local/to-questionnaire-judiths-kenya-tours.md` — the client's verbatim answers; the source of truth for requirements and copy. This path is local-only (gitignored): never commit it. `docs/research/styling-guide-research.md` — the visual direction: palette, fonts, page structure.
 
+### Admin panel
+
+Plain-static SPA in `public/admin/` (no framework, no imports from the public bundle) served from the same Pages project; the Worker at `worker/src/index.js` is its single API seam (SPA never talks to Supabase directly). Auth, secrets, schema and the local-dev seam live in `docs/agents/supabase.md` — read that before touching either side. `public/admin/config.js` picks same-origin (prod) vs `:8787` (local dev).
+
 ### Cloudflare
 
 `cf` is installed (beta) and `cf auth` is signed in to the Jonathan account. This repo has a Wrangler configuration file (`worker/wrangler.toml`) — keep `npx wrangler` for dev/build/deploy of the Worker; use `cf` only for resource commands (DNS, storage, zones) that Wrangler does not cover. Before running any `cf` command, load the `cf-cli` skill and use `cf schema <command>` (or `cf cli search`) for the required-field shape — don't discover required fields by iterative error. `--dry-run` before any create. For the Worker deploy path (token, secrets, secret-store vs `.dev.vars`), see `docs/worker-deploy.md`.
@@ -49,6 +53,8 @@ Visual quality gate for pages: see `docs/agents/design-gate.md` (workflow, verdi
 ### Pre-commit hook
 
 Not installed by default. Run `npm run setup:hooks` once after cloning — it installs a local pre-commit hook (lint + the class contract) that runs offline before every commit. Hook is a local file in `.git/hooks/`, never committed; CI re-runs the full lint + build + test on every PR.
+
+Lint carve-out: `@next/next/no-sync-scripts` false-positives on `type="module"` scripts (the Cloudflare beacon is the canonical case — `app/layout.tsx`). Use a scoped `eslint-disable-next-line` with the reason inline; do not widen the config or rewrite the snippet as `next/script` to please the rule.
 
 ### Dev server and stale CSS
 
