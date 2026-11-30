@@ -446,3 +446,103 @@ main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) au
   .how__ic svg { width: 19px; height: 19px; }
   .how__num { width: 30px; height: 30px; }
 }
+
+/* contact / get a quote (issue #8): enquiry form + contact block + FAQ */
+.enquiry__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+.enquiry__field { display: grid; gap: 6px; min-width: 0; max-width: 100%; }
+.enquiry__field--wide { grid-column: 1 / -1; }
+.enquiry__field label { font-size: var(--t-small, 14px); font-weight: 600; color: var(--ink); }
+.enquiry input[type="text"],
+.enquiry input[type="email"],
+.enquiry input[type="tel"],
+.enquiry input[type="number"],
+.enquiry input[type="date"],
+.enquiry select,
+.enquiry textarea {
+  width: 100%;
+  font: inherit;
+  font-size: var(--t-body, 16px);
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm, 8px);
+  padding: 10px 12px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+.enquiry input[type="date"]:disabled { opacity: 0.55; }
+.enquiry textarea { min-height: 120px; padding: 10px 12px; }
+.enquiry input:focus-visible,
+.enquiry select:focus-visible,
+.enquiry textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+.enquiry input[aria-invalid="true"],
+.enquiry select[aria-invalid="true"],
+.enquiry textarea[aria-invalid="true"] { border-color: #b3402e; }
+.enquiry__error { margin: 2px 0 0; font-size: var(--t-small, 13px); color: #b3402e; }
+.enquiry__flexible {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-small, 14px);
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  margin-top: 2px;
+}
+.enquiry__flexible input { width: 18px; height: 18px; accent-color: var(--accent); }
+.enquiry__note { margin: var(--s-3) 0; color: var(--muted); font-size: var(--t-small, 13px); }
+/* the form sits at the natural container width, never a narrow centred card */
+.enquiry { display: grid; gap: var(--s-4); }
+.enquiry-confirm {
+  max-width: 640px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md, 12px);
+  background: var(--card);
+  padding: var(--s-6);
+  display: grid;
+  gap: var(--s-3);
+}
+.enquiry-confirm h2 { margin: 0; }
+.enquiry-confirm p { margin: 0; color: var(--muted); line-height: 1.55; }
+.enquiry-confirm .btn { justify-self: start; }
+
+.contact-block { display: grid; gap: var(--s-5); }
+.contact-block__row { display: grid; gap: 6px; }
+.contact-block__row > .btn { justify-self: start; margin-top: var(--s-2); }
+.contact-block__placeholder { margin: 0; font-weight: 600; font-size: var(--t-body, 16px); }
+.contact-block__note { margin: 0; color: var(--muted); font-size: var(--t-small, 13px); }
+
+.faq__list { margin: 0; display: grid; gap: 0; }
+.faq__item { border-bottom: 1px solid var(--line); padding: var(--s-2) 0; }
+.faq__item:first-child { border-top: 1px solid var(--line); }
+.faq__q { font-size: var(--t-h3, 17px); font-weight: 600; letter-spacing: -0.01em; margin: 0 0 var(--s-1); }
+.faq__a { margin: 0; color: var(--muted); line-height: 1.5; font-size: var(--t-body, 15px); }
+
+/* on a phone the FAQ packs tighter: the section must fit two screens */
+@media (max-width: 639px) {
+  .faq__item { padding: 0; }
+  .faq__q { margin-bottom: 0; }
+  .faq__a { line-height: 1.45; }
+  .section-head { margin-bottom: var(--s-4); }
+}
+
+@media (max-width: 900px) {
+  .enquiry__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) {
+  .enquiry__grid { grid-template-columns: 1fr; }
+}
+
+/* on a phone the hero's two actions stack full width: the secondary is a filled button,
+   not the kit's text-link treatment (a short underline in a full-width row reads as narrow) */
+@media (max-width: 639px) {
+  .hero--split .btn-row > .btn--secondary { background: var(--bg); color: var(--ink); border: 1px solid var(--line-strong); text-decoration: none; }
+}
