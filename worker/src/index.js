@@ -72,16 +72,21 @@ async function supabaseFetch(env, path, init = {}) {
 
 // Resolve the owner's tenant for a Supabase auth user — the single lookup the
 // panel trusts. Service role bypasses RLS; tenant isolation is enforced here by
-// scoping every query (and rejecting anyone with no owner row).
+// scoping every query (and rejecting anyone with no role). Both 'owner' (the
+// tenant's real user) and 'developer' (the maintainer's testing account) get
+// full panel access.
 async function resolveOwnerTenant(env, authUserId) {
   const res = await supabaseFetch(
     env,
-    `/rest/v1/users?auth_user_id=eq.${encodeURIComponent(authUserId)}&select=tenant_id,role`
+    `/rest/v1/users?auth_user_id=eq.${encodeURIComponent(authUserId)}&select=tenant_id,role,disabled_at`
   );
   if (!res.ok) return null;
   const rows = await res.json();
   const row = Array.isArray(rows) ? rows[0] : null;
-  if (!row || row.role !== "owner") return null;
+  if (!row || (row.role !== "owner" && row.role !== "developer")) return null;
+  // Deactivated (e.g. the developer account going live) — stays in the system,
+  // loses access for this tenant.
+  if (row.disabled_at) return null;
   return { tenant_id: row.tenant_id, role: row.role };
 }
 

@@ -102,6 +102,48 @@ test("POST /api/auth/login with wrong credentials — 401, no cookie", async () 
   assert.equal(setCookieValue(res), null);
 });
 
+test("POST /api/auth/login with a provisioned developer row — 200, sets cookie", async () => {
+  stubFetch((url) => {
+    if (url.endsWith("/auth/v1/token?grant_type=password")) {
+      return [200, SESSION_BODY];
+    }
+    if (url.includes("/rest/v1/users")) {
+      return [200, [{ tenant_id: TENANT.tenant_id, role: "developer" }]];
+    }
+    throw new Error(`unexpected fetch: ${url}`);
+  });
+  const req = new Request("https://worker.example/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "jonathan@haimann.ch", password: "hunter2" }),
+  });
+  const res = await worker.fetch(req, ENV);
+  assert.equal(res.status, 200);
+  assert.match(setCookieValue(res), /recap_session=/);
+  const body = await res.json();
+  assert.equal(body.tenant_id, TENANT.tenant_id);
+});
+
+test("POST /api/auth/login for a deactivated developer row — 401, no cookie", async () => {
+  stubFetch((url) => {
+    if (url.endsWith("/auth/v1/token?grant_type=password")) {
+      return [200, SESSION_BODY];
+    }
+    if (url.includes("/rest/v1/users")) {
+      return [200, [{ tenant_id: TENANT.tenant_id, role: "developer", disabled_at: "2026-11-30T00:00:00Z" }]];
+    }
+    throw new Error(`unexpected fetch: ${url}`);
+  });
+  const req = new Request("https://worker.example/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "jonathan@haimann.ch", password: "hunter2" }),
+  });
+  const res = await worker.fetch(req, ENV);
+  assert.equal(res.status, 401);
+  assert.equal(setCookieValue(res), null);
+});
+
 test("POST /api/auth/login with valid credentials but no provisioned owner row — 401, no cookie", async () => {
   stubFetch((url) => {
     if (url.endsWith("/auth/v1/token?grant_type=password")) {

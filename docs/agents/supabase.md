@@ -76,6 +76,22 @@ to the Worker only). Stripe keys land with the payment slice.
   `tenant_id = <tenant id above>`, `auth_user_id = <auth user id>`,
   `role = 'owner'`.
 
+## Developer account (manual, deactivatable)
+
+`jonathan@haimann.ch` is the maintainer's end-to-end testing account. It has
+full panel access (owner-equivalent in the current panel) but loses access for
+this customer when the site goes live.
+
+- Role `developer` — distinct from `owner` (migration
+  `20261130150209_developer_role.sql`); the Worker accepts both roles.
+- The developer stays in the system — the auth user remains, and the row
+  persists — but is deactivated for Judith's tenant only: going live means
+  `update public.users set disabled_at = now() where auth_user_id = <id> and tenant_id = <tenant id above>`.
+  Reactivating for that customer means clearing `disabled_at`. Other tenants are
+  unaffected (different row each).
+- Deactivation is per-tenant: the auth user itself is never deleted. The
+  Worker rejects the row on every request once `disabled_at` is set.
+
 ## Local dev — known status
 
 `supabase start` currently fails to start the local stack: the postgrest
