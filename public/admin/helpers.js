@@ -54,7 +54,17 @@
     return html;
   }
 
-  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem };
+  // One <li> per analytics source (referrer host). Pure string building.
+  function buildSourcesList(sources) {
+    if (!Array.isArray(sources) || sources.length === 0) return "";
+    return sources.map(function (s) {
+      var name = s && s.name ? String(s.name) : "(direct)";
+      var visits = s && typeof s.visits === "number" && Number.isFinite(s.visits) ? s.visits : 0;
+      return '<li class="analytics-source"><span class="analytics-source-name">' + escapeHtml(name) + '</span><span class="analytics-source-visits">' + escapeHtml(String(visits)) + '</span></li>';
+    }).join("");
+  }
+
+  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList };
   global.AdminHelpers = helpers;
   if (typeof module !== "undefined" && module.exports) module.exports = helpers;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -100,3 +100,19 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .link-link { color: #145c1e; font-size: 0.78rem; white-space: normal; }
 .link-link:hover { text-decoration: underline; }
+
+/* ── Analytics ──────────────────────────────────────────────────────────── */
+.analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0.75rem 0; }
+.analytics-stat { background: #f5f5f2; border: 1px solid #e2e2dd; border-radius: 8px; padding: 0.9rem; display: grid; gap: 0.15rem; }
+.analytics-stat-value { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.analytics-stat-label { color: #555; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.analytics-sources-h { font-size: 0.9rem; margin: 0.75rem 0 0.35rem; color: #444; }
+.analytics-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.analytics-source { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; border-bottom: 1px dashed #e2e2dd; padding: 0.3rem 0; }
+.analytics-source:last-child { border-bottom: 0; }
+.analytics-source-visits { color: #555; font-variant-numeric: tabular-nums; }
+.analytics-sources .empty { color: #777; font-size: 0.9rem; }
+.analytics-note { color: #555; font-size: 0.85rem; margin: 0.6rem 0 0; line-height: 1.4; }
+@media (max-width: 560px) {
+  .analytics-grid { grid-template-columns: 1fr 1fr; }
+}

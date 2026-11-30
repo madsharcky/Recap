@@ -443,6 +443,115 @@ async function webhookStripe(request, env) {
   return jsonResponse(request, 200, { ok: true });
 }
 
+
+// ── Analytics (issue #54) — Cloudflare Web Analytics ─────────────────────
+// The Worker is the only seam; the SPA never talks to Cloudflare directly.
+// Cloudflare's native Web Analytics numbers (visits, page views, sources) come
+// from the GraphQL Analytics API — no custom events table, no client-side
+// counters. The panel shows a 7-day window of headline numbers.
+
+const CF_GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql";
+const ANALYTICS_WINDOW_DAYS = 7;
+const TOP_SOURCES_LIMIT = 5;
+
+const ANALYTICS_QUERY = `
+  query Analytics(
+    $accountTag: String!
+    $siteTag: String!
+    $datetimeStart: Time!
+    $datetimeEnd: Time!
+  ) {
+    viewer {
+      accounts(filter: { accountTag: $accountTag }) {
+        totals: rumPageloadEventsAdaptiveGroups(
+          filter: {
+            AND: [
+              { datetime_geq: $datetimeStart, datetime_leq: $datetimeEnd }
+              { siteTag: $siteTag }
+            ]
+          }
+          limit: 1
+        ) {
+          count
+          sum { visits }
+        }
+        topSources: rumPageloadEventsAdaptiveGroups(
+          filter: {
+            AND: [
+              { datetime_geq: $datetimeStart, datetime_leq: $datetimeEnd }
+              { siteTag: $siteTag }
+              { refererHost_neq: "" }
+            ]
+          }
+          limit: ${TOP_SOURCES_LIMIT}
+          orderBy: [sum_visits_DESC]
+        ) {
+          sum { visits }
+          dimensions { metric: refererHost }
+        }
+      }
+    }
+  }
+`;
+
+async function getAnalytics(request, env) {
+  const resolved = await resolveSession(request, env);
+  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
+
+  const { CF_API_TOKEN, CF_ACCOUNT_ID, CF_SITE_TAG } = env || {};
+  if (!CF_API_TOKEN || !CF_ACCOUNT_ID || !CF_SITE_TAG) {
+    return jsonResponse(request, 503, { error: "analytics_not_configured" });
+  }
+
+  const now = new Date();
+  const start = new Date(now.getTime() - ANALYTICS_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+
+  let res;
+  try {
+    res = await fetch(CF_GRAPHQL_URL, {
+      method: "POST",
+      headers: { authorization: `Bearer ${CF_API_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        query: ANALYTICS_QUERY,
+        variables: {
+          accountTag: CF_ACCOUNT_ID,
+          siteTag: CF_SITE_TAG,
+          datetimeStart: start.toISOString(),
+          datetimeEnd: now.toISOString(),
+        },
+      }),
+    });
+  } catch (err) {
+    return jsonResponse(request, 502, { error: "analytics_unavailable", detail: String(err?.message || err).slice(0, 200) });
+  }
+  if (!res.ok) {
+    return jsonResponse(request, 502, { error: "analytics_unavailable", detail: "graphql " + res.status });
+  }
+  let json;
+  try {
+    json = await res.json();
+  } catch {
+    return jsonResponse(request, 502, { error: "analytics_unavailable" });
+  }
+  if (json?.errors?.length) {
+    const detail = json.errors.map((e) => e?.message).filter(Boolean).join("; ").slice(0, 200);
+    return jsonResponse(request, 502, { error: "analytics_unavailable", detail });
+  }
+
+  const account = json?.data?.viewer?.accounts?.[0];
+  const totals = account?.totals?.[0];
+  const sources = (Array.isArray(account?.topSources) ? account.topSources : [])
+    .map((row) => ({ name: row?.dimensions?.metric || "(direct)", visits: row?.sum?.visits ?? 0 }))
+    .filter((s) => s.name);
+
+  return jsonResponse(request, 200, {
+    windowDays: ANALYTICS_WINDOW_DAYS,
+    visits: totals?.sum?.visits ?? 0,
+    pageViews: totals?.count ?? 0,
+    sources,
+  });
+}
+
 const worker = {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -481,6 +590,9 @@ const worker = {
       return webhookStripe(request, env);
     }
 
+    if (url.pathname === "/api/analytics" && request.method === "GET") {
+      return getAnalytics(request, env);
+    }
     return jsonResponse(request, 404, { error: "not_found" });
   },
 
