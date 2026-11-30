@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>RECAP Admin</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-panel">
+<header class="panel-header">
+  <div>
+    <h1>RECAP Admin</h1>
+    <p class="panel-meta" id="panel-meta">Checking your session…</p>
+  </div>
+  <button type="button" id="logout-button">Sign out</button>
+</header>
+<main class="panel-main">
+  <section class="panel-section" id="payment-links" aria-labelledby="payment-links-h">
+    <h2 id="payment-links-h">Payment Links</h2>
+    <p class="placeholder">Coming soon — the owner will create a Stripe Payment Link per customer here (name, contact, amount, note). Not live yet.</p>
+  </section>
+  <section class="panel-section" id="analytics" aria-labelledby="analytics-h">
+    <h2 id="analytics-h">Analytics</h2>
+    <p class="placeholder">Coming soon — site analytics (visitors, page views, sources) via Cloudflare Web Analytics. Not live yet.</p>
+  </section>
+</main>
+<noscript><p class="error">This panel needs JavaScript.</p></noscript>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  if (!window.AdminApi) return;
+  var meta = document.getElementById("panel-meta");
+  window.AdminApi.api("/api/auth/session").then(function (session) {
+    if (session && session.ok && session.body && session.body.user) {
+      meta.textContent = "Signed in as " + (session.body.user.email || "owner");
+    } else {
+      // Session check failed (network error or non-JSON response): offer a
+      // way back to sign in instead of rendering a silent mock panel.
+      meta.textContent = ""
+      meta.innerHTML = '<a href="login.html">Back to sign in</a>';
+    }
+  }).catch(function () {
+    meta.textContent = "";
+    meta.innerHTML = '<a href="login.html">Back to sign in</a>';
+  });
+  var logout = document.getElementById("logout-button");
+  if (logout) {
+    logout.addEventListener("click", async function () {
+      logout.disabled = true;
+      await window.AdminApi.api("/api/auth/logout", { method: "POST" });
+      window.location.assign("login.html");
+    });
+  }
+})();
+</script>
+</body>
+</html>

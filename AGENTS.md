@@ -32,7 +32,7 @@ Single-context: `GLOSSARY.md` at the repo root + `docs/adr/`. See `docs/agents/d
 
 ### Cloudflare
 
-`cf` is installed (beta) and `cf auth` is signed in to the Jonathan account. This repo has a Wrangler configuration file (`worker/wrangler.toml`) — keep `npx wrangler` for dev/build/deploy of the Worker; use `cf` only for resource commands (DNS, storage, zones) that Wrangler does not cover. Before running any `cf` command, load the `cf-cli` skill and use `cf schema <command>` (or `cf cli search`) for the required-field shape — don't discover required fields by iterative error. `--dry-run` before any create.
+`cf` is installed (beta) and `cf auth` is signed in to the Jonathan account. This repo has a Wrangler configuration file (`worker/wrangler.toml`) — keep `npx wrangler` for dev/build/deploy of the Worker; use `cf` only for resource commands (DNS, storage, zones) that Wrangler does not cover. Before running any `cf` command, load the `cf-cli` skill and use `cf schema <command>` (or `cf cli search`) for the required-field shape — don't discover required fields by iterative error. `--dry-run` before any create. For the Worker deploy path (token, secrets, secret-store vs `.dev.vars`), see `docs/worker-deploy.md`.
 
 ### Next.js route authoring
 

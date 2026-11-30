@@ -12,6 +12,28 @@ deploy the site; this doc is the database side.
   same migrations plus any local overrides in `supabase/.env`.
 - Worker: `worker/` (wrangler). Reads Supabase with the service-role key only.
 
+## Admin SPA + Worker auth (issue #53)
+
+The admin panel is a separate plain-static SPA (`public/admin/`, no framework,
+no imports from the public bundle) served from the same Cloudflare Pages
+project — never imported into the Next.js build. The old `/admin/login` route
+was removed; the panel is at `/admin/` and the login form at `/admin/login.html`.
+
+Auth flow: the SPA posts credentials to the Worker
+(`POST /api/auth/login`), the Worker verifies them against Supabase Auth
+(email + password grant), checks that the auth user is provisioned and has role
+`owner` for the tenant (`public.users` lookup), and sets an httpOnly session
+cookie. The SPA never talks to Supabase directly. On every panel API call the
+Worker validates the cookie against Supabase (`/auth/v1/user`, with one refresh
+via the refresh token when the access token is rejected) and re-checks the
+owner/tenant before answering. Unauthenticated requests get 401 and the SPA
+redirects to the login page.
+
+The Worker is one HTTP seam — also the home of content-save, Payment Links,
+webhooks and the keep-alive cron (see `worker/src/index.js`). Production: the
+Worker is bound at the `/api` route on the Pages domain (same-origin); local
+dev: `wrangler dev` on :8787 and the SPA points at it via `public/admin/config.js`.
+
 ## Schema (v1)
 
 `supabase/migrations/20261130101747_init.sql` — tenants, users, content,
@@ -39,8 +61,9 @@ Next.js reads `.env.local` (or the environment) locally — never committed;
 template: `.env.example`.
 
 Required secrets today: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (Worker only)
-plus `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` (client, if the
-admin SPA ever reads Supabase directly). Stripe keys land with the payment slice.
+plus `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (client —
+only if the public site ever reads Supabase; the admin SPA never does — it talks
+to the Worker only). Stripe keys land with the payment slice.
 
 ## Judith provisioning (manual)
 
@@ -52,6 +75,22 @@ admin SPA ever reads Supabase directly). Stripe keys land with the payment slice
   (or via `auth.admin.createUser`), then create the `public.users` row with
   `tenant_id = <tenant id above>`, `auth_user_id = <auth user id>`,
   `role = 'owner'`.
+
+## Developer account (manual, deactivatable)
+
+`jonathan@haimann.ch` is the maintainer's end-to-end testing account. It has
+full panel access (owner-equivalent in the current panel) but loses access for
+this customer when the site goes live.
+
+- Role `developer` — distinct from `owner` (migration
+  `20261130150209_developer_role.sql`); the Worker accepts both roles.
+- The developer stays in the system — the auth user remains, and the row
+  persists — but is deactivated for Judith's tenant only: going live means
+  `update public.users set disabled_at = now() where auth_user_id = <id> and tenant_id = <tenant id above>`.
+  Reactivating for that customer means clearing `disabled_at`. Other tenants are
+  unaffected (different row each).
+- Deactivation is per-tenant: the auth user itself is never deleted. The
+  Worker rejects the row on every request once `disabled_at` is set.
 
 ## Local dev — known status
 
