@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in — RECAP Admin</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-login">
+<main class="login-wrap">
+  <h1>RECAP Admin</h1>
+  <p class="tagline">Owner sign-in. No one else can reach this panel.</p>
+  <form id="login-form" novalidate>
+    <label class="field">
+      <span>Email</span>
+      <input type="email" name="email" required autocomplete="username" maxlength="254">
+    </label>
+    <label class="field">
+      <span>Password</span>
+      <input type="password" name="password" required autocomplete="current-password" minlength="1">
+    </label>
+    <button type="submit" id="submit-button">Sign in</button>
+    <p class="error" id="login-error" role="alert" hidden>Sign in failed. Check the email and password and try again.</p>
+  </form>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var form = document.getElementById("login-form");
+  var error = document.getElementById("login-error");
+  var button = document.getElementById("submit-button");
+  if (!window.AdminApi) return;
+
+  // Already signed in? Skip the form.
+  window.AdminApi.api("/api/auth/session").then(function (session) {
+    if (session && session.ok) window.location.assign("./");
+  });
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    error.hidden = true;
+    button.disabled = true;
+    var formData = new FormData(form);
+    var res = await window.AdminApi.api("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: formData.get("email"), password: formData.get("password") }),
+    });
+    button.disabled = false;
+    if (res && res.ok) {
+      window.location.assign("./");
+      return;
+    }
+    error.hidden = false;
+  });
+})();
+</script>
+</body>
+</html>

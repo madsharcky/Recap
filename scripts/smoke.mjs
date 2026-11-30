@@ -8,7 +8,9 @@
  *     renders and the entrance animation depends on — a mismatch with the client
  *     is a hydration break, caught here as a straight SSR assertion),
  *   - a tour page whose dealt moment marker never renders (data-moment on the
- *     closing section), which silently breaks the word-highlight moment.
+ *     closing section), which silently breaks the word-highlight moment,
+ *   - the Cloudflare Web Analytics beacon disappearing from the built home page
+ *     (the token is hardcoded in app/layout.tsx — the built copy is what Cloudflare serves).
  *
  * The route list is explicit on purpose: the site has eight routes and a URL added
  * by mistake should be caught here, not silently skipped.
@@ -20,12 +22,13 @@ import net from "node:net";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 
 const ROUTES = [
-  { path: "/", must: ["<html"] },
+  { path: "/", must: ["<html", "beacon.min.js", "data-cf-beacon"] },
   { path: "/about", must: ["<html", "credentials", 'data-moment="word-highlight"'] },
   { path: "/contact", must: ["<html", 'data-enquiry-form=""', 'data-contact-block=""', 'data-faq=""'] },
   { path: "/tours", must: ["<html"] },
   { path: "/credits", must: ["<html"] },
-  { path: "/admin/login", must: ["<html"] },
+  { path: "/admin/login.html", must: ["<html"], admin: true },
+  { path: "/admin/", must: ["<html"], admin: true },
   { path: "/tours/3-day-masai-mara-safari", must: ['data-moment="word-highlight"'] },
   { path: "/tours/half-day-nairobi-national-park-tour", must: ['data-moment="word-highlight"'] },
 ];
@@ -72,11 +75,11 @@ if (cssFailures.length) {
 
 const port = await freePort();
 const base = `http://127.0.0.1:${port}`;
-console.log(`smoke: booting next start on ${base} …`);
+console.log(`smoke: booting the static export on ${base} …`);
 
 const server = spawn(
   process.execPath,
-  ["./node_modules/next/dist/bin/next", "start", "-p", String(port)],
+  ["scripts/serve-static.mjs", "-p", String(port)],
   { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NODE_ENV: "production" } }
 );
 let serverLog = "";
@@ -109,7 +112,9 @@ try {
         const body = await res.text();
         if (res.status !== 200) failures.push(`${route.path}: expected 200, got ${res.status}`);
         else if (!body.includes('<html')) failures.push(`${route.path}: no <html> tag`);
-        else if (!body.includes('class="m-enter"')) failures.push(`${route.path}: m-enter class missing from <html> (SSR/client divergence)`);
+        // m-enter is a public-site invariant (entrance animation); the admin
+        // SPA is a separate bundle and doesn't use the design kit.
+        else if (!route.admin && !body.includes('class="m-enter"')) failures.push(`${route.path}: m-enter class missing from <html> (SSR/client divergence)`);
         for (const marker of route.must) {
           if (!body.includes(marker)) failures.push(`${route.path}: missing marker ${marker}`);
         }
@@ -128,7 +133,7 @@ try {
 if (failures.length) {
   console.error("smoke: FAIL");
   for (const f of failures) console.error(`  - ${f}`);
-  console.error("\n--- next start output ---");
+  console.error("\n--- static server output ---");
   console.error(serverLog.trim() || "(no output)");
   process.exit(1);
 }

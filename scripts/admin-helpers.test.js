@@ -1,0 +1,136 @@
+// Behaviour tests for the admin SPA's pure helpers (public/admin/helpers.js).
+// Same pattern as the Worker tests: behaviour, not implementation — request in,
+// HTML/string out. No DOM involved; helpers must stay DOM-free so node can run them.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import helpers from "../public/admin/helpers.js";
+
+const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList } = helpers;
+
+test("escapeHtml escapes markup characters, keeping plain text intact", () => {
+  assert.equal(escapeHtml("<script>alert(1)</script>"), "&lt;script&gt;alert(1)&lt;/script&gt;");
+  assert.equal(escapeHtml('a & "b" \'c\''), "a &amp; &quot;b&quot; &#39;c&#39;");
+  assert.equal(escapeHtml("jane@example.com"), "jane@example.com");
+});
+
+test("escapeHtml handles null/undefined without throwing", () => {
+  assert.equal(escapeHtml(null), "");
+  assert.equal(escapeHtml(undefined), "");
+});
+
+test("formatAmount shows a dash for missing or non-numeric amounts", () => {
+  assert.equal(formatAmount(null), "—");
+  assert.equal(formatAmount(undefined), "—");
+  assert.equal(formatAmount(""), "—");
+  assert.equal(formatAmount("not-a-number"), "—");
+});
+
+test("formatAmount formats a numeric amount with the KES prefix", () => {
+  assert.match(formatAmount(500), /^KES /);
+  assert.match(formatAmount(500), /500/);
+});
+
+test("formatDate shows a dash for missing or unparseable dates", () => {
+  assert.equal(formatDate(""), "—");
+  assert.equal(formatDate("not-a-date"), "—");
+  assert.equal(formatDate(null), "—");
+});
+
+test("formatDate renders a parseable date", () => {
+  const out = formatDate("2026-11-30T10:00:00Z");
+  assert.notEqual(out, "—");
+});
+
+test("buildLinkItem renders a customer, amount, badge and pending state", () => {
+  const html = buildLinkItem({
+    status: "pending",
+    amount: 500,
+    customer: { name: "Jane", email: "jane@example.com", phone: null, note: null },
+  });
+  assert.match(html, /<strong>Jane<\/strong>/);
+  assert.match(html, /jane@example\.com/);
+  assert.match(html, /KES /);
+  assert.match(html, /status-pending/);
+  assert.match(html, /pending/);
+  assert.doesNotMatch(html, /<a class="link-link"/);
+});
+
+test("buildLinkItem escapes customer-controlled strings (XSS)", () => {
+  const html = buildLinkItem({
+    status: "pending",
+    amount: 500,
+    customer: {
+      name: '<img src=x onerror=alert(1)>',
+      email: '"><script>alert(1)</script>',
+      note: '<b>note</b>',
+    },
+  });
+  assert.doesNotMatch(html, /<img /);
+  assert.doesNotMatch(html, /<script>/);
+  assert.doesNotMatch(html, /<b>/);
+  assert.match(html, /&lt;img /);
+  assert.match(html, /&lt;script&gt;/);
+  assert.match(html, /&lt;b&gt;/);
+});
+
+test("buildLinkItem shows paid state with a paid date and an open-link anchor", () => {
+  const html = buildLinkItem({
+    status: "paid",
+    amount: 1200,
+    url: "https://buy.stripe.com/c/test",
+    paid_at: "2026-11-30T12:00:00Z",
+    customer: { name: "Jane", email: null, phone: "+254700000000", note: null },
+  });
+  assert.match(html, /status-paid/);
+  assert.match(html, /https:\/\/buy\.stripe\.com\/c\/test/);
+  assert.match(html, /<a class="link-link"/);
+  assert.match(html, /\+254700000000/);
+});
+
+test("buildLinkItem does not emit an anchor for a non-https url", () => {
+  const html = buildLinkItem({ status: "pending", amount: 10, url: 'javascript:alert("x")', customer: { name: "Jane", email: null, phone: null, note: null } });
+  assert.doesNotMatch(html, /<a class="link-link"/);
+  assert.doesNotMatch(html, /href=/);
+});
+
+test("buildLinkItem with no customer still renders a pending item", () => {
+  const html = buildLinkItem({ status: "pending", amount: 10, customer: null });
+  assert.match(html, /\(unknown\)/);
+  assert.match(html, /status-pending/);
+});
+
+test("buildLinkItem normalizes an unknown status to the pending badge, not a raw CSS class", () => {
+  const html = buildLinkItem({ status: "bogus</span><script>", amount: 10, customer: null });
+  assert.match(html, /status-pending/);
+  assert.doesNotMatch(html, /bogus<\/span>/);
+});
+
+test("buildSourcesList renders sources with their visit counts", () => {
+  const html = buildSourcesList([
+    { name: "google.com", visits: 9 },
+    { name: "facebook.com", visits: 4 },
+  ]);
+  assert.match(html, /google\.com/);
+  assert.match(html, /9/);
+  assert.match(html, /facebook\.com/);
+  assert.match(html, /4/);
+  assert.match(html, /analytics-source/);
+});
+
+test("buildSourcesList escapes source names (XSS)", () => {
+  const html = buildSourcesList([{ name: '<script>alert(1)</script>', visits: 1 }]);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /&lt;script&gt;/);
+});
+
+test("buildSourcesList with no sources returns an empty string", () => {
+  assert.equal(buildSourcesList([]), "");
+  assert.equal(buildSourcesList(null), "");
+});
+
+test("buildSourcesList renders a direct source with a zero count for malformed rows", () => {
+  const html = buildSourcesList([{ name: "", visits: "nope" }]);
+  assert.match(html, /\(direct\)/);
+  assert.match(html, />0</);
+});

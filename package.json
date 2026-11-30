@@ -5,15 +5,16 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/serve-static.mjs",
     "lint": "eslint",
     "smoke": "node scripts/smoke.mjs",
-    "test": "npm run check:classes && node scripts/smoke.mjs",
+    "test": "npm run check:classes && npm run check:admin && node --test \"worker/test/*.test.js\" \"scripts/admin-helpers.test.js\" && node scripts/smoke.mjs",
+    "test:worker": "node --test \"worker/test/*.test.js\"",
+    "check:admin": "node scripts/admin-export.mjs",
     "check:classes": "node scripts/css-classes.mjs",
     "setup:hooks": "node scripts/pre-commit.mjs"
   },
   "dependencies": {
-    "@vercel/analytics": "^2.0.1",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"

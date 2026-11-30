@@ -1,0 +1,603 @@
+// Worker — one HTTP seam for all admin routes (issue #51).
+// Auth (issue #53): login/logout/session. httpOnly session cookie, validated
+// through this Worker — the SPA never talks to Supabase directly.
+// Content-save, Payment Links, webhooks and the keep-alive cron land in their
+// own slices.
+
+const JSON_HEADERS = { "content-type": "application/json" };
+const SESSION_COOKIE = "recap_session";
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days (Supabase refresh rotates)
+
+function base64UrlEncode(input) {
+  return btoa(unescape(encodeURIComponent(input))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64UrlDecode(input) {
+  const padded =
+    input.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (input.length % 4)) % 4);
+  return decodeURIComponent(escape(atob(padded)));
+}
+
+function readCookie(request, name) {
+  const header = request.headers.get("cookie") || "";
+  for (const part of header.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() === name) return part.slice(idx + 1).trim();
+  }
+  return null;
+}
+
+function sessionCookie(session, { secure, clear }) {
+  const value = clear ? "" : base64UrlEncode(JSON.stringify(session));
+  const parts = [
+    `${SESSION_COOKIE}=${value}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${clear ? 0 : SESSION_MAX_AGE_SECONDS}`,
+  ];
+  if (secure) parts.push("Secure");
+  return parts.join("; ");
+}
+
+function corsHeaders(request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return {};
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-credentials": "true",
+    vary: "origin",
+  };
+}
+
+function jsonResponse(request, status, body, extraHeaders = {}) {
+  const headers = { ...JSON_HEADERS, ...corsHeaders(request), ...extraHeaders };
+  for (const [key, value] of Object.entries(headers)) {
+    if (value === undefined || value === null) delete headers[key];
+  }
+  return new Response(JSON.stringify(body), { status, headers });
+}
+
+async function supabaseFetch(env, path, init = {}) {
+  return fetch(`${env.SUPABASE_URL}${path}`, {
+    ...init,
+    headers: {
+      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+      authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+      ...(init.headers || {}),
+    },
+  });
+}
+
+// Resolve the owner's tenant for a Supabase auth user — the single lookup the
+// panel trusts. Service role bypasses RLS; tenant isolation is enforced here by
+// scoping every query (and rejecting anyone with no role). Both 'owner' (the
+// tenant's real user) and 'developer' (the maintainer's testing account) get
+// full panel access.
+async function resolveOwnerTenant(env, authUserId) {
+  const res = await supabaseFetch(
+    env,
+    `/rest/v1/users?auth_user_id=eq.${encodeURIComponent(authUserId)}&select=tenant_id,role,disabled_at`
+  );
+  if (!res.ok) return null;
+  const rows = await res.json();
+  const row = Array.isArray(rows) ? rows[0] : null;
+  if (!row || (row.role !== "owner" && row.role !== "developer")) return null;
+  // Deactivated (e.g. the developer account going live) — stays in the system,
+  // loses access for this tenant.
+  if (row.disabled_at) return null;
+  return { tenant_id: row.tenant_id, role: row.role };
+}
+
+async function login(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse(request, 400, { error: "invalid_body" });
+  }
+  const email = typeof body?.email === "string" ? body.email : null;
+  const password = typeof body?.password === "string" ? body.password : null;
+  if (!email || !password) return jsonResponse(request, 400, { error: "invalid_body" });
+
+  const tokenRes = await supabaseFetch(env, "/auth/v1/token?grant_type=password", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!tokenRes.ok) return jsonResponse(request, 401, { error: "invalid_credentials" });
+  const session = await tokenRes.json();
+  const authUserId = session?.user?.id ?? session?.id;
+  if (!authUserId || !session?.access_token || !session?.refresh_token) {
+    return jsonResponse(request, 401, { error: "invalid_credentials" });
+  }
+
+  const tenant = await resolveOwnerTenant(env, authUserId);
+  if (!tenant) return jsonResponse(request, 401, { error: "invalid_credentials" });
+
+  const secure = new URL(request.url).protocol === "https:";
+  const cookie = sessionCookie(
+    { access_token: session.access_token, refresh_token: session.refresh_token },
+    { secure, clear: false }
+  );
+  return jsonResponse(request, 200, { ok: true, tenant_id: tenant.tenant_id }, { "set-cookie": cookie });
+}
+
+async function getUser(env, accessToken) {
+  const res = await supabaseFetch(env, "/auth/v1/user", {
+    headers: { authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+// Resolve the session behind the request cookie. Returns null when the cookie is
+// absent or unusable. When the stored access token is rejected (expired), the
+// refresh token is tried once; if that works, a fresh session is returned marked
+// `refreshed: true` so the caller can hand a fresh cookie to the SPA.
+async function resolveSession(request, env) {
+  const raw = readCookie(request, SESSION_COOKIE);
+  if (!raw) return null;
+  let session;
+  try {
+    session = JSON.parse(base64UrlDecode(raw));
+  } catch {
+    return null;
+  }
+  if (!session || typeof session.access_token !== "string" || typeof session.refresh_token !== "string") {
+    return null;
+  }
+
+  let user = await getUser(env, session.access_token);
+  let refreshed = false;
+  if (!user) {
+    const refreshRes = await supabaseFetch(env, "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ refresh_token: session.refresh_token }),
+    });
+    if (!refreshRes.ok) return null;
+    const newSession = await refreshRes.json();
+    if (!newSession?.access_token || !newSession?.refresh_token) return null;
+    user = await getUser(env, newSession.access_token);
+    if (!user) return null;
+    session = { access_token: newSession.access_token, refresh_token: newSession.refresh_token };
+    refreshed = true;
+  }
+
+  const tenant = await resolveOwnerTenant(env, user.id);
+  if (!tenant) return null;
+  return { user, tenant, session, refreshed };
+}
+
+async function getSession(request, env) {
+  const resolved = await resolveSession(request, env);
+  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const { user, tenant, session, refreshed } = resolved;
+  const extra = {};
+  if (refreshed) {
+    const secure = new URL(request.url).protocol === "https:";
+    extra["set-cookie"] = sessionCookie(session, { secure, clear: false });
+  }
+  return jsonResponse(
+    request,
+    200,
+    {
+      authenticated: true,
+      tenant_id: tenant.tenant_id,
+      user: { id: user.id, email: user.email },
+    },
+    extra
+  );
+}
+
+async function logout(request) {
+  const secure = new URL(request.url).protocol === "https:";
+  return jsonResponse(request, 200, { ok: true }, {
+    "set-cookie": sessionCookie({}, { secure, clear: true }),
+  });
+}
+
+// ── Payment Links (issue #56) ─────────────────────────────────────────────
+// Stripe is the source of truth for the link; the payments table records the
+// acknowledgment (who, amount, when, status). Single plain account — tenant_id
+// is threaded through metadata so the later Connect migration is a config change.
+
+const STRIPE_API = "https://api.stripe.com/v1";
+
+function paymentLinkParams({ amount, note, tenantId, paymentId, customerId }) {
+  const params = new URLSearchParams();
+  // KES has no minor units — the whole amount is the unit.
+  params.set("line_items[0][price_data][currency]", "kes");
+  params.set("line_items[0][price_data][unit_amount]", String(Math.round(amount)));
+  params.set("line_items[0][price_data][product_data][name]", note || "Tour package");
+  params.set("line_items[0][quantity]", "1");
+  params.set("metadata[tenant_id]", tenantId);
+  params.set("metadata[payment_id]", paymentId);
+  if (customerId) params.set("metadata[customer_id]", customerId);
+  return params;
+}
+
+async function createStripePaymentLink(env, params) {
+  const res = await fetch(`${STRIPE_API}/payment_links`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`stripe payment link creation failed: ${res.status} ${text.slice(0, 300)}`);
+  }
+  return res.json();
+}
+
+async function insertSupabase(env, table, row) {
+  const res = await supabaseFetch(env, `/rest/v1/${table}`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      prefer: "return=representation",
+    },
+    body: JSON.stringify(row),
+  });
+  if (!res.ok) throw new Error(`insert ${table} failed: ${res.status}`);
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows[0] : null;
+}
+
+async function patchSupabase(env, table, id, patch) {
+  const res = await supabaseFetch(env, `/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: {
+      "content-type": "application/json",
+      prefer: "return=representation",
+    },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) throw new Error(`patch ${table} failed: ${res.status}`);
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows[0] : null;
+}
+
+async function createPaymentLink(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse(request, 400, { error: "invalid_body" });
+  }
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  const email = typeof body?.email === "string" ? body.email.trim() : "";
+  const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+  const note = typeof body?.note === "string" ? body.note.trim() : "";
+  const amount = Number(body?.amount);
+  if (!name || name.length > 200) return jsonResponse(request, 400, { error: "invalid_name" });
+  if (!email && !phone) return jsonResponse(request, 400, { error: "contact_required" });
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 10_000_000) {
+    return jsonResponse(request, 400, { error: "invalid_amount" });
+  }
+  if (note.length > 500) return jsonResponse(request, 400, { error: "invalid_note" });
+
+  const resolved = await resolveSession(request, env);
+  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const tenantId = resolved.tenant.tenant_id;
+
+  let customer, payment;
+  try {
+    customer = await insertSupabase(env, "customers", {
+      tenant_id: tenantId,
+      name,
+      email: email || null,
+      phone: phone || null,
+      note: note || null,
+    });
+    payment = await insertSupabase(env, "payments", {
+      tenant_id: tenantId,
+      customer_id: customer.id,
+      amount,
+      currency: "KES",
+      status: "pending",
+    });
+  } catch (err) {
+    return jsonResponse(request, 502, { error: "storage_unavailable", detail: String(err.message || err).slice(0, 200) });
+  }
+
+  try {
+    const params = paymentLinkParams({ amount, note, tenantId, paymentId: payment.id, customerId: customer.id });
+    const link = await createStripePaymentLink(env, params);
+    const updated = await patchSupabase(env, "payments", payment.id, { link_id: link.id });
+    return jsonResponse(
+      request,
+      201,
+      { id: payment.id, url: link.url, status: updated?.status ?? "pending" },
+    );
+  } catch (err) {
+    // Stripe could not create the link — mark the payment failed so the panel
+    // does not pretend it is pending, and surface the failure to the owner.
+    await patchSupabase(env, "payments", payment.id, { status: "failed" }).catch(() => {});
+    return jsonResponse(request, 502, { error: "stripe_failed", detail: String(err.message || err).slice(0, 200) });
+  }
+}
+
+// Stripe is the source of truth for the link list; the payments table records
+// the acknowledgment (who, amount, when, status).
+async function listStripePaymentLinks(env) {
+  const res = await fetch(`${STRIPE_API}/payment_links?limit=100`, {
+    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
+  });
+  if (!res.ok) {
+    return { ok: false, status: res.status };
+  }
+  const body = await res.json();
+  return { ok: true, links: Array.isArray(body?.data) ? body.data : [] };
+}
+
+async function listPaymentLinks(request, env) {
+  const resolved = await resolveSession(request, env);
+  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const tenantId = resolved.tenant.tenant_id;
+
+  const stripe = await listStripePaymentLinks(env);
+  if (!stripe.ok) return jsonResponse(request, 502, { error: "stripe_unavailable" });
+
+  // Tenant isolation comes from the metadata the panel threaded at link creation.
+  const links = stripe.links.filter((l) => l?.metadata?.tenant_id === tenantId);
+
+  const rowsRes = await supabaseFetch(
+    env,
+    `/rest/v1/payments?tenant_id=eq.${encodeURIComponent(tenantId)}&select=*,customers(name,email,phone,note)&order=created_at.desc`,
+  );
+  if (!rowsRes.ok) return jsonResponse(request, 502, { error: "payments_unavailable" });
+  const rows = await rowsRes.json();
+  const byPaymentId = new Map();
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (r?.id) byPaymentId.set(r.id, r);
+  }
+
+  const flat = links.map((l) => {
+    const p = byPaymentId.get(l?.metadata?.payment_id ?? "") ?? null;
+    return {
+      id: l?.id ?? null,
+      link_id: l?.id ?? null,
+      url: l?.url ?? null,
+      amount: p?.amount ?? null,
+      currency: p?.currency ?? "KES",
+      status: p?.status ?? "pending",
+      created_at: p?.created_at ?? null,
+      paid_at: p?.paid_at ?? null,
+      customer: p?.customers ?? null,
+    };
+  });
+  return jsonResponse(request, 200, flat);
+}
+
+async function hmacSha256Hex(secret, message) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
+  return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function verifyStripeSignature(rawBody, header, secret, toleranceSeconds = 300) {
+  if (!header) return false;
+  const parts = Object.fromEntries(
+    header.split(",").map((kv) => kv.split("=")).filter((p) => p.length === 2),
+  );
+  const t = parts.t;
+  const v1 = parts.v1;
+  if (!t || !v1) return false;
+  const ts = Number(t);
+  if (!Number.isFinite(ts)) return false;
+  if (Math.abs(Math.floor(Date.now() / 1000) - ts) > toleranceSeconds) return false;
+  const expected = await hmacSha256Hex(secret, `${t}.${rawBody}`);
+  // Constant-time comparison via length-agnostic hex diff.
+  if (expected.length !== v1.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ v1.charCodeAt(i);
+  return diff === 0;
+}
+
+async function webhookStripe(request, env) {
+  const raw = await request.text();
+  const ok = await verifyStripeSignature(raw, request.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET);
+  if (!ok) return jsonResponse(request, 400, { error: "bad_signature" });
+
+  let event;
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return jsonResponse(request, 400, { error: "invalid_body" });
+  }
+
+  if (event?.type === "checkout.session.completed") {
+    const obj = event?.data?.object ?? {};
+    const meta = obj?.metadata ?? {};
+    const paymentId = meta.payment_id;
+    if (paymentId) {
+      await patchSupabase(env, "payments", paymentId, { status: "paid", paid_at: new Date().toISOString() }).catch(() => {});
+    } else if (meta.tenant_id && meta.customer_id) {
+      // A Stripe link created outside the panel (webhook only) — record the
+      // acknowledgment so the table agrees with Stripe about who paid.
+      const amount = typeof obj.amount_total === "number" ? obj.amount_total : null;
+      const currency = typeof obj.currency === "string" ? obj.currency.toUpperCase() : "KES";
+      await insertSupabase(env, "payments", {
+        tenant_id: meta.tenant_id,
+        customer_id: meta.customer_id,
+        amount,
+        currency,
+        status: "paid",
+        paid_at: new Date().toISOString(),
+      }).catch(() => {});
+    }
+  }
+  // Always ack a verified event — retries on success would double-write.
+  return jsonResponse(request, 200, { ok: true });
+}
+
+
+// ── Analytics (issue #54) — Cloudflare Web Analytics ─────────────────────
+// The Worker is the only seam; the SPA never talks to Cloudflare directly.
+// Cloudflare's native Web Analytics numbers (visits, page views, sources) come
+// from the GraphQL Analytics API — no custom events table, no client-side
+// counters. The panel shows a 7-day window of headline numbers.
+
+const CF_GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql";
+const ANALYTICS_WINDOW_DAYS = 7;
+const TOP_SOURCES_LIMIT = 5;
+
+const ANALYTICS_QUERY = `
+  query Analytics(
+    $accountTag: String!
+    $siteTag: String!
+    $datetimeStart: Time!
+    $datetimeEnd: Time!
+  ) {
+    viewer {
+      accounts(filter: { accountTag: $accountTag }) {
+        totals: rumPageloadEventsAdaptiveGroups(
+          filter: {
+            AND: [
+              { datetime_geq: $datetimeStart, datetime_leq: $datetimeEnd }
+              { siteTag: $siteTag }
+            ]
+          }
+          limit: 1
+        ) {
+          count
+          sum { visits }
+        }
+        topSources: rumPageloadEventsAdaptiveGroups(
+          filter: {
+            AND: [
+              { datetime_geq: $datetimeStart, datetime_leq: $datetimeEnd }
+              { siteTag: $siteTag }
+              { refererHost_neq: "" }
+            ]
+          }
+          limit: ${TOP_SOURCES_LIMIT}
+          orderBy: [sum_visits_DESC]
+        ) {
+          sum { visits }
+          dimensions { metric: refererHost }
+        }
+      }
+    }
+  }
+`;
+
+async function getAnalytics(request, env) {
+  const resolved = await resolveSession(request, env);
+  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
+
+  const { CF_API_TOKEN, CF_ACCOUNT_ID, CF_SITE_TAG } = env || {};
+  if (!CF_API_TOKEN || !CF_ACCOUNT_ID || !CF_SITE_TAG) {
+    return jsonResponse(request, 503, { error: "analytics_not_configured" });
+  }
+
+  const now = new Date();
+  const start = new Date(now.getTime() - ANALYTICS_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+
+  let res;
+  try {
+    res = await fetch(CF_GRAPHQL_URL, {
+      method: "POST",
+      headers: { authorization: `Bearer ${CF_API_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        query: ANALYTICS_QUERY,
+        variables: {
+          accountTag: CF_ACCOUNT_ID,
+          siteTag: CF_SITE_TAG,
+          datetimeStart: start.toISOString(),
+          datetimeEnd: now.toISOString(),
+        },
+      }),
+    });
+  } catch (err) {
+    return jsonResponse(request, 502, { error: "analytics_unavailable", detail: String(err?.message || err).slice(0, 200) });
+  }
+  if (!res.ok) {
+    return jsonResponse(request, 502, { error: "analytics_unavailable", detail: "graphql " + res.status });
+  }
+  let json;
+  try {
+    json = await res.json();
+  } catch {
+    return jsonResponse(request, 502, { error: "analytics_unavailable" });
+  }
+  if (json?.errors?.length) {
+    const detail = json.errors.map((e) => e?.message).filter(Boolean).join("; ").slice(0, 200);
+    return jsonResponse(request, 502, { error: "analytics_unavailable", detail });
+  }
+
+  const account = json?.data?.viewer?.accounts?.[0];
+  const totals = account?.totals?.[0];
+  const sources = (Array.isArray(account?.topSources) ? account.topSources : [])
+    .map((row) => ({ name: row?.dimensions?.metric || "(direct)", visits: row?.sum?.visits ?? 0 }))
+    .filter((s) => s.name);
+
+  return jsonResponse(request, 200, {
+    windowDays: ANALYTICS_WINDOW_DAYS,
+    visits: totals?.sum?.visits ?? 0,
+    pageViews: totals?.count ?? 0,
+    sources,
+  });
+}
+
+const worker = {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          ...corsHeaders(request),
+          "access-control-allow-methods": "GET, POST, OPTIONS",
+          "access-control-allow-headers": "content-type",
+          "access-control-max-age": "86400",
+        },
+      });
+    }
+
+    if (url.pathname === "/health") {
+      return jsonResponse(request, 200, { ok: true });
+    }
+    if (url.pathname === "/api/auth/login" && request.method === "POST") {
+      return login(request, env);
+    }
+    if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+      return logout(request);
+    }
+    if (url.pathname === "/api/auth/session" && request.method === "GET") {
+      return getSession(request, env);
+    }
+    if (url.pathname === "/api/payment-links" && request.method === "POST") {
+      return createPaymentLink(request, env);
+    }
+    if (url.pathname === "/api/payment-links" && request.method === "GET") {
+      return listPaymentLinks(request, env);
+    }
+    if (url.pathname === "/api/webhooks/stripe" && request.method === "POST") {
+      return webhookStripe(request, env);
+    }
+
+    if (url.pathname === "/api/analytics" && request.method === "GET") {
+      return getAnalytics(request, env);
+    }
+    return jsonResponse(request, 404, { error: "not_found" });
+  },
+
+  // weekly keepalive cron — placeholder until the keep-alive slice (issue #57).
+  async scheduled() {},
+};
+
+export default worker;
