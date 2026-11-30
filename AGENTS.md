@@ -26,6 +26,10 @@ Single-context: `GLOSSARY.md` at the repo root + `docs/adr/`. See `docs/agents/d
 
 `docs/customer-local/to-questionnaire-judiths-kenya-tours.md` — the client's verbatim answers; the source of truth for requirements and copy. This path is local-only (gitignored): never commit it. `docs/research/styling-guide-research.md` — the visual direction: palette, fonts, page structure.
 
+### Cloudflare
+
+`cf` is installed (beta) and `cf auth` is signed in to the Jonathan account. This repo has a Wrangler configuration file (`worker/wrangler.toml`) — keep `npx wrangler` for dev/build/deploy of the Worker; use `cf` only for resource commands (DNS, storage, zones) that Wrangler does not cover.
+
 ### Next.js route authoring
 
 After adding or deleting a route, run `npx next typegen` before relying on the `PageProps`/`LayoutProps` helpers (or the build) — the route literal types only exist once the generator has run, otherwise you get a confusing constraint error. For an unresolved fallback segment (`/tours/[slug]` with no `generateStaticParams`), the page needs `export const instant = false` and `params` accessed inside a `<Suspense>` boundary.
