@@ -1,0 +1,16 @@
+# One worker, all admin routes (issue #51): login/session validation, content
+# save → Pages rebuild trigger, runtime Stripe Payment Link generation, Stripe
+# webhooks, email/WhatsApp sends, and the weekly keep-alive cron.
+#
+# Secrets are NEVER in this file or the repo. They live in the Worker's secret
+# store (`wrangler secret put <NAME>`) for production, or in a local `.dev.vars`
+# file for `wrangler dev` (gitignored — see .env.example / .dev.vars.example).
+
+name = "recap-worker"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Weekly keep-alive cron — the keepalive handler itself lands with the
+# keep-alive slice; the trigger is declared now so the schedule is stable.
+[triggers]
+crons = ["0 6 * * 0"]

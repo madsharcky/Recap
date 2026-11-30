@@ -1,0 +1,9 @@
+# Local wrangler dev only — copied to worker/.dev.vars (gitignored) and loaded
+# by `wrangler dev`. Production values live in the Worker secret store.
+# NEVER commit a real file.
+
+SUPABASE_URL=https://<ref>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=
+
+# Stripe — single account (Judith's), Worker-side only
+STRIPE_SECRET_KEY=
