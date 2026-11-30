@@ -10,7 +10,7 @@ After a page build, before reporting a page as done:
 - `npm run build` (the gate serves the prod build)
 - `npm run smoke` (needs the build; asserts routes + SSR markup)
 - `npm run start -- -p 3004` (any port the gate can reach — pass it to --start below)
-- `node .agents/skills/design-taste-frontend/scripts/gate.mjs --start "http://127.0.0.1:3004/tours"` — arms the build (3 rounds), prints the command
+- `node .agents/skills/design-taste-frontend/scripts/gate.mjs --start "http://127.0.0.1:3004/tours"` — arms the build (3 rounds), prints the command. With a build already open it keeps that build's rounds ("a build is already open here… its rounds stay"); with a build already closed (`build.done.json` present) it opens a fresh 3-round build. `--start --new` forces a fresh build regardless.
 - `node .agents/skills/design-taste-frontend/scripts/gate.mjs | tee .taste-skill/gate.log` — runs it (~10 min on CPU Chrome). Tee the output: a backgrounded run truncates its stream and the log file is the only complete record. `gate.log` is transient; never commit it.
 
 Keep the gate in the foreground (one run at a time, 10-minute timeout) — never background it. If you must back it, end the turn and act only on the completion notification; do not foreground-wait on it (a `sleep` polling a backgrounded gate hung this exact run and got cut short by the user).
@@ -26,7 +26,9 @@ problems, the closing-section split, the copy, the moment — and do not restart
 2. `gate.json` — the latest verdict on disk (status, round, waivers, WARN list, failures). The WARN/FAIL set it shows can predate a later gate run or a page change — check its timestamp.
 3. Process output — the only verdict that is true *now*.
 
-`waivers.json` is the signed waiver ledger (max 5, one finding each, `check` + `target` + `reason`). It is never edited to hide a FAIL; a waiver goes in only when the finding is genuinely false for this page.
+A backgrounded gate's completion notification is a report of that run, not a verdict about the page — if it reports FAILs against a page that no longer exists (an earlier build), the foreground run's output and `gate.json` (check its timestamp) are the verdict that applies.
+
+`waivers.json` is the signed waiver ledger (max 5, one finding each, `check` + `target` + `reason`). It is never edited to hide a FAIL; a waiver goes in only when the finding is genuinely false for this page. A waiver whose finding never fires is ignored by the gate ("waiver ignored (matches no open finding)") — prune it before reporting or keep it with the reason written down, so the ledger does not carry dead entries.
 
 ## Honesty rules
 
@@ -56,4 +58,4 @@ rule last in globals.css so it wins over the kit's 360px phone cap.
 
 ## Verifying the page is right
 
-Browser-probe the served page (protocol is `http://127.0.0.1:3004/tours`) before trusting a gate run: the dev server may be stale (`rm -rf .next`, restart), and a previous build can serve under a fresh browser.
+Browser-probe the served page (protocol is `http://127.0.0.1:3004/tours`) before trusting a gate run: the dev server may be stale (`rm -rf .next`, restart), and a previous build can serve under a fresh browser. A 390px check is cheapest where the gate is blind: probe the served hero at 390px and eyeball the two buttons — stacked full-width (same as the home page's hero) and the secondary a filled/outlined button, not the kit's text-link treatment — plus the page's rhythm. The gate checks screen geometry, not button fills.
