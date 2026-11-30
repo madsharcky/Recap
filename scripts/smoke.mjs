@@ -72,11 +72,11 @@ if (cssFailures.length) {
 
 const port = await freePort();
 const base = `http://127.0.0.1:${port}`;
-console.log(`smoke: booting next start on ${base} …`);
+console.log(`smoke: booting the static export on ${base} …`);
 
 const server = spawn(
   process.execPath,
-  ["./node_modules/next/dist/bin/next", "start", "-p", String(port)],
+  ["scripts/serve-static.mjs", "-p", String(port)],
   { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, NODE_ENV: "production" } }
 );
 let serverLog = "";
@@ -128,7 +128,7 @@ try {
 if (failures.length) {
   console.error("smoke: FAIL");
   for (const f of failures) console.error(`  - ${f}`);
-  console.error("\n--- next start output ---");
+  console.error("\n--- static server output ---");
   console.error(serverLog.trim() || "(no output)");
   process.exit(1);
 }

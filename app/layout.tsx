@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Analytics } from "@vercel/analytics/next";
 import SiteHeader from "@/components/site-header";
 import SiteFooter from "@/components/site-footer";
 import "./globals.css";
@@ -108,7 +107,6 @@ h3 { font-family: var(--font-text); letter-spacing: -0.01em; }
         <Script src="/assets/system.js" type="module" strategy="afterInteractive" />
         <Script src="/assets/motion/motion.js" type="module" strategy="afterInteractive" />
         <Script src="/assets/layout/layout.js" type="module" strategy="afterInteractive" />
-        {process.env.VERCEL && <Analytics />}
       </body>
     </html>
   );
