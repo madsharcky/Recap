@@ -18,6 +18,10 @@ Issues live in GitHub Issues (madsharcky/judithskenya), managed via the `gh` CLI
 
 Default five canonical labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
 
+### Skills layout
+
+Project skills live in `.hermes/skills/` only — real files there, no `.agents/skills/` copy and no `.claude/skills/` symlink trees. One skill, one directory, one place. (`.agents/skills/` is for the kit/`design-taste-frontend` skill used by the gate, which is not duplicated.)
+
 ### Domain docs
 
 Single-context: `GLOSSARY.md` at the repo root + `docs/adr/`. See `docs/agents/domain.md`. Coding rules the review stage enforces: `CODING_STANDARDS.md`.
@@ -25,6 +29,10 @@ Single-context: `GLOSSARY.md` at the repo root + `docs/adr/`. See `docs/agents/d
 ### Client brief and research
 
 `docs/customer-local/to-questionnaire-judiths-kenya-tours.md` — the client's verbatim answers; the source of truth for requirements and copy. This path is local-only (gitignored): never commit it. `docs/research/styling-guide-research.md` — the visual direction: palette, fonts, page structure.
+
+### Cloudflare
+
+`cf` is installed (beta) and `cf auth` is signed in to the Jonathan account. This repo has a Wrangler configuration file (`worker/wrangler.toml`) — keep `npx wrangler` for dev/build/deploy of the Worker; use `cf` only for resource commands (DNS, storage, zones) that Wrangler does not cover. Before running any `cf` command, load the `cf-cli` skill and use `cf schema <command>` (or `cf cli search`) for the required-field shape — don't discover required fields by iterative error. `--dry-run` before any create.
 
 ### Next.js route authoring
 

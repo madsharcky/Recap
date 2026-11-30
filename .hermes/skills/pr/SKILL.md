@@ -32,6 +32,10 @@ Use this template for writing the PR body:
 <optional: potential ramifications of merge>
 ```
 
+## Issue closure
+
+If the PR resolves or closes an issue, add a final line: `Closes #N` (or `Fixes #N` / `Resolves #N`). This is the only thing that auto-closes the issue when the PR merges into the default branch — plain `#N` mentions in the body and comments do not close anything. A PR that resolves an issue without this line is incomplete and the issue will stay open (it must then be closed manually).
+
 ## Sections
 
 Skip all preambles and keep prose brief. Use the user's domain language from `GLOSSARY.md`.
