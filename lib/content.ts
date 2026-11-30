@@ -384,68 +384,81 @@ export type Faq = { q: string; a: string; placeholder?: boolean };
 export const FAQ: Faq[] = [
   {
     q: "What is included in the package?",
-    a: "Depending on the package: transport in a suitable safari vehicle, a professional driver-guide, park and conservancy fees, accommodation, meals as specified in the itinerary and scheduled activities. Any exclusions are mentioned in each package.",
+    a: "Transport, driver-guide, park fees, accommodation, meals and activities — exclusions are per package.",
   },
   {
     q: "What destinations do you cover?",
-    a: "Kenya — wildlife safaris and national parks (Masai Mara, Amboseli, Tsavo East and West, Lake Nakuru, Nairobi National Park); Lake, nature and adventure (Lake Naivasha, Hell's Gate, Lake Victoria, Karura Forest, Tea Farm); Coastal Kenya and beach holidays (Diani Beach, Watamu, Malindi, Lamu Island, Mombasa, Wasini Island); and Cultural, historical and unique experiences (Bomas of Kenya, Karen Blixen Museum, Giraffe Centre, Sheldrick Wildlife Trust, Nairobi Museum).",
+    a: "Wildlife, Lake and coast, nature and culture — the tours page lists every destination.",
   },
   {
     q: "What does the tour cost?",
-    a: "The 'from' prices shown on this site are reference prices from similar regional operators, not RECAP's confirmed rates. Every package is confirmed per customer on WhatsApp before anything is booked, and the total cost is quoted in your own message.",
+    a: "From-prices shown are indicative reference prices — RECAP confirms rates per customer on WhatsApp.",
   },
   {
     q: "Can I customise the itinerary?",
-    a: "Yes. RECAP offers both standard packages and customised tours — accommodation, activities and travel dates can all be tailored to your preferences. Tell us what you would like and we will reply with a plan.",
+    a: "Yes — accommodation, activities and dates can all be tailored.",
   },
   {
     q: "Do you offer private tours?",
-    a: "Yes. RECAP runs solo, private, family and joining tours, depending on vehicle capacity. There is no fixed group size for any of them.",
+    a: "Yes — solo, private, family and joining tours, depending on vehicle capacity.",
   },
   {
     q: "What accommodation options are available?",
-    a: "Accommodation is specified per package — it is not listed on this site. Confirm the accommodation for your trip with a driver-guide on WhatsApp before booking.",
+    a: "Specified per package — confirm on WhatsApp.",
     placeholder: true,
   },
   {
     q: "What vehicles do you use?",
-    a: "4x4 Land Cruiser and Safari Vans for safaris, and Toyota Noah or Voxy for city tours, depending on the destination and the number of clients.",
+    a: "4x4 Land Cruiser and Safari Vans for safaris; Toyota Noah or Voxy for city tours.",
   },
   {
     q: "Are there months when you're fully booked?",
-    a: "RECAP is still building its booking calendar, so expect to be able to plan with us through the year. Peak seasons — school holidays, festive seasons and international travel periods — are the times most people ask for.",
+    a: "Peak seasons — school holidays, festive seasons, international travel.",
   },
   {
     q: "Is a deposit required?",
-    a: "Yes, a deposit is required to confirm a booking. There is no online payment step on this site — a deposit is confirmed per customer by WhatsApp, and the card option is a Stripe Payment link the owner sends to you.",
+    a: "Yes — a deposit confirms the booking; it is confirmed per customer on WhatsApp.",
   },
   {
     q: "How do I pay?",
-    a: "Local and international clients pay a deposit by card via a Stripe Payment link sent on WhatsApp, or by M-Pesa. Confirm your payment options with a driver-guide on WhatsApp.",
+    a: "Card via a Stripe Payment link, or M-Pesa.",
   },
   {
     q: "What is the cancellation and refund policy?",
-    a: "RECAP's cancellation and refund policy is being confirmed by the business and is not written on this site yet. Ask a driver-guide on WhatsApp before paying a deposit.",
+    a: "Being confirmed by the business — ask on WhatsApp before paying.",
     placeholder: true,
   },
   {
     q: "Are airport transfers offered?",
-    a: "Airport transfer arrangements are being confirmed by the business and are not listed here yet. Confirm them with a driver-guide on WhatsApp.",
+    a: "Being confirmed by the business — confirm on WhatsApp.",
     placeholder: true,
   },
   {
     q: "Can you help with hotel or flight bookings?",
-    a: "Hotel and flight arrangements are being confirmed by the business and are not listed here yet. Confirm them with a driver-guide on WhatsApp.",
+    a: "Being confirmed by the business — confirm on WhatsApp.",
     placeholder: true,
   },
   {
     q: "What should I carry or wear?",
-    a: "The items and clothing to carry are confirmed per package — ask a driver-guide on WhatsApp for the list for your trip.",
+    a: "Confirmed per package — ask on WhatsApp for the list.",
     placeholder: true,
   },
 ];
 
 /* ----------------------------------------------------------- copy */
+
+/**
+  The three differentiators, in the business's own voice. The client brief (Q11)
+  phrases the third with an umbrella word that collapses many distinct nations
+  and cultures into a single label; the site does NOT use that framing. The
+  third differentiator is instead the actual, specific claim: Nairobi-based and
+  Kenyan, guided by a licensed individual guide.
+*/
+const DIFFERENTIATORS = [
+  "Professional service — every client is made to feel that their journey was thoughtfully created for them.",
+  "Personalised experiences — every tour is tailored to your schedule and your budget.",
+  "Genuine Kenyan hospitality — Nairobi-based, guided by a licensed individual guide.",
+] as const;
 
 export const COPY = {
   home: {
@@ -464,11 +477,7 @@ export const COPY = {
     whyHeading: "Why RECAP",
     whyLead:
       "RECAP is a professional tour operator based near Nairobi, shaped by academic training, hospitality-industry experience and practical exposure to travel operations — including a tourism attachment in Rwanda.",
-    whyPromises: [
-      "Professional service — every client is made to feel that their journey was thoughtfully created for them.",
-      "Personalised experiences — every tour is tailored to your schedule and your budget.",
-      "Authentic African hospitality — Nairobi-based, guided by a licensed individual guide.",
-    ],
+    whyPromises: [...DIFFERENTIATORS],
     howHeading: "How a booking runs",
     howSub: "Three steps from a first message to a confirmed trip.",
     howSteps: [
@@ -523,22 +532,79 @@ export const COPY = {
   },
   about: {
     h1: "About RECAP",
+    kicker: "RECAP Tours and Travel",
     lead: "RECAP Tours and Travel is a professional tour operator based near Nairobi, built on a passion for travel, tourism and hospitality — and on a desire to connect people with meaningful experiences.",
+    fact: "From Nairobi, Kenya — where every tour starts",
+    heroActions: { quote: "Get a quote", tours: "See the tours" },
+    storyHeading: "Our history",
     story:
       "The business was born out of a passion for travel, tourism and hospitality and the desire to connect people with meaningful experiences. It is shaped by academic training, hospitality-industry experience and practical exposure to travel operations — including a tourism attachment in Rwanda, where tour operations, destination experiences, cultural tourism and hospitality were learned hands on with international travellers.",
-    promises:
-      "Professional service, personalised experiences and authentic African hospitality: every client is made to feel that their journey was thoughtfully created for them.",
+    promisesHeading: "What makes RECAP different",
+    promises: [...DIFFERENTIATORS],
+    credentialsHeading: "Credentials and accreditation",
     credentials: [
       { name: "Individual tour guide licence", state: "Held" },
       { name: "Tour operator licence", state: "In progress" },
     ],
+    credentialsFutureLabel: "More accreditations",
+    credentialsFutureNote: "This slot opens as the business grows.",
     credentialsNote:
       "The credentials and accreditation section is updated as the business grows.",
+    closingHeading: "Ready to plan it with us?",
+    closingDeposit:
+      "A deposit is required to confirm — the amount and your payment link follow by WhatsApp.",
   },
   contact: {
-    h1: "Contact us",
+    h1: "Tours and travel from Nairobi",
+    kicker: "Get a quote",
     lead: "Get a quote from RECAP Tours and Travel. WhatsApp is the fastest way to reach a driver-guide — send your dates and your budget.",
+    fact: "From Nairobi, Kenya — where every tour starts",
+    heroActions: { quote: "Get a quote", tours: "Ask on WhatsApp" },
     note: "Official contacts are being confirmed — the WhatsApp number shown in the corner is a placeholder.",
+    closingHeading: "Ready to plan it with us?",
+    closingDeposit:
+      "A deposit is required to confirm — the amount and your payment link follow by WhatsApp.",
+    form: {
+      heading: "Ask RECAP for a quote",
+      lead: "Tell us your dates and your budget — we reply on WhatsApp or email. The deposit is confirmed per customer before anything is booked.",
+      labels: {
+        name: "Full name",
+        email: "Email",
+        phone: "Phone / WhatsApp (optional)",
+        tour: "Tour of interest",
+        groupSize: "Group size",
+        dates: "Preferred dates",
+        message: "Message",
+      },
+      tourPlaceholder: "Choose a tour",
+      notSureOption: "Not sure yet — help me choose",
+      flexibleOption: "Flexible — no fixed date",
+      note: "Your enquiry is not sent anywhere yet — the live inbox is a pre-launch open item. Until then, WhatsApp is the fastest route.",
+      submit: "Send my enquiry",
+      confirmKicker: "Enquiry received",
+      confirmTitle: "We'll reply on WhatsApp or email",
+      confirmBody: "A driver-guide will reply to you on WhatsApp or email with a tailored quote. For anything time-critical, use the WhatsApp button on the page.",
+      sendAnother: "Send another enquiry",
+      errors: {
+        nameRequired: "Please enter your full name.",
+        emailRequired: "Please enter your email.",
+        emailInvalid: "That doesn't look like a valid email — check it and try again.",
+        phoneInvalid: "That doesn't look like a valid phone or WhatsApp number.",
+        tourRequired: "Please choose a tour — or tell us you're not sure yet.",
+        datesRequired: "Please choose a preferred date, or tick “Flexible”.",
+        groupSizeRequired: "Please enter your group size.",
+        groupSizeInvalid: "Group size must be a whole number between 1 and 20.",
+        messageRequired: "Please tell us a little about your trip.",
+        messageTooShort: "A little more detail would help — at least a sentence or two.",
+      },
+    },
+    contactBlock: {
+      heading: "Reach RECAP",
+      whatsappLede: "WhatsApp is the fastest way to reach a driver-guide.",
+      phoneNote: "Phone — being confirmed by the business",
+      emailNote: "Email — being confirmed by the business",
+    },
+    faqHeading: "Frequently asked questions",
   },
   adminLogin: {
     h1: "Admin",

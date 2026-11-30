@@ -5,6 +5,7 @@ Rules for the review stage. Mechanical violations belong in lint/CI, not here �
 ## Brand
 
 - The site sells RECAP Tours and Travel as a professional tour operator. No personal-brand framing: no "Judith's Kenya Tours", no individual-as-brand voice in UI copy.
+- Cultural accuracy: never umbrella cultures under one label — a continent's many nations and cultures are not one word, in UI copy or in notes, comments or docs. Use precise, place-true claims instead — Kenya/Nairobi/Kenyan, the business's own facts, the real regions it visits — and check every new or edited string (copy, comments, docs) for this.
 
 ## Vocabulary
 

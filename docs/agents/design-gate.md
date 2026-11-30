@@ -10,13 +10,13 @@ After a page build, before reporting a page as done:
 - `npm run build` (the gate serves the prod build)
 - `npm run smoke` (needs the build; asserts routes + SSR markup)
 - `npm run start -- -p 3004` (any port the gate can reach — pass it to --start below)
-- `node .agents/skills/design-taste-frontend/scripts/gate.mjs --start "http://127.0.0.1:3004/tours"` — arms the build (3 rounds), prints the command
+- `node .agents/skills/design-taste-frontend/scripts/gate.mjs --start "http://127.0.0.1:3004/tours"` — arms the build (3 rounds), prints the command. With a build already open it keeps that build's rounds ("a build is already open here… its rounds stay"); with a build already closed (`build.done.json` present) it opens a fresh 3-round build. `--start --new` forces a fresh build regardless.
 - `node .agents/skills/design-taste-frontend/scripts/gate.mjs | tee .taste-skill/gate.log` — runs it (~10 min on CPU Chrome). Tee the output: a backgrounded run truncates its stream and the log file is the only complete record. `gate.log` is transient; never commit it.
 
 Keep the gate in the foreground (one run at a time, 10-minute timeout) — never background it. If you must back it, end the turn and act only on the completion notification; do not foreground-wait on it (a `sleep` polling a backgrounded gate hung this exact run and got cut short by the user).
 
 The gate takes ~8–10 minutes per run. Iterate to a stable state first — fill the layout
-problems, the closing-section split, the copy, the moment — and do not restart the gate mid-fix. Killing and restarting on a half-changed page burns 10 minutes per round for a verdict that describes a build that doesn't exist. That means one gate run per page change: after all fixes settle, not one per edit. Before the gate, confirm the built stylesheet serves the new rule (`curl` the served CSS and grep the changed class; if it doesn't, rebuild with `rm -rf .next && npm run build`) — the built bundle can be stale even when you just built, and `npm run smoke`'s built-CSS guard will also fail with "built stylesheet is stale" if it is.
+problems, the closing-section split, the copy, the moment — and do not restart the gate mid-fix. Killing and restarting on a half-changed page burns 10 minutes per round for a verdict that describes a build that doesn't exist. That means one gate run per page change: after all fixes settle, not one per edit. Batch the fixes, then rebuild (`rm -rf .next && npm run build`), then one gate run — never gate mid-fix, never re-gate between a CSS fix and a copy fix. Before the gate, confirm the built stylesheet serves the new rule (`curl` the served CSS and grep the changed class; if it doesn't, rebuild with `rm -rf .next && npm run build`) — the built bundle can be stale even when you just built, and `npm run smoke`'s built-CSS guard will also fail with "built stylesheet is stale" if it is.
 
 ## Verdict trust order
 
@@ -26,7 +26,9 @@ problems, the closing-section split, the copy, the moment — and do not restart
 2. `gate.json` — the latest verdict on disk (status, round, waivers, WARN list, failures). The WARN/FAIL set it shows can predate a later gate run or a page change — check its timestamp.
 3. Process output — the only verdict that is true *now*.
 
-`waivers.json` is the signed waiver ledger (max 5, one finding each, `check` + `target` + `reason`). It is never edited to hide a FAIL; a waiver goes in only when the finding is genuinely false for this page.
+A backgrounded gate's completion notification is a report of that run, not a verdict about the page — if it reports FAILs against a page that no longer exists (an earlier build), the foreground run's output and `gate.json` (check its timestamp) are the verdict that applies.
+
+`waivers.json` is the signed waiver ledger (max 5, one finding each, `check` + `target` + `reason`). It is never edited to hide a FAIL; a waiver goes in only when the finding is genuinely false for this page. A waiver whose finding never fires is ignored by the gate ("waiver ignored (matches no open finding)") — prune it before reporting or keep it with the reason written down, so the ledger does not carry dead entries.
 
 ## Honesty rules
 
@@ -45,6 +47,15 @@ A split photograph uses the shared `.split__photo` column with an `img.split-pho
 
 Cards keep `.fill` + `.tour-card__photo` so the card visual reads as a real photograph (the hole/fill checks); every card carries its photo's fill rather than an empty band.
 
+## Sharp photo gotcha
+
+The stand-in photo variants in public/assets/photos/ are named "-500"/"-960" but
+are not really 500/960px — a "-500" file can be ~390x292. A cell stretched taller
+than the source (e.g. a phone photo filled to 100% of a two-screen split) fails
+photo-upscale. Either drop the srcSet for that image and use the full-size file,
+or stop stretching the cell taller than the source supports. Inline the cell
+rule last in globals.css so it wins over the kit's 360px phone cap.
+
 ## Verifying the page is right
 
-Browser-probe the served page (protocol is `http://127.0.0.1:3004/tours`) before trusting a gate run: the dev server may be stale (`rm -rf .next`, restart), and a previous build can serve under a fresh browser.
+Browser-probe the served page (protocol is `http://127.0.0.1:3004/tours`) before trusting a gate run: the dev server may be stale (`rm -rf .next`, restart), and a previous build can serve under a fresh browser. A 390px check is cheapest where the gate is blind: probe the served hero at 390px and eyeball the two buttons — stacked full-width (same as the home page's hero) and the secondary a filled/outlined button, not the kit's text-link treatment — plus the page's rhythm. The gate checks screen geometry, not button fills.

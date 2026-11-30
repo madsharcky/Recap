@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+/**
+ * Installs (or repairs) the repo's pre-commit hook — a local, offline
+ * guardrail that runs eslint and the class contract before every commit.
+ * Fast and build-free on purpose; CI re-runs the full lint + build + test.
+ *
+ * Run with: npm run setup:hooks   (idempotent; safe to re-run)
+ */
+import { writeFileSync, mkdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { execSync } from "node:child_process";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const gitDir = execSync("git rev-parse --git-dir", { cwd: ROOT, encoding: "utf8" }).trim();
+const hooks = join(ROOT, gitDir, "hooks");
+const hook = join(hooks, "pre-commit");
+
+const BODY = `#!/bin/sh
+# judithskenya pre-commit: lint + class contract (npm run setup:hooks)
+cd "$(git rev-parse --show-toplevel)" || exit 1
+npm run lint && npm run check:classes
+`;
+
+mkdirSync(hooks, { recursive: true });
+writeFileSync(hook, BODY, { mode: 0o755 });
+console.log(`pre-commit hook installed at ${hook}`);

@@ -16,7 +16,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "RECAP Tours and Travel",
   description:
-    "Tours and travel from Nairobi into the wild, planned around your schedule and budget.",
+    "Tours and travel from Nairobi, Kenya — planned around your schedule and your budget.",
 };
 
 export const viewport: Viewport = {

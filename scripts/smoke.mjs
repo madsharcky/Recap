@@ -21,8 +21,8 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 
 const ROUTES = [
   { path: "/", must: ["<html"] },
-  { path: "/about", must: ["<html"] },
-  { path: "/contact", must: ["<html"] },
+  { path: "/about", must: ["<html", "credentials", 'data-moment="word-highlight"'] },
+  { path: "/contact", must: ["<html", 'data-enquiry-form=""', 'data-contact-block=""', 'data-faq=""'] },
   { path: "/tours", must: ["<html"] },
   { path: "/credits", must: ["<html"] },
   { path: "/admin/login", must: ["<html"] },
