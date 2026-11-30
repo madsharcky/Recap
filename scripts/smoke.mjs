@@ -8,7 +8,9 @@
  *     renders and the entrance animation depends on — a mismatch with the client
  *     is a hydration break, caught here as a straight SSR assertion),
  *   - a tour page whose dealt moment marker never renders (data-moment on the
- *     closing section), which silently breaks the word-highlight moment.
+ *     closing section), which silently breaks the word-highlight moment,
+ *   - the Cloudflare Web Analytics beacon disappearing from the built home page
+ *     (the token is hardcoded in app/layout.tsx — the built copy is what Cloudflare serves).
  *
  * The route list is explicit on purpose: the site has eight routes and a URL added
  * by mistake should be caught here, not silently skipped.
@@ -20,7 +22,7 @@ import net from "node:net";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 
 const ROUTES = [
-  { path: "/", must: ["<html"] },
+  { path: "/", must: ["<html", "beacon.min.js", "data-cf-beacon"] },
   { path: "/about", must: ["<html", "credentials", 'data-moment="word-highlight"'] },
   { path: "/contact", must: ["<html", 'data-enquiry-form=""', 'data-contact-block=""', 'data-faq=""'] },
   { path: "/tours", must: ["<html"] },

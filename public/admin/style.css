@@ -67,3 +67,6 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 .panel-section h2 { font-size: 1.1rem; margin: 0 0 0.5rem; }
 .panel-section .placeholder { color: #555; margin: 0; font-size: 0.95rem; line-height: 1.5; }
+
+.panel-section a { color: #cd6100; }
+.panel-section a:hover { text-decoration: underline; }
