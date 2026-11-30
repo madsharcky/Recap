@@ -199,6 +199,250 @@ async function logout(request) {
   });
 }
 
+// ── Payment Links (issue #56) ─────────────────────────────────────────────
+// Stripe is the source of truth for the link; the payments table records the
+// acknowledgment (who, amount, when, status). Single plain account — tenant_id
+// is threaded through metadata so the later Connect migration is a config change.
+
+const STRIPE_API = "https://api.stripe.com/v1";
+
+function paymentLinkParams({ amount, note, tenantId, paymentId, customerId }) {
+  const params = new URLSearchParams();
+  // KES has no minor units — the whole amount is the unit.
+  params.set("line_items[0][price_data][currency]", "kes");
+  params.set("line_items[0][price_data][unit_amount]", String(Math.round(amount)));
+  params.set("line_items[0][price_data][product_data][name]", note || "Tour package");
+  params.set("line_items[0][quantity]", "1");
+  params.set("metadata[tenant_id]", tenantId);
+  params.set("metadata[payment_id]", paymentId);
+  if (customerId) params.set("metadata[customer_id]", customerId);
+  return params;
+}
+
+async function createStripePaymentLink(env, params) {
+  const res = await fetch(`${STRIPE_API}/payment_links`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      "content-type": "application/x-www-form-urlencoded",
+    },
+    body: params.toString(),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`stripe payment link creation failed: ${res.status} ${text.slice(0, 300)}`);
+  }
+  return res.json();
+}
+
+async function insertSupabase(env, table, row) {
+  const res = await supabaseFetch(env, `/rest/v1/${table}`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      prefer: "return=representation",
+    },
+    body: JSON.stringify(row),
+  });
+  if (!res.ok) throw new Error(`insert ${table} failed: ${res.status}`);
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows[0] : null;
+}
+
+async function patchSupabase(env, table, id, patch) {
+  const res = await supabaseFetch(env, `/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: {
+      "content-type": "application/json",
+      prefer: "return=representation",
+    },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) throw new Error(`patch ${table} failed: ${res.status}`);
+  const rows = await res.json();
+  return Array.isArray(rows) ? rows[0] : null;
+}
+
+async function createPaymentLink(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse(request, 400, { error: "invalid_body" });
+  }
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  const email = typeof body?.email === "string" ? body.email.trim() : "";
+  const phone = typeof body?.phone === "string" ? body.phone.trim() : "";
+  const note = typeof body?.note === "string" ? body.note.trim() : "";
+  const amount = Number(body?.amount);
+  if (!name || name.length > 200) return jsonResponse(request, 400, { error: "invalid_name" });
+  if (!email && !phone) return jsonResponse(request, 400, { error: "contact_required" });
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 10_000_000) {
+    return jsonResponse(request, 400, { error: "invalid_amount" });
+  }
+  if (note.length > 500) return jsonResponse(request, 400, { error: "invalid_note" });
+
+  const resolved = await resolveSession(request, env);
+  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const tenantId = resolved.tenant.tenant_id;
+
+  let customer, payment;
+  try {
+    customer = await insertSupabase(env, "customers", {
+      tenant_id: tenantId,
+      name,
+      email: email || null,
+      phone: phone || null,
+      note: note || null,
+    });
+    payment = await insertSupabase(env, "payments", {
+      tenant_id: tenantId,
+      customer_id: customer.id,
+      amount,
+      currency: "KES",
+      status: "pending",
+    });
+  } catch (err) {
+    return jsonResponse(request, 502, { error: "storage_unavailable", detail: String(err.message || err).slice(0, 200) });
+  }
+
+  try {
+    const params = paymentLinkParams({ amount, note, tenantId, paymentId: payment.id, customerId: customer.id });
+    const link = await createStripePaymentLink(env, params);
+    const updated = await patchSupabase(env, "payments", payment.id, { link_id: link.id });
+    return jsonResponse(
+      request,
+      201,
+      { id: payment.id, url: link.url, status: updated?.status ?? "pending" },
+    );
+  } catch (err) {
+    // Stripe could not create the link — mark the payment failed so the panel
+    // does not pretend it is pending, and surface the failure to the owner.
+    await patchSupabase(env, "payments", payment.id, { status: "failed" }).catch(() => {});
+    return jsonResponse(request, 502, { error: "stripe_failed", detail: String(err.message || err).slice(0, 200) });
+  }
+}
+
+// Stripe is the source of truth for the link list; the payments table records
+// the acknowledgment (who, amount, when, status).
+async function listStripePaymentLinks(env) {
+  const res = await fetch(`${STRIPE_API}/payment_links?limit=100`, {
+    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` },
+  });
+  if (!res.ok) {
+    return { ok: false, status: res.status };
+  }
+  const body = await res.json();
+  return { ok: true, links: Array.isArray(body?.data) ? body.data : [] };
+}
+
+async function listPaymentLinks(request, env) {
+  const resolved = await resolveSession(request, env);
+  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const tenantId = resolved.tenant.tenant_id;
+
+  const stripe = await listStripePaymentLinks(env);
+  if (!stripe.ok) return jsonResponse(request, 502, { error: "stripe_unavailable" });
+
+  // Tenant isolation comes from the metadata the panel threaded at link creation.
+  const links = stripe.links.filter((l) => l?.metadata?.tenant_id === tenantId);
+
+  const rowsRes = await supabaseFetch(
+    env,
+    `/rest/v1/payments?tenant_id=eq.${encodeURIComponent(tenantId)}&select=*,customers(name,email,phone,note)&order=created_at.desc`,
+  );
+  if (!rowsRes.ok) return jsonResponse(request, 502, { error: "payments_unavailable" });
+  const rows = await rowsRes.json();
+  const byPaymentId = new Map();
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (r?.id) byPaymentId.set(r.id, r);
+  }
+
+  const flat = links.map((l) => {
+    const p = byPaymentId.get(l?.metadata?.payment_id ?? "") ?? null;
+    return {
+      id: l?.id ?? null,
+      link_id: l?.id ?? null,
+      url: l?.url ?? null,
+      amount: p?.amount ?? null,
+      currency: p?.currency ?? "KES",
+      status: p?.status ?? "pending",
+      created_at: p?.created_at ?? null,
+      paid_at: p?.paid_at ?? null,
+      customer: p?.customers ?? null,
+    };
+  });
+  return jsonResponse(request, 200, flat);
+}
+
+async function hmacSha256Hex(secret, message) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message));
+  return Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function verifyStripeSignature(rawBody, header, secret, toleranceSeconds = 300) {
+  if (!header) return false;
+  const parts = Object.fromEntries(
+    header.split(",").map((kv) => kv.split("=")).filter((p) => p.length === 2),
+  );
+  const t = parts.t;
+  const v1 = parts.v1;
+  if (!t || !v1) return false;
+  const ts = Number(t);
+  if (!Number.isFinite(ts)) return false;
+  if (Math.abs(Math.floor(Date.now() / 1000) - ts) > toleranceSeconds) return false;
+  const expected = await hmacSha256Hex(secret, `${t}.${rawBody}`);
+  // Constant-time comparison via length-agnostic hex diff.
+  if (expected.length !== v1.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ v1.charCodeAt(i);
+  return diff === 0;
+}
+
+async function webhookStripe(request, env) {
+  const raw = await request.text();
+  const ok = await verifyStripeSignature(raw, request.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET);
+  if (!ok) return jsonResponse(request, 400, { error: "bad_signature" });
+
+  let event;
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return jsonResponse(request, 400, { error: "invalid_body" });
+  }
+
+  if (event?.type === "checkout.session.completed") {
+    const obj = event?.data?.object ?? {};
+    const meta = obj?.metadata ?? {};
+    const paymentId = meta.payment_id;
+    if (paymentId) {
+      await patchSupabase(env, "payments", paymentId, { status: "paid", paid_at: new Date().toISOString() }).catch(() => {});
+    } else if (meta.tenant_id && meta.customer_id) {
+      // A Stripe link created outside the panel (webhook only) — record the
+      // acknowledgment so the table agrees with Stripe about who paid.
+      const amount = typeof obj.amount_total === "number" ? obj.amount_total : null;
+      const currency = typeof obj.currency === "string" ? obj.currency.toUpperCase() : "KES";
+      await insertSupabase(env, "payments", {
+        tenant_id: meta.tenant_id,
+        customer_id: meta.customer_id,
+        amount,
+        currency,
+        status: "paid",
+        paid_at: new Date().toISOString(),
+      }).catch(() => {});
+    }
+  }
+  // Always ack a verified event — retries on success would double-write.
+  return jsonResponse(request, 200, { ok: true });
+}
+
 const worker = {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -226,6 +470,15 @@ const worker = {
     }
     if (url.pathname === "/api/auth/session" && request.method === "GET") {
       return getSession(request, env);
+    }
+    if (url.pathname === "/api/payment-links" && request.method === "POST") {
+      return createPaymentLink(request, env);
+    }
+    if (url.pathname === "/api/payment-links" && request.method === "GET") {
+      return listPaymentLinks(request, env);
+    }
+    if (url.pathname === "/api/webhooks/stripe" && request.method === "POST") {
+      return webhookStripe(request, env);
     }
 
     return jsonResponse(request, 404, { error: "not_found" });

@@ -60,10 +60,11 @@ uses a gitignored `worker/.dev.vars` (template: `worker/.dev.vars.example`).
 Next.js reads `.env.local` (or the environment) locally — never committed;
 template: `.env.example`.
 
-Required secrets today: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (Worker only)
-plus `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (client —
-only if the public site ever reads Supabase; the admin SPA never does — it talks
-to the Worker only). Stripe keys land with the payment slice.
+Required secrets today: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, plus
+`STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (payment links slice, #56) —
+Worker only. Client-side (if the public site ever reads Supabase):
+`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — the admin
+SPA never talks to Supabase directly; it talks to the Worker only.
 
 ## Judith provisioning (manual)
 
