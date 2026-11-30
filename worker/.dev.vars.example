@@ -9,3 +9,13 @@ SUPABASE_SERVICE_ROLE_KEY=
 STRIPE_SECRET_KEY=
 
 STRIPE_WEBHOOK_SECRET=
+
+# Cloudflare Web Analytics (issue #54) — GraphQL Analytics API.
+# CF_API_TOKEN: API token with Account → Account Analytics: Read. Store in the
+#   Worker secret store for production.
+# CF_ACCOUNT_ID: Cloudflare account id (e.g. from the dashboard URL).
+# CF_SITE_TAG: Web Analytics site tag — the site tag for the exact host,
+#   from Web Analytics > site details (the exact-host site, not the host-regex one).
+CF_API_TOKEN=
+CF_ACCOUNT_ID=
+CF_SITE_TAG=

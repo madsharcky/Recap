@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import helpers from "../public/admin/helpers.js";
 
-const { escapeHtml, formatAmount, formatDate, buildLinkItem } = helpers;
+const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList } = helpers;
 
 test("escapeHtml escapes markup characters, keeping plain text intact", () => {
   assert.equal(escapeHtml("<script>alert(1)</script>"), "&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -104,4 +104,33 @@ test("buildLinkItem normalizes an unknown status to the pending badge, not a raw
   const html = buildLinkItem({ status: "bogus</span><script>", amount: 10, customer: null });
   assert.match(html, /status-pending/);
   assert.doesNotMatch(html, /bogus<\/span>/);
+});
+
+test("buildSourcesList renders sources with their visit counts", () => {
+  const html = buildSourcesList([
+    { name: "google.com", visits: 9 },
+    { name: "facebook.com", visits: 4 },
+  ]);
+  assert.match(html, /google\.com/);
+  assert.match(html, /9/);
+  assert.match(html, /facebook\.com/);
+  assert.match(html, /4/);
+  assert.match(html, /analytics-source/);
+});
+
+test("buildSourcesList escapes source names (XSS)", () => {
+  const html = buildSourcesList([{ name: '<script>alert(1)</script>', visits: 1 }]);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /&lt;script&gt;/);
+});
+
+test("buildSourcesList with no sources returns an empty string", () => {
+  assert.equal(buildSourcesList([]), "");
+  assert.equal(buildSourcesList(null), "");
+});
+
+test("buildSourcesList renders a direct source with a zero count for malformed rows", () => {
+  const html = buildSourcesList([{ name: "", visits: "nope" }]);
+  assert.match(html, /\(direct\)/);
+  assert.match(html, />0</);
 });

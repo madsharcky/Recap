@@ -61,7 +61,8 @@ Next.js reads `.env.local` (or the environment) locally — never committed;
 template: `.env.example`.
 
 Required secrets today: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, plus
-`STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (payment links slice, #56) —
+`STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (payment links slice, #56), plus
+`CF_API_TOKEN`, `CF_ACCOUNT_ID` and `CF_SITE_TAG` (Web Analytics slice, #54) —
 Worker only. Client-side (if the public site ever reads Supabase):
 `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — the admin
 SPA never talks to Supabase directly; it talks to the Worker only.

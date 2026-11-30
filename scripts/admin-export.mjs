@@ -81,7 +81,7 @@ if (html) {
   }
 
   // Required SPA elements — without these the panel renders nothing useful.
-  for (const needle of ["id=\"link-form\"", "id=\"link-list\"", "id=\"panel-meta\"", "id=\"logout-button\""]) {
+  for (const needle of ["id=\"link-form\"", "id=\"link-list\"", "id=\"panel-meta\"", "id=\"logout-button\"", "id=\"analytics-visits\"", "id=\"analytics-sources\""]) {
     if (html.includes(needle)) ok(`has ${needle}`);
     else fail(`missing element: ${needle}`);
   }

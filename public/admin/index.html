@@ -42,7 +42,14 @@
   </section>
   <section class="panel-section" id="analytics" aria-labelledby="analytics-h">
     <h2 id="analytics-h">Analytics</h2>
-    <p class="placeholder">Visitors, page views and sources are collected by Cloudflare Web Analytics. <a href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener noreferrer">Open the Cloudflare Web Analytics dashboard ↗</a></p>
+    <p class="placeholder"><span id="analytics-window">Last 7 days</span> · <a href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener noreferrer">Open the Cloudflare Web Analytics dashboard ↗</a></p>
+    <div class="analytics-grid">
+      <div class="analytics-stat"><span class="analytics-stat-value" id="analytics-visits">—</span><span class="analytics-stat-label">Visitors</span></div>
+      <div class="analytics-stat"><span class="analytics-stat-value" id="analytics-pageviews">—</span><span class="analytics-stat-label">Page views</span></div>
+    </div>
+    <h3 class="analytics-sources-h">Top sources</h3>
+    <ul class="analytics-sources" id="analytics-sources"></ul>
+    <p class="analytics-note" id="analytics-note" hidden></p>
   </section>
 </main>
 <noscript><p class="error">This panel needs JavaScript.</p></noscript>
@@ -155,6 +162,59 @@
       }
     });
   }
+
+  // ── Analytics (issue #54) ─────────────────────────────────────────────
+  var analyticsVisits = document.getElementById("analytics-visits");
+  var analyticsPageviews = document.getElementById("analytics-pageviews");
+  var analyticsSources = document.getElementById("analytics-sources");
+  var analyticsNote = document.getElementById("analytics-note");
+  var analyticsWindow = document.getElementById("analytics-window");
+
+  function renderAnalyticsNote(msg) {
+    if (analyticsNote) {
+      analyticsNote.textContent = msg;
+      analyticsNote.hidden = false;
+    }
+  }
+
+  function renderAnalyticsFailure(msg) {
+    if (analyticsVisits) analyticsVisits.textContent = "—";
+    if (analyticsPageviews) analyticsPageviews.textContent = "—";
+    if (analyticsSources) analyticsSources.innerHTML = "";
+    renderAnalyticsNote(msg);
+  }
+
+  function refreshAnalytics() {
+    return window.AdminApi.api("/api/analytics").then(function (res) {
+      if (!res) {
+        renderAnalyticsFailure("Could not load analytics — the Worker is unreachable.");
+        return;
+      }
+      if (res.status === 503) {
+        renderAnalyticsFailure("Analytics is not configured yet — the Worker needs CF_API_TOKEN, CF_ACCOUNT_ID and CF_SITE_TAG. See the dashboard link above for the full numbers.");
+        return;
+      }
+      if (!res.ok || !res.body) {
+        renderAnalyticsFailure("Could not load analytics.");
+        return;
+      }
+      var data = res.body;
+      if (analyticsWindow && data.windowDays) analyticsWindow.textContent = "Last " + data.windowDays + " days";
+      if (analyticsVisits) analyticsVisits.textContent = String(data.visits ?? "—");
+      if (analyticsPageviews) analyticsPageviews.textContent = String(data.pageViews ?? "—");
+      var sources = Array.isArray(data.sources) ? data.sources : [];
+      if (analyticsSources) {
+        analyticsSources.innerHTML = sources.length
+          ? window.AdminHelpers.buildSourcesList(sources)
+          : '<li class="empty">No sources yet.</li>';
+      }
+      if (analyticsNote) { analyticsNote.hidden = true; }
+    }).catch(function () {
+      renderAnalyticsFailure("Could not load analytics.");
+    });
+  }
+
+  refreshAnalytics();
 
   refreshList();
 })();
