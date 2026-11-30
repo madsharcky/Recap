@@ -70,3 +70,33 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .panel-section a { color: #cd6100; }
 .panel-section a:hover { text-decoration: underline; }
+
+/* ── Payment links ─────────────────────────────────────────────────────── */
+.link-form { display: grid; gap: 0.75rem; }
+.link-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.link-form .field { margin-bottom: 0; }
+.link-result { background: #eef7ee; border: 1px solid #b7d9b7; border-radius: 6px; padding: 0.75rem; font-size: 0.9rem; word-break: break-all; }
+.link-result a { color: #145c1e; }
+.copy-btn { margin-left: 0.5rem; background: #fff; color: #145c1e; border: 1px solid #b7d9b7; padding: 0.3rem 0.7rem; font-size: 0.8rem; }
+.copy-btn:hover { background: #e2efdf; }
+.link-list-h { font-size: 0.95rem; margin: 1.5rem 0 0.5rem; color: #444; }
+.link-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.link-item { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; border: 1px solid #e2e2dd; border-radius: 8px; padding: 0.75rem 0.9rem; }
+.link-item-main { display: grid; gap: 0.2rem; }
+.link-item-main strong { font-size: 0.95rem; }
+.link-contact, .link-note { font-size: 0.82rem; color: #555; }
+.link-item-meta { display: grid; justify-items: end; gap: 0.35rem; font-size: 0.85rem; text-align: right; white-space: nowrap; }
+.badge { display: inline-block; border-radius: 999px; padding: 0.15rem 0.6rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+.badge.status-pending { background: #fdf3e3; color: #8a5a13; }
+.badge.status-paid { background: #e6f4ea; color: #145c1e; }
+.badge.status-failed { background: #fbe4e4; color: #9e1b1b; }
+.link-date { color: #555; font-size: 0.78rem; }
+.link-list .empty { color: #777; font-size: 0.9rem; }
+@media (max-width: 560px) {
+  .link-form-grid { grid-template-columns: 1fr; }
+  .link-item { flex-direction: column; }
+  .link-item-meta { justify-items: start; text-align: left; }
+}
+
+.link-link { color: #145c1e; font-size: 0.78rem; white-space: normal; }
+.link-link:hover { text-decoration: underline; }

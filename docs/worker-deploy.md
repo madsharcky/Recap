@@ -16,7 +16,8 @@ template for local dev secrets lives in `worker/.dev.vars.example`.
   `worker/.dev.vars` (local `wrangler dev`, gitignored):
   - `SUPABASE_URL` — the managed project URL
   - `SUPABASE_SERVICE_ROLE_KEY` — server-side only
-  - `STRIPE_SECRET_KEY` — only once the payment slice lands
+  - `STRIPE_SECRET_KEY` — Payment Link generation (issue #56)
+  - `STRIPE_WEBHOOK_SECRET` — verifies incoming webhook signatures (issue #56)
 
 ## Deploy
 
@@ -25,6 +26,8 @@ export CLOUDFLARE_API_TOKEN=...
 cd worker
 npx wrangler secret put SUPABASE_URL
 npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+npx wrangler secret put STRIPE_SECRET_KEY
+npx wrangler secret put STRIPE_WEBHOOK_SECRET
 npx wrangler deploy
 ```
 

@@ -7,3 +7,5 @@ SUPABASE_SERVICE_ROLE_KEY=
 
 # Stripe — single account (Judith's), Worker-side only
 STRIPE_SECRET_KEY=
+
+STRIPE_WEBHOOK_SECRET=
