@@ -1,0 +1,69 @@
+/* Admin SPA — standalone stylesheet, deliberately minimal and functional.
+   This panel is a functional area outside the public design system; it is
+   intentionally NOT styled with the public design kit. */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #f7f7f5;
+  color: #1c1c1c;
+}
+
+.admin-login { display: grid; place-items: center; min-height: 100vh; padding: 1.5rem; }
+.login-wrap {
+  width: 100%;
+  max-width: 24rem;
+  background: #fff;
+  border: 1px solid #e2e2dd;
+  border-radius: 10px;
+  padding: 2rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.login-wrap h1 { font-size: 1.5rem; margin: 0 0 0.25rem; }
+.login-wrap .tagline { color: #555; font-size: 0.9rem; margin: 0 0 1.5rem; }
+.field { display: block; margin-bottom: 1rem; font-size: 0.875rem; font-weight: 600; }
+.field span { display: block; margin-bottom: 0.35rem; }
+.field input {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #d4d4cf;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+.field input:focus { outline: 2px solid #cd6100; outline-offset: 1px; border-color: #cd6100; }
+button {
+  background: #cd6100;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.65rem 1.1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { background: #a95300; }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+.error { color: #b01818; font-size: 0.9rem; margin: 1rem 0 0; }
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  background: #fff;
+  border-bottom: 1px solid #e2e2dd;
+}
+.panel-header h1 { font-size: 1.25rem; margin: 0; }
+.panel-meta { color: #555; font-size: 0.85rem; margin: 0.25rem 0 0; }
+.panel-main { padding: 1.5rem; display: grid; gap: 1.25rem; max-width: 44rem; }
+.panel-section {
+  background: #fff;
+  border: 1px solid #e2e2dd;
+  border-radius: 10px;
+  padding: 1.5rem;
+}
+.panel-section h2 { font-size: 1.1rem; margin: 0 0 0.5rem; }
+.panel-section .placeholder { color: #555; margin: 0; font-size: 0.95rem; line-height: 1.5; }

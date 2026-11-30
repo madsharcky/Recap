@@ -606,10 +606,6 @@ export const COPY = {
     },
     faqHeading: "Frequently asked questions",
   },
-  adminLogin: {
-    h1: "Admin",
-    lead: "The owner admin panel is being prepared. The password and access are being set up — nothing is live yet.",
-  },
   faq: {
     h1: "Frequently asked questions",
     lead: "The questions travellers ask before they book — answered here so you do not have to ask.",
