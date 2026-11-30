@@ -8,8 +8,9 @@
     "start": "node scripts/serve-static.mjs",
     "lint": "eslint",
     "smoke": "node scripts/smoke.mjs",
+    "test": "npm run check:classes && npm run check:admin && node --test \"worker/test/*.test.js\" \"scripts/admin-helpers.test.js\" && node scripts/smoke.mjs",
     "test:worker": "node --test \"worker/test/*.test.js\"",
-    "test": "npm run check:classes && node --test \"worker/test/*.test.js\" && node scripts/smoke.mjs",
+    "check:admin": "node scripts/admin-export.mjs",
     "check:classes": "node scripts/css-classes.mjs",
     "setup:hooks": "node scripts/pre-commit.mjs"
   },

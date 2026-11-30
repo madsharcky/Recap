@@ -47,6 +47,7 @@
 </main>
 <noscript><p class="error">This panel needs JavaScript.</p></noscript>
 <script src="config.js"></script>
+<script src="helpers.js"></script>
 <script src="app.js"></script>
 <script>
 (function () {
@@ -86,48 +87,15 @@
   }
   function clearError() { errorEl.hidden = true; }
 
-  function escapeHtml(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
-  function formatAmount(n) {
-    if (n === null || n === undefined || n === "") return "—";
-    return "KES " + Number(n).toLocaleString();
-  }
-  function formatDate(iso) {
-    if (!iso) return "—";
-    var d = new Date(iso);
-    return isNaN(d) ? "—" : d.toLocaleString();
-  }
+  var escapeHtml = window.AdminHelpers.escapeHtml;
+  var buildLinkItem = window.AdminHelpers.buildLinkItem;
 
   function renderList(items) {
     if (!items || items.length === 0) {
       listEl.innerHTML = '<li class="empty">No payment links created yet.</li>';
       return;
     }
-    listEl.innerHTML = items.map(function (p) {
-      var name = p.customer ? p.customer.name : "(unknown)";
-      var contact = p.customer ? (p.customer.email || p.customer.phone || "") : "";
-      var statusClass = "status-" + (p.status || "pending");
-      var linkHtml = p.url
-        ? '<a class="link-link" href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener noreferrer">Open link</a>'
-        : '';
-      return '<li class="link-item">'
-        + '<div class="link-item-main">'
-        +   '<strong>' + escapeHtml(name) + '</strong>'
-        +   (contact ? '<span class="link-contact">' + escapeHtml(contact) + '</span>' : '')
-        +   (p.customer && p.customer.note ? '<span class="link-note">' + escapeHtml(p.customer.note) + '</span>' : '')
-        + '</div>'
-        + '<div class="link-item-meta">'
-        +   '<span>' + formatAmount(p.amount) + '</span>'
-        +   '<span class="badge ' + statusClass + '">' + escapeHtml(p.status) + '</span>'
-        +   '<span class="link-date">' + (p.paid_at ? formatDate(p.paid_at) : escapeHtml(p.status === "failed" ? "failed" : "pending")) + '</span>'
-        +   linkHtml
-        + '</div>'
-        + '</li>';
-    }).join("");
+    listEl.innerHTML = items.map(buildLinkItem).join("");
   }
 
   function refreshList() {
