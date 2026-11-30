@@ -5,8 +5,8 @@ Categories, the Tours, the FAQ, the site copy and the contact placeholders.
 Pages read from it; there is no second source of tour data.
 
 Every fact in the module comes from one of three places: the client brief
-(docs/customer/to-questionnaire-judiths-kenya-tours.md, 33/33 answers verbatim,
-2026-11-26), a logged reference (ADR 0001), or a marked placeholder.
+(docs/customer-local/to-questionnaire-judiths-kenya-tours.md, 33/33 answers verbatim,
+2026-11-26; local-only, gitignored — never commit it), a logged reference (ADR 0001), or a marked placeholder.
 
 ## Reference prices (stand-ins, logged — replace before launch)
 

@@ -1,6 +1,6 @@
 # RECAP Tours and Travel website
 
-Domain language for the RECAP Tours and Travel site: tour offerings, how bookings work, and the business brand. Terms come from the client brief (docs/customer/to-questionnaire-judiths-kenya-tours.md).
+Domain language for the RECAP Tours and Travel site: tour offerings, how bookings work, and the business brand. Terms come from the client brief (docs/customer-local/to-questionnaire-judiths-kenya-tours.md, local-only and gitignored — never commit it).
 
 ## Language
 
