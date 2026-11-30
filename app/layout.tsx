@@ -50,6 +50,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="stylesheet" href="/assets/backgrounds/backgrounds.css" />
         <link rel="stylesheet" href="/assets/layout/layout.css" />
         <link rel="stylesheet" href="/assets/icons/icon.css" />
+        {/* Cloudflare Web Analytics beacon (issue #54). Manual injection: the
+            Pages one-click auto-install is unavailable for this site, so the
+            snippet is added explicitly. Site token is the public Web Analytics
+            site token (not a secret). */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts -- type=module is async by spec; the beacon must render in static HTML */}
+        <script
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "13667e81a3ba44759bd4d82aaed7ee92"}'
+        />
         <style
           dangerouslySetInnerHTML={{
             __html: `
