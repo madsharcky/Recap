@@ -42,3 +42,6 @@ next-env.d.ts
 
 # design-taste-frontend build state (deal history, chrome profiles, screenshots)
 /.taste-skill/
+
+# local-only client brief (verbatim client answers — never committed)
+/docs/customer-local/
