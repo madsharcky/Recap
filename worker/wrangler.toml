@@ -19,3 +19,7 @@ workers_dev = true
 # seven-day inactivity pause.
 [triggers]
 crons = ["0 6 * * sun"]
+
+[observability.logs]
+enabled = true
+invocation_logs = true
