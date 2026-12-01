@@ -8,7 +8,8 @@ import worker from "../src/index.js";
 
 const ENV = {
   SUPABASE_URL: "https://test.supabase.co",
-  SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
+  SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
+  SUPABASE_SECRET_KEY: "test-secret-key",
   CF_API_TOKEN: "cf-test-token",
   CF_ACCOUNT_ID: "acct-test-123",
   CF_SITE_TAG: "sitetag-test-abc",

@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 
 const ENV = {
   SUPABASE_URL: "https://test.supabase.co",
-  SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
+  SUPABASE_SECRET_KEY: "test-secret-key",
 };
 
 let realFetch;
@@ -49,6 +49,9 @@ test("scheduled writes a genuine heartbeat row (last_ping_at)", async () => {
   assert.equal(call.url, "https://test.supabase.co/rest/v1/keepalive");
   assert.equal(call.options.method, "POST");
   assert.equal(call.options.headers.prefer, "return=minimal");
+  // secret key on the apikey header only — never on Authorization (not a JWT)
+  assert.equal(call.options.headers.apikey, "test-secret-key");
+  assert.equal(call.options.headers.authorization, undefined);
   const body = JSON.parse(call.options.body);
   assert.ok(typeof body.last_ping_at === "string");
   assert.ok(!Number.isNaN(Date.parse(body.last_ping_at)), "last_ping_at must be a real timestamp");

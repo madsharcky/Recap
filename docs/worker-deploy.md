@@ -15,12 +15,55 @@ template for local dev secrets lives in `worker/.dev.vars.example`.
 - **Worker secrets** in the Worker secret store (production) or
   `worker/.dev.vars` (local `wrangler dev`, gitignored):
   - `SUPABASE_URL` — the managed project URL
-  - `SUPABASE_SERVICE_ROLE_KEY` — server-side only
+  - `SUPABASE_PUBLISHABLE_KEY` — the publishable key (`sb_publishable_*`); every
+    panel-path read AND write goes through PostgREST as the panel user's own JWT
+    (apikey + bearer token) — RLS fires per caller. Never the secret key in a panel path.
+  - `SUPABASE_SECRET_KEY` — the secret key (`sb_secret_*`), webhook acknowledgment
+    + keep-alive cron ONLY (see "Webhook write path" below). Never used in any panel path.
   - `STRIPE_SECRET_KEY` — Payment Link generation (issue #56)
   - `STRIPE_WEBHOOK_SECRET` — verifies incoming webhook signatures (issue #56)
   - `CF_API_TOKEN` — Cloudflare API token for Web Analytics GraphQL (issue #54)
   - `CF_ACCOUNT_ID` — Cloudflare account id
   - `CF_SITE_TAG` — Cloudflare Web Analytics site tag (NOT the host-regex tag)
+
+## Key handling (Supabase publishable + secret)
+
+Legacy `anon`/`service_role` JWTs are deprecated in early 2027 — this Worker
+uses the new key model:
+
+- Publishable and secret keys are **`apikey`-header only**. They are not JWTs;
+  the platform tries to parse them as JWTs on `Authorization: Bearer` and
+  rejects the request with `Invalid JWT`. Never send them on Bearer.
+- The panel user's **access token** is a JWT from Supabase Auth — it goes on
+  `Authorization: Bearer`, and the publishable key rides on `apikey`. That
+  pair (user JWT + publishable key) is the user-scoped path; RLS fires per caller.
+- The secret key (webhook + cron) goes on `apikey` only, with NO Authorization
+  header.
+- New keys live in Dashboard > Settings > API Keys (create once under the name
+  `default`). `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` are the legacy
+  names and are not read by the Worker anymore.
+
+## Webhook write path (decision: option a — contained secret-key path)
+
+The Stripe webhook has no user session (Stripe doesn't send one), so the
+user-JWT path cannot authenticate it. The payment-acknowledgment write is kept
+as a **contained secret-key-only path** (option a):
+
+- Signature-verified, not user-authenticated: `POST /api/webhooks/stripe`
+  verifies `stripe-signature` (HMAC-SHA256, 300 s tolerance) before anything
+  else happens; on failure the request is 400 and nothing is written.
+- Both webhook writes — the `checkout.session.completed` patch on an existing
+  payment and the outside-the-panel acknowledgment insert — use the secret
+  key (apikey) and nothing else. The panel's own writes (customers/payments) never do.
+- No alternative path is added behind an RPC wrapper; if this ever needs
+  to move, the day it does the key must be gone from the Worker store, not left
+  behind (option b).
+
+The weekly keep-alive cron is also secret-key only — it writes the tenant-less
+`keepalive` heartbeat, which has no user session by design.
+
+Everything else — login, session validation, tenant-scoped reads and writes —
+goes through the user's own JWT.
 
 ## Deploy
 
@@ -28,7 +71,8 @@ template for local dev secrets lives in `worker/.dev.vars.example`.
 export CLOUDFLARE_API_TOKEN=...
 cd worker
 npx wrangler secret put SUPABASE_URL
-npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
+npx wrangler secret put SUPABASE_SECRET_KEY
 npx wrangler secret put STRIPE_SECRET_KEY
 npx wrangler secret put STRIPE_WEBHOOK_SECRET
 npx wrangler secret put CF_API_TOKEN

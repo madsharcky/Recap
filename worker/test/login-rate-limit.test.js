@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 
 const ENV = {
   SUPABASE_URL: "https://test.supabase.co",
-  SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
+  SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
+  SUPABASE_SECRET_KEY: "test-secret-key",
 };
 const USER = { id: "11111111-1111-1111-1111-111111111111", email: "owner@example.com" };
 const TENANT = { tenant_id: "b77a4fe1-b429-4a03-b76a-bc2e9f502a5b", role: "owner" };
