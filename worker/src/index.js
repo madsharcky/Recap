@@ -1,8 +1,8 @@
 // Worker — one HTTP seam for all admin routes (issue #51).
 // Auth (issue #53): login/logout/session. httpOnly session cookie, validated
 // through this Worker — the SPA never talks to Supabase directly.
-// Content-save, Payment Links, webhooks and the keep-alive cron land in their
-// own slices.
+// Payment Links (issue #56), Stripe webhooks, Analytics (issue #54) and the
+// weekly keep-alive cron (issue #57) live here too; content save is a future slice.
 
 const JSON_HEADERS = { "content-type": "application/json" };
 const SESSION_COOKIE = "recap_session";
@@ -90,6 +90,70 @@ async function resolveOwnerTenant(env, authUserId) {
   return { tenant_id: row.tenant_id, role: row.role };
 }
 
+// Brute-force protection (issue #66): fixed-window per-email and per-IP failed-attempt
+// counters live in the Worker isolate. Best-effort across isolates (no KV binding yet) —
+// it caps the fast guessing loop at the edge without a new service.
+const LOGIN_WINDOW_MS = 10 * 60 * 1000;
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_PRUNE_THRESHOLD = 500;
+const loginFailures = new Map();
+
+function normalizeEmail(email) {
+  return email.trim().toLowerCase();
+}
+
+function clientIp(request) {
+  return (
+    request.headers.get("cf-connecting-ip") ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown"
+  );
+}
+
+function throttleKey(kind, value) {
+  return `${kind}:${value}`;
+}
+
+function pruneLoginFailures(now) {
+  if (loginFailures.size < LOGIN_PRUNE_THRESHOLD) return;
+  for (const [key, entry] of loginFailures) {
+    if (entry.resetAt <= now) loginFailures.delete(key);
+  }
+}
+
+function isLoginThrottled(kind, value) {
+  const now = Date.now();
+  const entry = loginFailures.get(throttleKey(kind, value));
+  return Boolean(entry && entry.resetAt > now && entry.count >= LOGIN_MAX_FAILURES);
+}
+
+function recordLoginFailure(kind, value) {
+  const now = Date.now();
+  pruneLoginFailures(now);
+  const key = throttleKey(kind, value);
+  let entry = loginFailures.get(key);
+  if (!entry || entry.resetAt <= now) {
+    entry = { count: 0, resetAt: now + LOGIN_WINDOW_MS };
+    loginFailures.set(key, entry);
+  }
+  entry.count += 1;
+}
+
+function resetEmailLoginFailures(email) {
+  loginFailures.delete(throttleKey("email", normalizeEmail(email)));
+}
+
+function recordLoginFailures(emailKey, ip) {
+  recordLoginFailure("email", emailKey);
+  recordLoginFailure("ip", ip);
+}
+
+function retryAfterSeconds(kind, value) {
+  const entry = loginFailures.get(throttleKey(kind, value));
+  if (!entry || entry.resetAt <= Date.now()) return 0;
+  return Math.max(1, Math.ceil((entry.resetAt - Date.now()) / 1000));
+}
+
 async function login(request, env) {
   let body;
   try {
@@ -101,20 +165,38 @@ async function login(request, env) {
   const password = typeof body?.password === "string" ? body.password : null;
   if (!email || !password) return jsonResponse(request, 400, { error: "invalid_body" });
 
+  const emailKey = normalizeEmail(email);
+  const ip = clientIp(request);
+  if (isLoginThrottled("email", emailKey) || isLoginThrottled("ip", ip)) {
+    const retryAfter = Math.max(retryAfterSeconds("email", emailKey), retryAfterSeconds("ip", ip));
+    // Same anti-enumeration discipline as the 401: the 429 reveals nothing about
+    // whether the email exists.
+    return jsonResponse(request, 429, { error: "too_many_attempts" }, { "retry-after": String(retryAfter || 60) });
+  }
+
   const tokenRes = await supabaseFetch(env, "/auth/v1/token?grant_type=password", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ email, password }),
   });
-  if (!tokenRes.ok) return jsonResponse(request, 401, { error: "invalid_credentials" });
+  if (!tokenRes.ok) {
+    recordLoginFailures(emailKey, ip);
+    return jsonResponse(request, 401, { error: "invalid_credentials" });
+  }
   const session = await tokenRes.json();
   const authUserId = session?.user?.id ?? session?.id;
   if (!authUserId || !session?.access_token || !session?.refresh_token) {
+    recordLoginFailures(emailKey, ip);
     return jsonResponse(request, 401, { error: "invalid_credentials" });
   }
 
   const tenant = await resolveOwnerTenant(env, authUserId);
-  if (!tenant) return jsonResponse(request, 401, { error: "invalid_credentials" });
+  if (!tenant) {
+    recordLoginFailures(emailKey, ip);
+    return jsonResponse(request, 401, { error: "invalid_credentials" });
+  }
+
+  resetEmailLoginFailures(emailKey);
 
   const secure = new URL(request.url).protocol === "https:";
   const cookie = sessionCookie(
@@ -552,6 +634,20 @@ async function getAnalytics(request, env) {
   });
 }
 
+// ── Keep-alive (issue #57) ───────────────────────────────────────────────
+// Writes a genuine heartbeat row once a week so the Supabase free-tier
+// project never trips the seven-day inactivity pause. Tenant-less by
+// design — not customer data, and not RLS-guarded by the service role.
+
+async function keepalivePing(env) {
+  const res = await supabaseFetch(env, "/rest/v1/keepalive", {
+    method: "POST",
+    headers: { "content-type": "application/json", prefer: "return=minimal" },
+    body: JSON.stringify({ last_ping_at: new Date().toISOString() }),
+  });
+  if (!res.ok) throw new Error(`keepalive insert failed: ${res.status}`);
+}
+
 const worker = {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -596,8 +692,15 @@ const worker = {
     return jsonResponse(request, 404, { error: "not_found" });
   },
 
-  // weekly keepalive cron — placeholder until the keep-alive slice (issue #57).
-  async scheduled() {},
+  async scheduled(event, env) {
+    try {
+      await keepalivePing(env);
+    } catch (err) {
+      // The cron already fired — the failure must not crash the isolate, but
+      // it must be loud in the logs.
+      console.error("keepalive cron failed:", err?.message || err);
+    }
+  },
 };
 
 export default worker;

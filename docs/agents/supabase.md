@@ -31,8 +31,10 @@ redirects to the login page.
 
 The Worker is one HTTP seam — also the home of content-save, Payment Links,
 webhooks and the keep-alive cron (see `worker/src/index.js`). Production: the
-Worker is bound at the `/api` route on the Pages domain (same-origin); local
-dev: `wrangler dev` on :8787 and the SPA points at it via `public/admin/config.js`.
+Pages project serves the static export and forwards `/api/*` to the Worker via
+a service binding (key `WORKER`, service `recap-worker`; advanced-mode
+`out/_worker.js`, copied from `worker/_worker.js` at build time). Local dev:
+`wrangler dev` on :8787 and the SPA points at it via `public/admin/config.js`.
 
 ## Schema (v1)
 
