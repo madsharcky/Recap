@@ -17,8 +17,14 @@ const hooks = join(ROOT, gitDir, "hooks");
 const hook = join(hooks, "pre-commit");
 
 const BODY = `#!/bin/sh
-# judithskenya pre-commit: lint + class contract (npm run setup:hooks)
+# judithskenya pre-commit: refuse direct commits to main, lint + class contract
+# (npm run setup:hooks)
 cd "$(git rev-parse --show-toplevel)" || exit 1
+branch="$(git symbolic-ref --short HEAD 2>/dev/null)"
+if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
+  echo "pre-commit: direct commits to $branch are blocked — create a branch and open a PR" >&2
+  exit 1
+fi
 npm run lint && npm run check:classes
 `;
 
