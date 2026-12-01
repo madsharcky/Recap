@@ -52,7 +52,7 @@ Visual quality gate for pages: see `docs/agents/design-gate.md` (workflow, verdi
 
 ### Pre-commit hook
 
-Not installed by default. Run `npm run setup:hooks` once after cloning — it installs a local pre-commit hook (lint + the class contract) that runs offline before every commit. Hook is a local file in `.git/hooks/`, never committed; CI re-runs the full lint + build + test on every PR.
+Not installed by default. Run `npm run setup:hooks` once after cloning — it installs a local pre-commit hook (refuses direct commits to main/master, then lint + the class contract) that runs offline before every commit. Hook is a local file in `.git/hooks/`, never committed; CI re-runs the full lint + build + test on every PR.
 
 Lint carve-out: `@next/next/no-sync-scripts` false-positives on `type="module"` scripts (the Cloudflare beacon is the canonical case — `app/layout.tsx`). Use a scoped `eslint-disable-next-line` with the reason inline; do not widen the config or rewrite the snippet as `next/script` to please the rule.
 
