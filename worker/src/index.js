@@ -59,26 +59,41 @@ function jsonResponse(request, status, body, extraHeaders = {}) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
-async function supabaseFetch(env, path, init = {}) {
+// Panel paths go through the user's own JWT: apikey = publishable key
+// (sb_publishable_*, `apikey` header only) + Authorization: Bearer <the panel
+// user's own access token>. RLS fires per caller; the users-table lookup,
+// customers/payments reads and writes all use this path. Tenant isolation
+// comes from the policies, not from Worker filters alone.
+// The webhook acknowledgment + keep-alive cron use the secret key
+// (sb_secret_*, `apikey` header only — never on Authorization, where the
+// platform tries to parse it as a JWT and rejects it with Invalid JWT). They
+// bypass RLS and are only safe for those signature-verified / tenant-less
+// writes.
+// Auth endpoints (login grant, refresh) send the publishable key only — no user
+// token yet at login, and the refresh grant is keyed off the refresh token.
+async function supabaseFetch(env, path, init = {}, auth = {}) {
+  const { secretKey = false, token = null } = auth;
+  const headers = {
+    apikey: secretKey ? env.SUPABASE_SECRET_KEY : env.SUPABASE_PUBLISHABLE_KEY,
+  };
+  if (!secretKey && token) headers.authorization = `Bearer ${token}`;
   return fetch(`${env.SUPABASE_URL}${path}`, {
     ...init,
-    headers: {
-      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-      authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-      ...(init.headers || {}),
-    },
+    headers: { ...headers, ...(init.headers || {}) },
   });
 }
 
 // Resolve the owner's tenant for a Supabase auth user — the single lookup the
-// panel trusts. Service role bypasses RLS; tenant isolation is enforced here by
-// scoping every query (and rejecting anyone with no role). Both 'owner' (the
-// tenant's real user) and 'developer' (the maintainer's testing account) get
-// full panel access.
-async function resolveOwnerTenant(env, authUserId) {
+// panel trusts. The lookup runs through the user's own JWT (RLS refuses
+// cross-tenant rows); the Worker still rejects anyone with no owner/developer
+// role. Both 'owner' (the tenant's real user) and 'developer' (the maintainer's
+// testing account) get full panel access.
+async function resolveOwnerTenant(env, authUserId, accessToken) {
   const res = await supabaseFetch(
     env,
-    `/rest/v1/users?auth_user_id=eq.${encodeURIComponent(authUserId)}&select=tenant_id,role,disabled_at`
+    `/rest/v1/users?auth_user_id=eq.${encodeURIComponent(authUserId)}&select=tenant_id,role,disabled_at`,
+    {},
+    { token: accessToken }
   );
   if (!res.ok) return null;
   const rows = await res.json();
@@ -190,7 +205,7 @@ async function login(request, env) {
     return jsonResponse(request, 401, { error: "invalid_credentials" });
   }
 
-  const tenant = await resolveOwnerTenant(env, authUserId);
+  const tenant = await resolveOwnerTenant(env, authUserId, session.access_token);
   if (!tenant) {
     recordLoginFailures(emailKey, ip);
     return jsonResponse(request, 401, { error: "invalid_credentials" });
@@ -207,9 +222,7 @@ async function login(request, env) {
 }
 
 async function getUser(env, accessToken) {
-  const res = await supabaseFetch(env, "/auth/v1/user", {
-    headers: { authorization: `Bearer ${accessToken}` },
-  });
+  const res = await supabaseFetch(env, "/auth/v1/user", {}, { token: accessToken });
   if (!res.ok) return null;
   return res.json();
 }
@@ -248,7 +261,7 @@ async function resolveSession(request, env) {
     refreshed = true;
   }
 
-  const tenant = await resolveOwnerTenant(env, user.id);
+  const tenant = await resolveOwnerTenant(env, user.id, session.access_token);
   if (!tenant) return null;
   return { user, tenant, session, refreshed };
 }
@@ -317,7 +330,7 @@ async function createStripePaymentLink(env, params) {
   return res.json();
 }
 
-async function insertSupabase(env, table, row) {
+async function insertSupabase(env, table, row, auth) {
   const res = await supabaseFetch(env, `/rest/v1/${table}`, {
     method: "POST",
     headers: {
@@ -325,13 +338,13 @@ async function insertSupabase(env, table, row) {
       prefer: "return=representation",
     },
     body: JSON.stringify(row),
-  });
+  }, auth);
   if (!res.ok) throw new Error(`insert ${table} failed: ${res.status}`);
   const rows = await res.json();
   return Array.isArray(rows) ? rows[0] : null;
 }
 
-async function patchSupabase(env, table, id, patch) {
+async function patchSupabase(env, table, id, patch, auth) {
   const res = await supabaseFetch(env, `/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
     method: "PATCH",
     headers: {
@@ -339,7 +352,7 @@ async function patchSupabase(env, table, id, patch) {
       prefer: "return=representation",
     },
     body: JSON.stringify(patch),
-  });
+  }, auth);
   if (!res.ok) throw new Error(`patch ${table} failed: ${res.status}`);
   const rows = await res.json();
   return Array.isArray(rows) ? rows[0] : null;
@@ -367,6 +380,7 @@ async function createPaymentLink(request, env) {
   const resolved = await resolveSession(request, env);
   if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
   const tenantId = resolved.tenant.tenant_id;
+  const userAuth = { token: resolved.session.access_token };
 
   let customer, payment;
   try {
@@ -376,14 +390,14 @@ async function createPaymentLink(request, env) {
       email: email || null,
       phone: phone || null,
       note: note || null,
-    });
+    }, userAuth);
     payment = await insertSupabase(env, "payments", {
       tenant_id: tenantId,
       customer_id: customer.id,
       amount,
       currency: "KES",
       status: "pending",
-    });
+    }, userAuth);
   } catch (err) {
     return jsonResponse(request, 502, { error: "storage_unavailable", detail: String(err.message || err).slice(0, 200) });
   }
@@ -391,7 +405,7 @@ async function createPaymentLink(request, env) {
   try {
     const params = paymentLinkParams({ amount, note, tenantId, paymentId: payment.id, customerId: customer.id });
     const link = await createStripePaymentLink(env, params);
-    const updated = await patchSupabase(env, "payments", payment.id, { link_id: link.id });
+    const updated = await patchSupabase(env, "payments", payment.id, { link_id: link.id }, userAuth);
     return jsonResponse(
       request,
       201,
@@ -400,7 +414,7 @@ async function createPaymentLink(request, env) {
   } catch (err) {
     // Stripe could not create the link — mark the payment failed so the panel
     // does not pretend it is pending, and surface the failure to the owner.
-    await patchSupabase(env, "payments", payment.id, { status: "failed" }).catch(() => {});
+    await patchSupabase(env, "payments", payment.id, { status: "failed" }, userAuth).catch(() => {});
     return jsonResponse(request, 502, { error: "stripe_failed", detail: String(err.message || err).slice(0, 200) });
   }
 }
@@ -432,6 +446,8 @@ async function listPaymentLinks(request, env) {
   const rowsRes = await supabaseFetch(
     env,
     `/rest/v1/payments?tenant_id=eq.${encodeURIComponent(tenantId)}&select=*,customers(name,email,phone,note)&order=created_at.desc`,
+    {},
+    { token: resolved.session.access_token }
   );
   if (!rowsRes.ok) return jsonResponse(request, 502, { error: "payments_unavailable" });
   const rows = await rowsRes.json();
@@ -504,8 +520,13 @@ async function webhookStripe(request, env) {
     const obj = event?.data?.object ?? {};
     const meta = obj?.metadata ?? {};
     const paymentId = meta.payment_id;
+    // Secret key bypasses RLS — this is the contained secret-key-only write
+    // path (option a). The webhook is signature-verified but has no user
+    // session, so the user-JWT path cannot authenticate it; see
+    // docs/worker-deploy.md.
+    const secretAuth = { secretKey: true }; // secret key, apikey only
     if (paymentId) {
-      await patchSupabase(env, "payments", paymentId, { status: "paid", paid_at: new Date().toISOString() }).catch(() => {});
+      await patchSupabase(env, "payments", paymentId, { status: "paid", paid_at: new Date().toISOString() }, secretAuth).catch(() => {});
     } else if (meta.tenant_id && meta.customer_id) {
       // A Stripe link created outside the panel (webhook only) — record the
       // acknowledgment so the table agrees with Stripe about who paid.
@@ -518,7 +539,7 @@ async function webhookStripe(request, env) {
         currency,
         status: "paid",
         paid_at: new Date().toISOString(),
-      }).catch(() => {});
+      }, secretAuth).catch(() => {});
     }
   }
   // Always ack a verified event — retries on success would double-write.
@@ -637,14 +658,15 @@ async function getAnalytics(request, env) {
 // ── Keep-alive (issue #57) ───────────────────────────────────────────────
 // Writes a genuine heartbeat row once a week so the Supabase free-tier
 // project never trips the seven-day inactivity pause. Tenant-less by
-// design — not customer data, and not RLS-guarded by the service role.
+// design — not customer data, and not RLS-guarded by the secret key
+// (there is no user session for a cron heartbeat).
 
 async function keepalivePing(env) {
   const res = await supabaseFetch(env, "/rest/v1/keepalive", {
     method: "POST",
     headers: { "content-type": "application/json", prefer: "return=minimal" },
     body: JSON.stringify({ last_ping_at: new Date().toISOString() }),
-  });
+  }, { secretKey: true });
   if (!res.ok) throw new Error(`keepalive insert failed: ${res.status}`);
 }
 

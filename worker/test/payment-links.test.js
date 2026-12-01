@@ -9,7 +9,8 @@ import worker from "../src/index.js";
 
 const ENV = {
   SUPABASE_URL: "https://test.supabase.co",
-  SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
+  SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
+  SUPABASE_SECRET_KEY: "test-secret-key",
   STRIPE_SECRET_KEY: "sk_test_fake",
   STRIPE_WEBHOOK_SECRET: "whsec_test_secret",
 };

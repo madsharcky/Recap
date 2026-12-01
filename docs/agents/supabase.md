@@ -10,7 +10,11 @@ deploy the site; this doc is the database side.
   free tier, linked via the Supabase CLI (`npx supabase link`).
 - Local dev: Supabase CLI (`supabase start`, local stack on 54321). Runs the
   same migrations plus any local overrides in `supabase/.env`.
-- Worker: `worker/` (wrangler). Reads Supabase with the service-role key only.
+- Worker: `worker/` (wrangler). Panel paths (login, session, tenant-scoped
+  reads and writes) call Supabase with the user's own JWT
+  (`SUPABASE_PUBLISHABLE_KEY` + Bearer <access token>) — RLS fires per caller. The
+  secret key is used only for the signature-verified webhook acknowledgment
+  write and the tenant-less keep-alive cron.
 
 ## Admin SPA + Worker auth (issue #53)
 
@@ -48,8 +52,11 @@ a service binding (key `WORKER`, service `recap-worker`; advanced-mode
 customers, payments, keepalive. Every table carries `tenant_id` (all but the
 tenant-less keepalive heartbeat). RLS is ON for every table; every scoped
 table has an authenticated SELECT-own policy with no tenant filter applied.
-Writes happen via the Worker (service role, bypasses RLS); the admin SPA only
-reads. `public.current_tenant_id()` resolves the caller's tenant.
+Owner/developer INSERT/UPDATE policies for customers + payments (issue #75)
+are in `20261201000000_tenant_write_policies.sql`. Panel-path reads and writes
+happen through the Worker as the user's JWT (RLS enforces per-tenant isolation);
+the webhook acknowledgment write is the one contained secret-key path.
+`public.current_tenant_id()` resolves the caller's tenant.
 
 ## Migration workflow
 
@@ -68,13 +75,14 @@ uses a gitignored `worker/.dev.vars` (template: `worker/.dev.vars.example`).
 Next.js reads `.env.local` (or the environment) locally — never committed;
 template: `.env.example`.
 
-Required secrets today: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, plus
-`STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (payment links slice, #56), plus
-`CF_API_TOKEN`, `CF_ACCOUNT_ID` and `CF_SITE_TAG` (Web Analytics slice, #54) —
-Worker only. See `docs/agents/web-analytics.md` for the GraphQL seam and the
-siteTag gotcha. Client-side (if the public site ever reads Supabase):
-`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — the admin
-SPA never talks to Supabase directly; it talks to the Worker only.
+Required secrets today: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (panel-path JWT
+path) and `SUPABASE_SECRET_KEY` (webhook acknowledgment + keep-alive cron
+only), plus `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (payment links
+slice, #56), plus `CF_API_TOKEN`, `CF_ACCOUNT_ID` and `CF_SITE_TAG` (Web
+Analytics slice, #54) — Worker only. See `docs/agents/web-analytics.md` for the
+GraphQL seam and the siteTag gotcha. Client-side (if the public site ever reads
+Supabase): `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` —
+the admin SPA never talks to Supabase directly; it talks to the Worker only.
 
 ## Judith provisioning (manual)
 
