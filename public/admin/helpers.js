@@ -64,7 +64,14 @@
     }).join("");
   }
 
-  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList };
+  // True for the login page path — /admin/login, /admin/login.html, with or
+  // without a trailing slash. Pages serves clean URLs, so the browser sees
+  // the extensionless form; the raw filename only exists on disk.
+  function isLoginPath(pathname) {
+    return /\/login(\.html)?\/?$/.test(String(pathname == null ? "" : pathname));
+  }
+
+  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList, isLoginPath: isLoginPath };
   global.AdminHelpers = helpers;
   if (typeof module !== "undefined" && module.exports) module.exports = helpers;
 })(typeof window !== "undefined" ? window : globalThis);

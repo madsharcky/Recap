@@ -27,7 +27,7 @@ const ROUTES = [
   { path: "/contact", must: ["<html", 'data-enquiry-form=""', 'data-contact-block=""', 'data-faq=""'] },
   { path: "/tours", must: ["<html"] },
   { path: "/credits", must: ["<html"] },
-  { path: "/admin/login.html", must: ["<html"], admin: true },
+  { path: "/admin/login", must: ["<html"], admin: true },
   { path: "/admin/", must: ["<html"], admin: true },
   { path: "/tours/3-day-masai-mara-safari", must: ['data-moment="word-highlight"'] },
   { path: "/tours/half-day-nairobi-national-park-tour", must: ['data-moment="word-highlight"'] },

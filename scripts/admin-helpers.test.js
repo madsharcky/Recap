@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import helpers from "../public/admin/helpers.js";
 
-const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList } = helpers;
+const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList, isLoginPath } = helpers;
 
 test("escapeHtml escapes markup characters, keeping plain text intact", () => {
   assert.equal(escapeHtml("<script>alert(1)</script>"), "&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -133,4 +133,20 @@ test("buildSourcesList renders a direct source with a zero count for malformed r
   const html = buildSourcesList([{ name: "", visits: "nope" }]);
   assert.match(html, /\(direct\)/);
   assert.match(html, />0</);
+});
+
+test("isLoginPath matches the clean URL Pages serves, raw .html, and trailing slash", () => {
+  assert.equal(isLoginPath("/admin/login"), true);
+  assert.equal(isLoginPath("/admin/login.html"), true);
+  assert.equal(isLoginPath("/admin/login/"), true);
+  assert.equal(isLoginPath("/admin/login.html/"), true);
+});
+
+test("isLoginPath rejects non-login admin paths and empty input", () => {
+  assert.equal(isLoginPath("/admin/"), false);
+  assert.equal(isLoginPath("/admin/index.html"), false);
+  assert.equal(isLoginPath("/admin/logout"), false);
+  assert.equal(isLoginPath("/"), false);
+  assert.equal(isLoginPath(""), false);
+  assert.equal(isLoginPath(null), false);
 });

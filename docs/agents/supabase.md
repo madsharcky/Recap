@@ -19,6 +19,12 @@ no imports from the public bundle) served from the same Cloudflare Pages
 project — never imported into the Next.js build. The old `/admin/login` route
 was removed; the panel is at `/admin/` and the login form at `/admin/login.html`.
 
+Pages serves clean URLs, so the browser sees `/admin/login` (extensionless) —
+the `.html` exists on disk only. The SPA's onLogin guard (via
+`AdminHelpers.isLoginPath`) matches both forms, with or without a trailing
+slash: a 401 on the login page must never redirect (Pages bounces you to the
+same URL forever). Keep the two in sync.
+
 Auth flow: the SPA posts credentials to the Worker
 (`POST /api/auth/login`), the Worker verifies them against Supabase Auth
 (email + password grant), checks that the auth user is provisioned and has role

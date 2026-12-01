@@ -24,9 +24,9 @@
     if (res.status === 401) {
       // Stale or absent session — back to the login page. On the login page
       // itself this would reload forever, so skip the redirect there. Pages
-      // serves the login as /login or /login.html, with or without trailing
-      // slash.
-      const onLogin = /\/login(\.html)?\/?$/.test(window.location.pathname);
+      // serves the login as /login (clean URL) or /login.html, with or
+      // without a trailing slash — see AdminHelpers.isLoginPath.
+      const onLogin = window.AdminHelpers.isLoginPath(window.location.pathname);
       if (!onLogin) window.location.assign("login.html");
       return null;
     }
