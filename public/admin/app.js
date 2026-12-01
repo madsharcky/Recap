@@ -23,8 +23,10 @@
     }
     if (res.status === 401) {
       // Stale or absent session — back to the login page. On the login page
-      // itself this would reload forever, so skip the redirect there.
-      const onLogin = /\/login\.html$/.test(window.location.pathname);
+      // itself this would reload forever, so skip the redirect there. Pages
+      // serves the login as /login or /login.html, with or without trailing
+      // slash.
+      const onLogin = /\/login(\.html)?\/?$/.test(window.location.pathname);
       if (!onLogin) window.location.assign("login.html");
       return null;
     }
