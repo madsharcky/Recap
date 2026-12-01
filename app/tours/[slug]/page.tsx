@@ -16,12 +16,13 @@ import { COPY, CONTACTS, CATEGORIES, TOURS, getTour } from "@/lib/content";
   sections), price and details (a specs table, which is an honest place to put the
   practicals), and the closing call with the dealt word-highlight moment.
 
-  instant = false: the dynamic segment is a fallback param (no generateStaticParams),
-  so the pathname cannot be resolved at prerender time and the whole route must
-  render per request.
+  Static export: the dynamic segment is fully prerendered from the content module via
+  generateStaticParams, one HTML file per tour.
 */
 
-export const instant = false;
+export function generateStaticParams() {
+  return TOURS.map((t) => ({ slug: t.slug }));
+}
 
 export const metadata = { title: "Tour — RECAP Tours and Travel" };
 

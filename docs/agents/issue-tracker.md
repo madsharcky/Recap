@@ -48,3 +48,14 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (see **Count open blockers**, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
 - **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+
+## Closing issues via PRs (auto-close)
+
+**Hard requirement:** any PR that resolves or closes an issue MUST end its body with a single-line `Closes #N` / `Fixes #N` / `Resolves #N` line and must not rely on a plain `#N` reference anywhere else in the body. A PR that touches an issue without a closing keyword will NOT close it — do not mark the issue resolved in chat or a plan without verifying the keyword is present in the PR body; otherwise the issue stays open and must be closed manually. Secrets/comments do not count.
+
+GitHub natively auto-closes an issue when a PR whose body contains a closing keyword merges into the default branch. Use one of the keywords (case-insensitive), placed in the PR body (not just a comment): `Closes #N`, `Fixes #N`, `Resolves #N` (also `fix #N`, `close #N`, `resolved #N`, `closed #N`, `fixes #N`, `resolves #N`).
+
+- Only merges into the **default branch** (`main`) trigger the close. A PR merging into a non-default branch does not close the issue.
+- `Refs #N` or plain mentions do NOT close anything — use the keywords.
+- Verify with `gh issue view <n> --json state` after a merge; if it did not close, close it manually per **Close** above and note why.
+- This is the only auto-close path — do NOT also wire a closing workflow on top of it (double-close / duplicate comments); the keyword-in-body behavior is the source of truth.

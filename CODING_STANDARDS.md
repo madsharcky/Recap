@@ -32,4 +32,4 @@ Rules for the review stage. Mechanical violations belong in lint/CI, not here 鈥
 - WhatsApp green (#25D366) is reserved for WhatsApp actions.
 - Copy voice: professional operator, warm, mobile-first; no popup modals.
 
-Pointers: `GLOSSARY.md` 路 `docs/adr/` 路 spec issue #1 路 `docs/customer/to-questionnaire-judiths-kenya-tours.md`
+Pointers: `GLOSSARY.md` 路 `docs/adr/` 路 spec issue #1 路 the client brief (local-only, gitignored at `docs/customer-local/`)

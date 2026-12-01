@@ -18,13 +18,25 @@ Issues live in GitHub Issues (madsharcky/judithskenya), managed via the `gh` CLI
 
 Default five canonical labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
 
+### Skills layout
+
+Project skills live in `.hermes/skills/` only — real files there, no `.agents/skills/` copy and no `.claude/skills/` symlink trees. One skill, one directory, one place. (`.agents/skills/` is for the kit/`design-taste-frontend` skill used by the gate, which is not duplicated.)
+
 ### Domain docs
 
 Single-context: `GLOSSARY.md` at the repo root + `docs/adr/`. See `docs/agents/domain.md`. Coding rules the review stage enforces: `CODING_STANDARDS.md`.
 
 ### Client brief and research
 
-`docs/customer/to-questionnaire-judiths-kenya-tours.md` — the client's verbatim answers; the source of truth for requirements and copy. `docs/research/styling-guide-research.md` — the visual direction: palette, fonts, page structure.
+`docs/customer-local/to-questionnaire-judiths-kenya-tours.md` — the client's verbatim answers; the source of truth for requirements and copy. This path is local-only (gitignored): never commit it. `docs/research/styling-guide-research.md` — the visual direction: palette, fonts, page structure.
+
+### Admin panel
+
+Plain-static SPA in `public/admin/` (no framework, no imports from the public bundle) served from the same Pages project; the Worker at `worker/src/index.js` is its single API seam (SPA never talks to Supabase directly). Auth, secrets, schema and the local-dev seam live in `docs/agents/supabase.md` — read that before touching either side. `public/admin/config.js` picks same-origin (prod) vs `:8787` (local dev).
+
+### Cloudflare
+
+`cf` is installed (beta) and `cf auth` is signed in to the Jonathan account. This repo has a Wrangler configuration file (`worker/wrangler.toml`) — keep `npx wrangler` for dev/build/deploy of the Worker; use `cf` only for resource commands (DNS, storage, zones) that Wrangler does not cover. Before running any `cf` command, load the `cf-cli` skill and use `cf schema <command>` (or `cf cli search`) for the required-field shape — don't discover required fields by iterative error. `--dry-run` before any create. For the Worker deploy path (token, secrets, secret-store vs `.dev.vars`), see `docs/worker-deploy.md`.
 
 ### Next.js route authoring
 
@@ -42,9 +54,13 @@ Visual quality gate for pages: see `docs/agents/design-gate.md` (workflow, verdi
 
 Not installed by default. Run `npm run setup:hooks` once after cloning — it installs a local pre-commit hook (lint + the class contract) that runs offline before every commit. Hook is a local file in `.git/hooks/`, never committed; CI re-runs the full lint + build + test on every PR.
 
+Lint carve-out: `@next/next/no-sync-scripts` false-positives on `type="module"` scripts (the Cloudflare beacon is the canonical case — `app/layout.tsx`). Use a scoped `eslint-disable-next-line` with the reason inline; do not widen the config or rewrite the snippet as `next/script` to please the rule.
+
 ### Dev server and stale CSS
 
 After editing CSS, confirm the served stylesheet actually contains the new rule before re-checking (page HTML and `/_next/static/chunks/*.css` can both be stale under a running dev server — kill it, `rm -rf .next`, and restart). The production-mode smoke check ships with the repo: `npm run smoke` (needs `npm run build` first). It also guards a stale built stylesheet — every class defined in `app/globals.css` must survive into the built bundle, or it fails with "built stylesheet is stale".
+
+The same staleness trap applies to the admin SPA (`public/admin/` — plain files, no build step): `out/admin/` is copied from `public/admin/` at `npm run build` time, and the browser will happily serve stale markup if you edit the SPA and don't rebuild. `npm run check:admin` (part of `npm test`) fails loudly if `out/admin/` differs from `public/admin/`, if the inline script in `index.html` doesn't parse, or if required SPA elements are missing — run `npm run build` after editing the SPA.
 
 ### Hindsight (persistent memory)
 

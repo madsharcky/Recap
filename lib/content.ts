@@ -6,8 +6,8 @@
   file rather than a rewrite.
 
   Every fact in this file comes from one of three places:
-  - the client brief (docs/customer/to-questionnaire-judiths-kenya-tours.md,
-    all 33 answers verbatim, 2026-11-26);
+  - the client brief (docs/customer-local/to-questionnaire-judiths-kenya-tours.md,
+    all 33 answers verbatim, 2026-11-26; local-only, gitignored — never commit it);
   - a logged reference (ADR 0001: each reference price carries its source);
   - a marked placeholder for what the client has not provided yet.
 
@@ -605,10 +605,6 @@ export const COPY = {
       emailNote: "Email — being confirmed by the business",
     },
     faqHeading: "Frequently asked questions",
-  },
-  adminLogin: {
-    h1: "Admin",
-    lead: "The owner admin panel is being prepared. The password and access are being set up — nothing is live yet.",
   },
   faq: {
     h1: "Frequently asked questions",

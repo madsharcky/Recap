@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>RECAP Admin</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-panel">
+<header class="panel-header">
+  <div>
+    <h1>RECAP Admin</h1>
+    <p class="panel-meta" id="panel-meta">Checking your session…</p>
+  </div>
+  <button type="button" id="logout-button">Sign out</button>
+</header>
+<main class="panel-main">
+  <section class="panel-section" id="payment-links" aria-labelledby="payment-links-h">
+    <h2 id="payment-links-h">Payment Links</h2>
+    <form id="link-form" class="link-form" novalidate>
+      <label class="field"><span>Customer name</span>
+        <input type="text" name="name" required maxlength="200" autocomplete="off"></label>
+      <div class="link-form-grid">
+        <label class="field"><span>Email or phone</span>
+          <input type="text" name="email" autocomplete="off" placeholder="e.g. jane@example.com"></label>
+        <label class="field"><span>Phone (alternative)</span>
+          <input type="tel" name="phone" autocomplete="off" placeholder="e.g. 07XX XXX XXX"></label>
+      </div>
+      <div class="link-form-grid">
+        <label class="field"><span>Amount (KES)</span>
+          <input type="number" name="amount" required min="1" step="1" inputmode="numeric"></label>
+        <label class="field"><span>Note (optional)</span>
+          <input type="text" name="note" maxlength="500" autocomplete="off"></label>
+      </div>
+      <button type="submit" id="link-submit">Create Payment Link</button>
+      <p class="error" id="link-error" role="alert" hidden></p>
+      <p class="link-result" id="link-result" hidden></p>
+    </form>
+    <h3 class="link-list-h">Links created</h3>
+    <ul class="link-list" id="link-list"></ul>
+  </section>
+  <section class="panel-section" id="analytics" aria-labelledby="analytics-h">
+    <h2 id="analytics-h">Analytics</h2>
+    <p class="placeholder"><span id="analytics-window">Last 7 days</span> · <a href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener noreferrer">Open the Cloudflare Web Analytics dashboard ↗</a></p>
+    <div class="analytics-grid">
+      <div class="analytics-stat"><span class="analytics-stat-value" id="analytics-visits">—</span><span class="analytics-stat-label">Visitors</span></div>
+      <div class="analytics-stat"><span class="analytics-stat-value" id="analytics-pageviews">—</span><span class="analytics-stat-label">Page views</span></div>
+    </div>
+    <h3 class="analytics-sources-h">Top sources</h3>
+    <ul class="analytics-sources" id="analytics-sources"></ul>
+    <p class="analytics-note" id="analytics-note" hidden></p>
+  </section>
+</main>
+<noscript><p class="error">This panel needs JavaScript.</p></noscript>
+<script src="config.js"></script>
+<script src="helpers.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  if (!window.AdminApi) return;
+  var meta = document.getElementById("panel-meta");
+  window.AdminApi.api("/api/auth/session").then(function (session) {
+    if (session && session.ok && session.body && session.body.user) {
+      meta.textContent = "Signed in as " + (session.body.user.email || "owner");
+    } else {
+      // Session check failed (network error or non-JSON response): offer a
+      // way back to sign in instead of rendering a silent mock panel.
+      meta.textContent = ""
+      meta.innerHTML = '<a href="login.html">Back to sign in</a>';
+    }
+  }).catch(function () {
+    meta.textContent = "";
+    meta.innerHTML = '<a href="login.html">Back to sign in</a>';
+  });
+  var logout = document.getElementById("logout-button");
+  if (logout) {
+    logout.addEventListener("click", async function () {
+      logout.disabled = true;
+      await window.AdminApi.api("/api/auth/logout", { method: "POST" });
+      window.location.assign("login.html");
+    });
+  }
+
+  // ── Payment Links ────────────────────────────────────────────────────────
+  var form = document.getElementById("link-form");
+  var errorEl = document.getElementById("link-error");
+  var resultEl = document.getElementById("link-result");
+  var listEl = document.getElementById("link-list");
+
+  function showError(msg) {
+    errorEl.textContent = msg;
+    errorEl.hidden = false;
+  }
+  function clearError() { errorEl.hidden = true; }
+
+  var escapeHtml = window.AdminHelpers.escapeHtml;
+  var buildLinkItem = window.AdminHelpers.buildLinkItem;
+
+  function renderList(items) {
+    if (!items || items.length === 0) {
+      listEl.innerHTML = '<li class="empty">No payment links created yet.</li>';
+      return;
+    }
+    listEl.innerHTML = items.map(buildLinkItem).join("");
+  }
+
+  function refreshList() {
+    return window.AdminApi.api("/api/payment-links").then(function (res) {
+      if (res && res.ok && Array.isArray(res.body)) renderList(res.body);
+    });
+  }
+
+  if (form) {
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      clearError();
+      resultEl.hidden = true;
+      var submit = document.getElementById("link-submit");
+      submit.disabled = true;
+      var fd = new FormData(form);
+      var body = {
+        name: (fd.get("name") || "").trim(),
+        email: (fd.get("email") || "").trim(),
+        phone: (fd.get("phone") || "").trim(),
+        note: (fd.get("note") || "").trim(),
+        amount: Number(fd.get("amount")),
+      };
+      try {
+        if (!body.name) throw "Please enter the customer name.";
+        if (!body.email && !body.phone) throw "Enter an email or a phone number.";
+        if (!Number.isFinite(body.amount) || body.amount <= 0) throw "Enter an amount greater than zero.";
+        var res = await window.AdminApi.api("/api/payment-links", {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+        if (res && res.ok && res.body && res.body.url) {
+          resultEl.innerHTML = 'Payment link created: <a href="' + escapeHtml(res.body.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(res.body.url) + '</a>'
+            + ' <button type="button" class="copy-btn" id="copy-btn">Copy</button>';
+          resultEl.hidden = false;
+          var copyBtn = document.getElementById("copy-btn");
+          copyBtn.addEventListener("click", function () {
+            navigator.clipboard.writeText(res.body.url).then(function () {
+              copyBtn.textContent = "Copied";
+            }).catch(function () {});
+          });
+          form.reset();
+          refreshList();
+        } else {
+          var msg = (res && res.body && res.body.error) || "Could not create the link.";
+          if (res && res.body && res.body.error === "stripe_failed") {
+            msg = "Stripe could not create the link (check the Worker secret). The customer is saved with status failed.";
+          }
+          throw msg;
+        }
+      } catch (msg) {
+        if (typeof msg === "string") showError(msg);
+        else showError("Something went wrong.");
+        refreshList();
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+
+  // ── Analytics (issue #54) ─────────────────────────────────────────────
+  var analyticsVisits = document.getElementById("analytics-visits");
+  var analyticsPageviews = document.getElementById("analytics-pageviews");
+  var analyticsSources = document.getElementById("analytics-sources");
+  var analyticsNote = document.getElementById("analytics-note");
+  var analyticsWindow = document.getElementById("analytics-window");
+
+  function renderAnalyticsNote(msg) {
+    if (analyticsNote) {
+      analyticsNote.textContent = msg;
+      analyticsNote.hidden = false;
+    }
+  }
+
+  function renderAnalyticsFailure(msg) {
+    if (analyticsVisits) analyticsVisits.textContent = "—";
+    if (analyticsPageviews) analyticsPageviews.textContent = "—";
+    if (analyticsSources) analyticsSources.innerHTML = "";
+    renderAnalyticsNote(msg);
+  }
+
+  function refreshAnalytics() {
+    return window.AdminApi.api("/api/analytics").then(function (res) {
+      if (!res) {
+        renderAnalyticsFailure("Could not load analytics — the Worker is unreachable.");
+        return;
+      }
+      if (res.status === 503) {
+        renderAnalyticsFailure("Analytics is not configured yet — the Worker needs CF_API_TOKEN, CF_ACCOUNT_ID and CF_SITE_TAG. See the dashboard link above for the full numbers.");
+        return;
+      }
+      if (!res.ok || !res.body) {
+        renderAnalyticsFailure("Could not load analytics.");
+        return;
+      }
+      var data = res.body;
+      if (analyticsWindow && data.windowDays) analyticsWindow.textContent = "Last " + data.windowDays + " days";
+      if (analyticsVisits) analyticsVisits.textContent = String(data.visits ?? "—");
+      if (analyticsPageviews) analyticsPageviews.textContent = String(data.pageViews ?? "—");
+      var sources = Array.isArray(data.sources) ? data.sources : [];
+      if (analyticsSources) {
+        analyticsSources.innerHTML = sources.length
+          ? window.AdminHelpers.buildSourcesList(sources)
+          : '<li class="empty">No sources yet.</li>';
+      }
+      if (analyticsNote) { analyticsNote.hidden = true; }
+    }).catch(function () {
+      renderAnalyticsFailure("Could not load analytics.");
+    });
+  }
+
+  refreshAnalytics();
+
+  refreshList();
+})();
+</script>
+</body>
+</html>
