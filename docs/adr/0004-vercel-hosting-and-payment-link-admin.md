@@ -1,5 +1,7 @@
 # Vercel hosting with in-site payment-link admin panel
 
+Status: hosting, auth and analytics portions superseded by ADR 0005 (Cloudflare Pages + Worker + Supabase + Cloudflare Web Analytics). The Stripe Payment Links choice and Stripe-hosted checkout stand.
+
 The client directed that Stripe payment-link generation happen "on an admin panel only she sees" — not in the Stripe dashboard, which ADR 0003 had assumed when it deferred an in-site generator to keep the site static on GitHub Pages. Vercel hosting makes server API routes possible, so the deferral is lifted. Decided: the site deploys to Vercel; a private /admin area — single-user password auth (owner only, password in a Vercel env var, cookie session) — lets the business owner create a Stripe Payment Link per customer (name, email or phone, amount, note), copy it to send, and review read-only site analytics (visitors, page views, sources) fetched server-side from the Vercel Analytics API. The Stripe secret key is server-side only.
 
 **Considered options**

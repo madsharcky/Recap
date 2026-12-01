@@ -9,8 +9,13 @@
 name = "recap-worker"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
+# Reachable at workers.dev so /health and the /api surface are testable from
+# outside — the Pages production path is the service binding on the Pages
+# project (see docs/agents/supabase.md).
+workers_dev = true
 
-# Weekly keep-alive cron — the keepalive handler itself lands with the
-# keep-alive slice; the trigger is declared now so the schedule is stable.
+# Weekly keep-alive cron (issue #57) — writes a genuine heartbeat row to the
+# tenant-less keepalive table so the Supabase free tier never trips the
+# seven-day inactivity pause.
 [triggers]
-crons = ["0 6 * * 0"]
+crons = ["0 6 * * sun"]

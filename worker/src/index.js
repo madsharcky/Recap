@@ -1,8 +1,8 @@
 // Worker — one HTTP seam for all admin routes (issue #51).
 // Auth (issue #53): login/logout/session. httpOnly session cookie, validated
 // through this Worker — the SPA never talks to Supabase directly.
-// Content-save, Payment Links, webhooks and the keep-alive cron land in their
-// own slices.
+// Payment Links (issue #56), Stripe webhooks, Analytics (issue #54) and the
+// weekly keep-alive cron (issue #57) live here too; content save is a future slice.
 
 const JSON_HEADERS = { "content-type": "application/json" };
 const SESSION_COOKIE = "recap_session";
@@ -634,6 +634,20 @@ async function getAnalytics(request, env) {
   });
 }
 
+// ── Keep-alive (issue #57) ───────────────────────────────────────────────
+// Writes a genuine heartbeat row once a week so the Supabase free-tier
+// project never trips the seven-day inactivity pause. Tenant-less by
+// design — not customer data, and not RLS-guarded by the service role.
+
+async function keepalivePing(env) {
+  const res = await supabaseFetch(env, "/rest/v1/keepalive", {
+    method: "POST",
+    headers: { "content-type": "application/json", prefer: "return=minimal" },
+    body: JSON.stringify({ last_ping_at: new Date().toISOString() }),
+  });
+  if (!res.ok) throw new Error(`keepalive insert failed: ${res.status}`);
+}
+
 const worker = {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -678,8 +692,15 @@ const worker = {
     return jsonResponse(request, 404, { error: "not_found" });
   },
 
-  // weekly keepalive cron — placeholder until the keep-alive slice (issue #57).
-  async scheduled() {},
+  async scheduled(event, env) {
+    try {
+      await keepalivePing(env);
+    } catch (err) {
+      // The cron already fired — the failure must not crash the isolate, but
+      // it must be loud in the logs.
+      console.error("keepalive cron failed:", err?.message || err);
+    }
+  },
 };
 
 export default worker;
