@@ -39,6 +39,11 @@
     if (session && session.ok) window.location.assign("./");
   });
 
+  function showFailure(msg) {
+    error.textContent = msg;
+    error.hidden = false;
+  }
+
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
     error.hidden = true;
@@ -53,7 +58,23 @@
       window.location.assign("./");
       return;
     }
-    error.hidden = false;
+    if (res && res.unreachable) {
+      showFailure("Service unreachable — check your connection and try again.");
+      return;
+    }
+    if (res && res.status === 401) {
+      showFailure("Wrong email or password. Try again.");
+      return;
+    }
+    if (res && res.status === 429) {
+      showFailure("Too many attempts — wait a few minutes and try again.");
+      return;
+    }
+    if (res && res.status >= 500) {
+      showFailure("The service is unavailable right now — try again in a moment.");
+      return;
+    }
+    showFailure("Sign in failed. Check the email and password and try again.");
   });
 })();
 </script>

@@ -60,19 +60,47 @@
 (function () {
   if (!window.AdminApi) return;
   var meta = document.getElementById("panel-meta");
-  window.AdminApi.api("/api/auth/session").then(function (session) {
-    if (session && session.ok && session.body && session.body.user) {
-      meta.textContent = "Signed in as " + (session.body.user.email || "owner");
-    } else {
-      // Session check failed (network error or non-JSON response): offer a
-      // way back to sign in instead of rendering a silent mock panel.
-      meta.textContent = ""
-      meta.innerHTML = '<a href="login.html">Back to sign in</a>';
-    }
-  }).catch(function () {
+
+  function renderAuthed(email) {
+    meta.textContent = "Signed in as " + email;
+  }
+
+  function renderNotAuthed() {
     meta.textContent = "";
     meta.innerHTML = '<a href="login.html">Back to sign in</a>';
-  });
+  }
+
+  function renderUnreachable() {
+    meta.textContent = "";
+    var label = document.createElement("span");
+    label.className = "meta-unreachable";
+    label.textContent = "Service unreachable.";
+    var retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "retry-session";
+    retry.textContent = "Retry";
+    retry.addEventListener("click", checkSession);
+    meta.appendChild(label);
+    meta.appendChild(retry);
+  }
+
+  function checkSession() {
+    meta.textContent = "Checking your session…";
+    window.AdminApi.api("/api/auth/session").then(function (res) {
+      if (res && res.redirecting) return; // 401 — login redirect in flight.
+      if (res && res.ok && res.body && res.body.user) {
+        renderAuthed(res.body.user.email || "owner");
+        return;
+      }
+      if (res && res.unreachable) {
+        renderUnreachable();
+        return;
+      }
+      renderNotAuthed();
+    });
+  }
+
+  checkSession();
   var logout = document.getElementById("logout-button");
   if (logout) {
     logout.addEventListener("click", async function () {
@@ -186,7 +214,7 @@
 
   function refreshAnalytics() {
     return window.AdminApi.api("/api/analytics").then(function (res) {
-      if (!res) {
+      if (res && res.unreachable) {
         renderAnalyticsFailure("Could not load analytics — the Worker is unreachable.");
         return;
       }
