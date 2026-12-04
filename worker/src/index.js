@@ -36,13 +36,36 @@ function base64UrlDecode(input) {
 
 function readCookie(request, name) {
   const header = request.headers.get("cookie") || "";
-  const wanted = new Set([name, SESSION_COOKIE, SESSION_COOKIE_HOST_PREFIX]);
-  for (const part of header.split(";")) {
-    const idx = part.indexOf("=");
-    if (idx === -1) continue;
-    if (wanted.has(part.slice(0, idx).trim())) return part.slice(idx + 1).trim();
+  // Prefer the current __Host- cookie; fall back to the legacy base-name
+  // cookie (set before the __Host- hardening). The browser can carry BOTH
+  // cookies at once — the stale legacy one must never win.
+  for (const want of [SESSION_COOKIE_HOST_PREFIX, SESSION_COOKIE, name]) {
+    for (const part of header.split(";")) {
+      const idx = part.indexOf("=");
+      if (idx === -1) continue;
+      if (part.slice(0, idx).trim() !== want) continue;
+      return part.slice(idx + 1).trim();
+    }
   }
   return null;
+}
+
+// In the secure/production case, the __Host- cookie is the session and the
+// legacy base-name cookie is obsolete — clear it so it cannot linger in the
+// browser (and win the next cookie read). In the base-name/localhost case the
+// base name IS the current session — do not clear it.
+function legacyBaseCookieClear(secure) {
+  if (!secure) return null;
+  return [SESSION_COOKIE + "=", "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=0", "Secure"].join("; ");
+}
+
+// All Set-Cookie headers the login/refresh/logout responses carry: the current
+// session cookie (new or cleared) plus the obsolete legacy cookie.
+function sessionCookieHeaders(session, { secure, clear }) {
+  const cookies = [sessionCookie(session, { secure, clear })];
+  const legacy = legacyBaseCookieClear(secure);
+  if (legacy) cookies.push(legacy);
+  return cookies;
 }
 
 function sessionCookie(session, { secure, clear }) {
@@ -69,9 +92,16 @@ function corsHeaders(request) {
 }
 
 function jsonResponse(request, status, body, extraHeaders = {}) {
-  const headers = { ...JSON_HEADERS, ...corsHeaders(request), ...extraHeaders };
-  for (const [key, value] of Object.entries(headers)) {
-    if (value === undefined || value === null) delete headers[key];
+  const headers = new Headers({ ...JSON_HEADERS, ...corsHeaders(request) });
+  for (const [key, value] of Object.entries(extraHeaders)) {
+    if (value === undefined || value === null) continue;
+    // An array value carries multiple Set-Cookie headers (the current session
+    // cookie plus the legacy clear is exactly this shape).
+    if (Array.isArray(value)) {
+      for (const v of value) if (v != null) headers.append(key, v);
+    } else {
+      headers.set(key, value);
+    }
   }
   return new Response(JSON.stringify(body), { status, headers });
 }
@@ -249,11 +279,17 @@ async function login(request, env) {
   resetEmailLoginFailures(emailKey);
 
   const secure = new URL(request.url).protocol === "https:";
-  const cookie = sessionCookie(
-    { access_token: session.access_token, refresh_token: session.refresh_token },
-    { secure, clear: false }
+  return jsonResponse(
+    request,
+    200,
+    { ok: true, tenant_id: tenant.tenant_id },
+    {
+      "set-cookie": sessionCookieHeaders(
+        { access_token: session.access_token, refresh_token: session.refresh_token },
+        { secure, clear: false }
+      ),
+    }
   );
-  return jsonResponse(request, 200, { ok: true, tenant_id: tenant.tenant_id }, { "set-cookie": cookie });
 }
 
 async function getUser(env, accessToken) {
@@ -320,7 +356,7 @@ async function getSession(request, env) {
   const extra = {};
   if (refreshed) {
     const secure = new URL(request.url).protocol === "https:";
-    extra["set-cookie"] = sessionCookie(session, { secure, clear: false });
+    extra["set-cookie"] = sessionCookieHeaders(session, { secure, clear: false });
   }
   return jsonResponse(
     request,
@@ -376,7 +412,7 @@ async function logout(request, env) {
     }
   }
   return jsonResponse(request, 200, { ok: true }, {
-    "set-cookie": sessionCookie({}, { secure, clear: true }),
+    "set-cookie": sessionCookieHeaders({}, { secure, clear: true }),
   });
 }
 
