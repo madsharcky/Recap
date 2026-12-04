@@ -196,3 +196,83 @@ test("GET /api/analytics — GraphQL non-ok — 502", async () => {
   );
   assert.equal(res.status, 502);
 });
+
+test("GET /api/analytics?window=24h — 200, windowDays 1, start ~24h back", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: GRAPHQL_DATA }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/analytics?window=24h", { headers: { cookie } }),
+    ENV,
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.windowDays, 1);
+  const graphql = calls.find((c) => c.url.includes("api.cloudflare.com"));
+  const sent = JSON.parse(graphql.options.body);
+  const start = new Date(sent.variables.datetimeStart).getTime();
+  const end = new Date(sent.variables.datetimeEnd).getTime();
+  const spanDays = (end - start) / (24 * 60 * 60 * 1000);
+  assert.ok(spanDays > 0.9 && spanDays <= 1.05, `expected ~24h window, got ${spanDays} days`);
+});
+
+test("GET /api/analytics?window=30d — 200, windowDays 30", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: GRAPHQL_DATA }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/analytics?window=30d", { headers: { cookie } }),
+    ENV,
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.windowDays, 30);
+  const graphql = calls.find((c) => c.url.includes("api.cloudflare.com"));
+  const sent = JSON.parse(graphql.options.body);
+  const start = new Date(sent.variables.datetimeStart).getTime();
+  const end = new Date(sent.variables.datetimeEnd).getTime();
+  const spanDays = (end - start) / (24 * 60 * 60 * 1000);
+  assert.ok(spanDays > 29 && spanDays <= 30.05, `expected ~30d window, got ${spanDays}`);
+});
+
+test("GET /api/analytics?window=bogus — falls back to the 7-day default", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: GRAPHQL_DATA }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/analytics?window=bogus", { headers: { cookie } }),
+    ENV,
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.windowDays, 7);
+});
+
+test("GET /api/analytics?window=7d — explicit default, windowDays 7", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: GRAPHQL_DATA }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/analytics?window=7d", { headers: { cookie } }),
+    ENV,
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.windowDays, 7);
+});
