@@ -118,6 +118,17 @@ try {
         for (const marker of route.must) {
           if (!body.includes(marker)) failures.push(`${route.path}: missing marker ${marker}`);
         }
+        // Admin pages must serve with the security headers from _headers (the
+        // same headers the Pages project serves in production).
+        if (route.admin) {
+          const csp = res.headers.get("content-security-policy") || "";
+          if (!csp.includes("default-src 'self'")) failures.push(`${route.path}: missing self-only CSP`);
+          if (!csp.includes("frame-ancestors 'none'")) failures.push(`${route.path}: CSP missing frame-ancestors 'none'`);
+          if (!csp.includes("script-src 'self'")) failures.push(`${route.path}: CSP missing script-src 'self' (no inline scripts allowed)`);
+          if (res.headers.get("x-content-type-options") !== "nosniff") failures.push(`${route.path}: missing X-Content-Type-Options: nosniff`);
+          if (!res.headers.get("referrer-policy")) failures.push(`${route.path}: missing Referrer-Policy`);
+          if (!res.headers.get("strict-transport-security")) failures.push(`${route.path}: missing HSTS`);
+        }
       } catch (err) {
         failures.push(`${route.path}: fetch failed — ${err.message}`);
       }

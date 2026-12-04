@@ -6,8 +6,9 @@
  *   1. Stale export: out/admin/index.html (and style.css) drifted from public/admin/.
  *      The admin SPA is NOT rebuilt by `next build` in a way that proves freshness —
  *      it is copied at build time — so compare hashes, not timestamps.
- *   2. Broken inline script: the inline <script> block in index.html must parse.
- *      The SPA ships no bundler, so a syntax error ships silently.
+ *   2. No inline scripts/styles: the CSP is self-only, so both admin pages must
+ *      ship external files only. The SPA ships no bundler, so a syntax error
+ *      would ship silently — the external JS files are checked on disk instead.
  *
  * Both fail loudly with a rebuild hint. Fail = non-zero exit.
  */
@@ -33,7 +34,7 @@ function sha256(buf) {
 const ROOT = new URL("../", import.meta.url).pathname;
 
 // --- Check 1: fresh export ---
-for (const file of ["index.html", "style.css", "app.js", "helpers.js", "config.js"]) {
+for (const file of ["index.html", "login.html", "style.css", "app.js", "helpers.js", "config.js", "index.js", "login.js"]) {
   const srcPath = join(ROOT, "public", "admin", file);
   const outPath = join(ROOT, "out", "admin", file);
   let srcBuf, outBuf;
@@ -56,36 +57,83 @@ for (const file of ["index.html", "style.css", "app.js", "helpers.js", "config.j
   }
 }
 
-// --- Check 2: inline script syntax + required elements ---
-let html;
-try {
-  html = await readFile(join(ROOT, "public", "admin", "index.html"), "utf8");
-} catch (err) {
-  fail(`cannot read public/admin/index.html: ${err.message}`);
-  html = "";
-}
-
-if (html) {
-  // Inline script blocks (no src=) must parse as JS.
-  const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
-  if (inlineScripts.length === 0) {
-    fail("no inline <script> block found in public/admin/index.html");
+// --- Check 1b: _headers file must exist and be fresh ---
+{
+  const srcPath = join(ROOT, "public", "_headers");
+  const outPath = join(ROOT, "out", "_headers");
+  let srcBuf, outBuf;
+  try { srcBuf = await readFile(srcPath); } catch (err) { fail(`missing source _headers: ${err.message}`); }
+  try { outBuf = await readFile(outPath); } catch { fail(`missing export out/_headers — the static export is missing. Run: npm run build`); }
+  if (srcBuf && outBuf) {
+    if (sha256(srcBuf) !== sha256(outBuf)) fail("stale export: out/_headers differs from public/_headers — run: npm run build");
+    else ok("out/_headers matches public/_headers");
   }
-  for (const [i, m] of inlineScripts.entries()) {
-    try {
-      new Function(m[1]);
-      ok(`inline script #${i + 1} parses`);
-    } catch (err) {
-      fail(`inline script #${i + 1} does not parse: ${err.message}`);
+  if (srcBuf) {
+    const text = srcBuf.toString("utf8");
+    for (const needle of ["Content-Security-Policy", "frame-ancestors 'none'", "Referrer-Policy", "Strict-Transport-Security", "X-Content-Type-Options: nosniff"]) {
+      if (text.includes(needle)) ok(`_headers contains ${needle}`);
+      else fail(`_headers is missing: ${needle}`);
     }
   }
+}
 
+// --- Check 2: no inline styles/scripts + required elements ---
+// The CSP is self-only (no 'unsafe-inline'), so both admin pages must be free of
+// inline <script>/<style> blocks — the SPA ships as external files only.
+const readAdminPage = async (name) => {
+  try {
+    return await readFile(join(ROOT, "public", "admin", name), "utf8");
+  } catch (err) {
+    fail(`cannot read public/admin/${name}: ${err.message}`);
+    return "";
+  }
+};
+const pages = {
+  "index.html": await readAdminPage("index.html"),
+  "login.html": await readAdminPage("login.html"),
+};
+for (const [name, page] of Object.entries(pages)) {
+  if (!page) continue;
+  const inlineScripts = [...page.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+  if (inlineScripts.length > 0) {
+    fail(`${name}: ${inlineScripts.length} inline <script> block(s) — move to an external file (CSP is self-only)`);
+  } else {
+    ok(`${name}: no inline <script> blocks`);
+  }
+  if (/<style[^>]*>/i.test(page)) {
+    fail(`${name}: inline <style> block — move to style.css (CSP is self-only)`);
+  } else {
+    ok(`${name}: no inline <style> blocks`);
+  }
+  // Every external script referenced must exist on disk next to the page and parse.
+  const seen = new Set();
+  for (const m of page.matchAll(/<script\s+src="([^"]+)"/gi)) {
+    if (seen.has(m[1])) continue;
+    seen.add(m[1]);
+    let buf;
+    try {
+      buf = await readFile(join(ROOT, "public", "admin", m[1]), "utf8");
+      ok(`${name}: references existing script ${m[1]}`);
+    } catch {
+      fail(`${name}: references missing script ${m[1]}`);
+      continue;
+    }
+    try {
+      new Function(buf);
+      ok(`${m[1]} parses`);
+    } catch (err) {
+      fail(`${m[1]} does not parse: ${err.message}`);
+    }
+  }
+}
+
+const html = pages["index.html"];
+if (html) {
   // Required SPA elements — without these the panel renders nothing useful.
   for (const needle of ["id=\"link-form\"", "id=\"link-list\"", "id=\"panel-meta\"", "id=\"logout-button\"", "id=\"analytics-visits\"", "id=\"analytics-sources\""]) {
     if (html.includes(needle)) ok(`has ${needle}`);
     else fail(`missing element: ${needle}`);
   }
-
 }
 
 if (failures > 0) {

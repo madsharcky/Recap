@@ -34,6 +34,8 @@ Single-context: `GLOSSARY.md` at the repo root + `docs/adr/`. See `docs/agents/d
 
 Plain-static SPA in `public/admin/` (no framework, no imports from the public bundle) served from the same Pages project; the Worker at `worker/src/index.js` is its single API seam (SPA never talks to Supabase directly). Auth, secrets, schema and the local-dev seam live in `docs/agents/supabase.md` — read that before touching either side. `public/admin/config.js` picks same-origin (prod) vs `:8787` (local dev).
 
+`public/_headers` carries the admin panel's security headers (self-only CSP with no inline scripts/styles, frame-ancestors, HSTS, nosniff) — the SPA must stay external-file-only; `check:admin` enforces both the inline-script ban and header presence.
+
 ### Cloudflare
 
 `cf` is installed (beta) and `cf auth` is signed in to the Jonathan account. This repo has a Wrangler configuration file (`worker/wrangler.toml`) — keep `npx wrangler` for dev/build/deploy of the Worker; use `cf` only for resource commands (DNS, storage, zones) that Wrangler does not cover. Before running any `cf` command, load the `cf-cli` skill and use `cf schema <command>` (or `cf cli search`) for the required-field shape — don't discover required fields by iterative error. `--dry-run` before any create. For the Worker deploy path (token, secrets, secret-store vs `.dev.vars`), see `docs/worker-deploy.md`.
@@ -60,7 +62,7 @@ Lint carve-out: `@next/next/no-sync-scripts` false-positives on `type="module"` 
 
 After editing CSS, confirm the served stylesheet actually contains the new rule before re-checking (page HTML and `/_next/static/chunks/*.css` can both be stale under a running dev server — kill it, `rm -rf .next`, and restart). The production-mode smoke check ships with the repo: `npm run smoke` (needs `npm run build` first). It also guards a stale built stylesheet — every class defined in `app/globals.css` must survive into the built bundle, or it fails with "built stylesheet is stale".
 
-The same staleness trap applies to the admin SPA (`public/admin/` — plain files, no build step): `out/admin/` is copied from `public/admin/` at `npm run build` time, and the browser will happily serve stale markup if you edit the SPA and don't rebuild. `npm run check:admin` (part of `npm test`) fails loudly if `out/admin/` differs from `public/admin/`, if the inline script in `index.html` doesn't parse, or if required SPA elements are missing — run `npm run build` after editing the SPA.
+The same staleness trap applies to the admin SPA (`public/admin/` — plain files, no build step): `out/admin/` is copied from `public/admin/` at `npm run build` time, and the browser will happily serve stale markup if you edit the SPA and don't rebuild. `npm run check:admin` (part of `npm test`) fails loudly if `out/admin/` or `out/_headers` differ from `public/`, if either admin page carries inline `<script>`/`<style>`, if a referenced script is missing or unparseable, or if required SPA elements are missing — run `npm run build` after editing the SPA.
 
 ### Hindsight (persistent memory)
 

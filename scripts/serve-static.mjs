@@ -42,6 +42,50 @@ const MIME = {
   ".webmanifest": "application/manifest+json",
 };
 
+/**
+ * Cloudflare Pages `_headers` support — parses the out/_headers file the same way
+ * Cloudflare Pages does (path blocks with indented "Key: Value" lines) so the
+ * smoke suite exercises the same headers the deployed Pages project serves.
+ * Exact-path patterns match first; otherwise the longest "/prefix/*" prefix wins.
+ */
+async function loadHeaders() {
+  const headersPath = join(root, "_headers");
+  let text;
+  try {
+    text = await readFile(headersPath, "utf8");
+  } catch {
+    return [];
+  }
+  const blocks = [];
+  let current = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    if (trimmed.startsWith("/")) {
+      current = { pattern: trimmed, headers: [] };
+      blocks.push(current);
+      continue;
+    }
+    const m = trimmed.match(/^([^:]+):\s*(.*)$/);
+    if (m && current) current.headers.push([m[1].trim().toLowerCase(), m[2].trim()]);
+  }
+  return blocks;
+}
+
+function matchHeaderBlock(blocks, urlPath) {
+  let best = null;
+  for (const block of blocks) {
+    if (block.pattern === urlPath) return { headers: block.headers };
+    if (block.pattern.endsWith("/*")) {
+      const prefix = block.pattern.slice(0, -1); // "/admin/*" -> "/admin/"
+      if (urlPath === prefix.replace(/\/$/, "") || urlPath === prefix || urlPath.startsWith(prefix)) {
+        if (!best || block.pattern.length > best.pattern.length) best = block;
+      }
+    }
+  }
+  return best ? { headers: best.headers } : null;
+}
+
 async function resolveFile(urlPath) {
   const clean = normalize(decodeURIComponent(urlPath)).replace(/^(\.\.[/\\])+/, "");
   const candidate = join(root, clean);
@@ -63,10 +107,12 @@ async function resolveFile(urlPath) {
 const server = createServer((req, res) => {
   const urlPath = (req.url || "/").split("?")[0].split("#")[0];
   resolveFile(urlPath).then(async (file) => {
+    const headersBlock = matchHeaderBlock(await loadHeaders(), urlPath);
+    const headerMap = Object.fromEntries(headersBlock ? headersBlock.headers : []);
     if (!file) {
       const notFound = await resolveFile("/404.html");
       if (notFound) {
-        res.writeHead(404, { "content-type": "text/html; charset=utf-8" });
+        res.writeHead(404, { "content-type": "text/html; charset=utf-8", ...headerMap });
         res.end(await readFile(notFound));
       } else {
         res.writeHead(404, { "content-type": "text/plain" });
@@ -76,6 +122,7 @@ const server = createServer((req, res) => {
     }
     res.writeHead(200, {
       "content-type": MIME[extname(file).toLowerCase()] || "application/octet-stream",
+      ...headerMap,
     });
     res.end(await readFile(file));
   }).catch((err) => {
