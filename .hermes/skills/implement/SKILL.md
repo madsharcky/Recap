@@ -8,7 +8,7 @@ Implement the work described by the user in the spec or tickets.
 
 If the user passes a ticket reference, fetch it from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
 
-Call the Skill tool with "tdd" where possible, at pre-agreed seams.
+Call the Skill tool with "tdd" where possible, at pre-agreed seams. Carve-out by surface: for admin-SPA/static-file changes (public/admin/, public/_headers, scripts/admin-export.mjs, scripts/smoke.mjs) the seam is the check:admin/smoke assertion — write the failing assertion first, then implement, then watch it pass. For worker/API changes the seam is the test in worker/test/.
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end. Before committing, run the linter and clear its warnings too — unused vars shipped in the first commit once (2026-12-01) and only surfaced via the pre-commit hook's output, not a failure.
 
