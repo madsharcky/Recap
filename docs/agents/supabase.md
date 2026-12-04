@@ -111,6 +111,16 @@ this customer when the site goes live.
 - Deactivation is per-tenant: the auth user itself is never deleted. The
   Worker rejects the row on every request once `disabled_at` is set.
 
+## Local harness — real-Postgres integration environment (issue #84)
+
+`npm run harness` boots a hermetic scratch Supabase stack and runs the repo's
+actual Worker code against it — no mocks. Full run steps, ports and
+troubleshooting are in `harness/README.md`; read that before touching
+anything in `harness/`. Structure is documented there, not duplicated here.
+
+Not yet in CI — that's issue #86 (blocked on #85), which will wire this into
+`ci.yml`.
+
 ## Local dev — known status
 
 `supabase start` currently fails to start the local stack: the postgrest
