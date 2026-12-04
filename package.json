@@ -8,9 +8,10 @@
     "start": "node scripts/serve-static.mjs",
     "lint": "eslint",
     "smoke": "node scripts/smoke.mjs",
-    "test": "npm run check:classes && npm run check:admin && node --test \"worker/test/*.test.js\" \"scripts/admin-helpers.test.js\" && node scripts/smoke.mjs",
+    "test": "npm run check:classes && npm run check:workflows && npm run check:admin && node --test \"worker/test/*.test.js\" \"scripts/admin-helpers.test.js\" && node scripts/smoke.mjs",
     "test:worker": "node --test \"worker/test/*.test.js\"",
     "check:admin": "node scripts/admin-export.mjs",
+    "check:workflows": "node scripts/check-workflows.mjs",
     "check:classes": "node scripts/css-classes.mjs",
     "setup:hooks": "node scripts/pre-commit.mjs"
   },
@@ -26,6 +27,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "js-yaml": "^5.5.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }
