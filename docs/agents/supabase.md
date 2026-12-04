@@ -113,29 +113,13 @@ this customer when the site goes live.
 
 ## Local harness — real-Postgres integration environment (issue #84)
 
-`npm run harness` (via `node harness/run.mjs`) boots a hermetic scratch
-Supabase stack and runs the repo's actual Worker code against it: a real
-Postgres (`postgres:17-alpine`, auth created by `harness/auth-shim.sql` —
-roles, `auth` schema and `auth.uid()`), GoTrue for `/auth/v1/*` and PostgREST
-for `/rest/v1/*` — no mocks, no stubbed fetches. The harness applies the
-production migration chain, seeds a scratch tenant + owner user row through
-the real `/signup` endpoint, and asserts: login (200 + tenant id echoed),
-session (200 + tenant id echoed), a direct tenant-scoped PostgREST read of
-the `users` row, and that the same read with no JWT does not return the row.
-The Worker is imported directly by the harness (no wrangler/workerd needed) —
-the same `fetch`/`Response` seam the tests and production use.
+`npm run harness` boots a hermetic scratch Supabase stack and runs the repo's
+actual Worker code against it — no mocks. Full run steps, ports and
+troubleshooting are in `harness/README.md`; read that before touching
+anything in `harness/`. Structure is documented there, not duplicated here.
 
-Details:
-
-- Compose: `harness/docker-compose.yml`. Ports: postgREST 54340, gotrue 54344,
-  shim proxy 54321, Worker 8788 (all `127.0.0.1`; keep them free — 54320 is
-  taken on this machine by an existing process).
-- Scratch only — tenant/email/password are fixtures, never real client
-  credentials. The DB is torn down after every run (`docker compose down -v`);
-  `HARNESS_KEEP=1` skips teardown for debugging.
-- This is NOT the local stack: it does not depend on the CLI, so it is
-  unaffected by the `supabase start` breakage above. Issue #86 will wire it
-  into CI; it is not part of `npm test` yet.
+Not yet in CI — that's issue #86 (blocked on #85), which will wire this into
+`ci.yml`.
 
 ## Local dev — known status
 
