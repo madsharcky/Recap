@@ -13,7 +13,8 @@
     "check:admin": "node scripts/admin-export.mjs",
     "check:workflows": "node scripts/check-workflows.mjs",
     "check:classes": "node scripts/css-classes.mjs",
-    "setup:hooks": "node scripts/pre-commit.mjs"
+    "setup:hooks": "node scripts/pre-commit.mjs",
+    "harness": "node harness/run.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
