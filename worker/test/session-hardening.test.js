@@ -205,3 +205,78 @@ test("wrong credentials stay 401 with the same body (invalid_credentials), never
   assert.equal(res.status, 401);
   assert.deepEqual(await res.json(), { error: "invalid_credentials" });
 });
+
+// ── Legacy-cookie hardening ──────────────────────────────────────────────
+// The pre-__Host- deploy set a base-name cookie (recap_session). Browsers that
+// carried that stale cookie through the __Host- cutover send BOTH cookies — the
+// worker must read the fresh __Host- one and clear the stale one.
+
+function encodeSessionCookie(session) {
+  return Buffer.from(JSON.stringify(session), "utf8")
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function setCookieHeaders(res) {
+  if (typeof res.headers.getSetCookie === "function") return res.headers.getSetCookie();
+  // Fall back to the comma-joined get() for older runtimes.
+  const joined = res.headers.get("set-cookie");
+  return joined ? [joined] : [];
+}
+
+test("login response carries both the __Host- session cookie and the legacy-cookie clear", async () => {
+  stubFetch(okSupabase());
+  const req = new Request("https://worker.example/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "owner@example.com", password: "hunter2" }),
+  });
+  const res = await worker.fetch(req, ENV);
+  assert.equal(res.status, 200);
+  const cookies = setCookieHeaders(res);
+  assert.ok(
+    cookies.some((c) => /__host-recap_session=/i.test(c) && !/max-age=0/i.test(c)),
+    "expected the __Host- session cookie"
+  );
+  assert.ok(
+    cookies.some((c) => /^recap_session=/i.test(c.trim()) && /max-age=0/i.test(c)),
+    "expected the legacy base-name cookie cleared"
+  );
+});
+
+test("session reads the fresh __Host- cookie even when a stale legacy cookie is sent alongside it", async () => {
+  // Login first to get the fresh __Host- cookie (the browser's real post-login
+  // state), then stub the session call to reject the stale token but accept the fresh one.
+  stubFetch(okSupabase());
+  const loginReq = new Request("https://worker.example/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "owner@example.com", password: "hunter2" }),
+  });
+  const loginRes = await worker.fetch(loginReq, ENV);
+  const fresh = setCookieHeaders(loginRes)
+    .find((c) => /__host-recap_session=/i.test(c) && !/max-age=0/i.test(c))
+    .split(";")[0];
+
+  const staleValue = encodeSessionCookie({ access_token: "stale-access-token", refresh_token: "stale-refresh-token" });
+  stubFetch((url, options = {}) => {
+    const authz = options.headers?.authorization;
+    if (url.endsWith("/auth/v1/user")) {
+      if (authz === "Bearer stale-access-token") return [403, { message: "token is expired" }];
+      return [200, USER];
+    }
+    if (url.includes("/rest/v1/users")) return [200, [TENANT]];
+    throw new Error(`unexpected fetch: ${url}`);
+  });
+
+  const req = new Request("https://worker.example/api/auth/session", {
+    // The stale legacy cookie comes first, as a browser holding both cookies would send it.
+    headers: { cookie: `recap_session=${staleValue}; ${fresh}` },
+  });
+  const res = await worker.fetch(req, ENV);
+  assert.equal(res.status, 200, "fresh __Host- cookie must win over the stale legacy one");
+  const body = await res.json();
+  assert.equal(body.authenticated, true);
+});
