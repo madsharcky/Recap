@@ -31,12 +31,27 @@ The DB is torn down after every run (`docker compose down -v`);
 4. The Worker (`worker/src/index.js`) is imported directly in-process and
    served on 127.0.0.1:8788 — no wrangler/workerd. The `fetch`/`Response`
    seam is the same object the production runtime and worker tests use.
-5. A scratch auth user is signed up through the real `/auth/v1/signup`
-   endpoint, a fixture tenant + owner `public.users` row is seeded via SQL
-   (same path as the manual Judith provisioning in `docs/agents/supabase.md`).
-6. Assertions (20 checks): login 200 + tenant id echoed; session 200 +
-   tenant id echoed; direct tenant-scoped PostgREST read of the `users` row;
-   and — the negative control — the same read with no JWT returns nothing.
+5. Two scratch auth users are signed up through the real `/auth/v1/signup`
+   endpoint, and fixture tenants + owner `public.users` rows are seeded via SQL
+   (same path as the manual Judith provisioning in `docs/agents/supabase.md`) —
+   one for the primary tenant and one for the cross-tenant tenant. PostgREST is
+   nudged to reload its schema cache (`NOTIFY pgrst, 'reload schema'`) after
+   migrations apply, since the tables were created after the container booted.
+6. Assertions (~40 checks): login 200 + tenant id echoed; session 200 +
+   tenant id echoed; a direct tenant-scoped PostgREST read of the `users` row;
+   and — the negative control — the same read with no JWT returns nothing. Then the scenario walk:
+   - **Happy path** — customer insert (201), payment insert (201, customer
+     matches), payment patch (200, status paid), payment list (embedded
+     customer row) — all under the user's JWT (the same calls the Worker
+     issues).
+   - **Cross-tenant refusal** — tenant B logs in through the Worker (200),
+     cannot read tenant A's customers/users (empty), cannot insert into
+     tenant A (refused), cannot patch tenant A's payment (A's row stays
+     `paid`); tenant A cannot read tenant B's customers/users (empty).
+   - **Regression pins (2026-12-01)** — the `authenticated` role is asserted
+     to hold SELECT on every tenant-scoped table and INSERT/UPDATE on
+     customers + payments (missing-grant failure), and `current_tenant_id()`
+     is asserted to be SECURITY DEFINER (infinite-recursion failure).
 
 Ports (all loopback): postgREST 54340, GoTrue 54344, shim 54321, Worker 8788.
 Keep them free. 54320 is taken on this machine by an existing Firefox
@@ -80,3 +95,9 @@ in the compose file protects nothing — the DB is discarded.
 This harness is deliberately separate from the local dev stack (which stays
 broken — see `docs/agents/supabase.md`) and from `npm test`. It is not part
 of the CI workflow yet; that's issue #86 (blocked by #85).
+
+The happy-path writes and the payment list go through the PostgREST seam
+directly (the same `/rest/v1/*` calls the Worker issues with the user's JWT).
+The Worker's `POST /api/payment-links` path was deliberately not exercised:
+it also calls Stripe, which is external and unavailable in a hermetic run.
+That is the one panel path with no harness coverage today.
