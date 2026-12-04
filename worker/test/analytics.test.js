@@ -325,7 +325,7 @@ test("GET /api/analytics?window=24h — time-series grouped hourly", async () =>
   assert.doesNotMatch(sent.query, /datetimeDay/);
 });
 
-test("GET /api/analytics?window=7d — time-series grouped daily", async () => {
+test("GET /api/analytics?window=7d — hourly query, daily response bins", async () => {
   stubFetch((url) => {
     if (url.includes("api.cloudflare.com")) {
       return [200, { data: GRAPHQL_DATA }];
@@ -339,11 +339,11 @@ test("GET /api/analytics?window=7d — time-series grouped daily", async () => {
   );
   const graphql = calls.find((c) => c.url.includes("api.cloudflare.com"));
   const sent = JSON.parse(graphql.options.body);
-  assert.match(sent.query, /datetimeDay/);
-  assert.doesNotMatch(sent.query, /datetimeHour/);
+  assert.match(sent.query, /datetimeHour/);
+  assert.doesNotMatch(sent.query, /datetimeDay/);
 });
 
-test("GET /api/analytics?window=30d — time-series grouped daily", async () => {
+test("GET /api/analytics?window=30d — hourly query, response aggregated daily", async () => {
   stubFetch((url) => {
     if (url.includes("api.cloudflare.com")) {
       return [200, { data: GRAPHQL_DATA }];
@@ -357,5 +357,34 @@ test("GET /api/analytics?window=30d — time-series grouped daily", async () => 
   );
   const graphql = calls.find((c) => c.url.includes("api.cloudflare.com"));
   const sent = JSON.parse(graphql.options.body);
-  assert.match(sent.query, /datetimeDay/);
+  assert.match(sent.query, /datetimeHour/);
+  assert.doesNotMatch(sent.query, /datetimeDay/);
+});
+
+test("GET /api/analytics?window=7d — hourly bins merged into daily bins", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: {
+        viewer: { accounts: [{
+          totals: [{ count: 10, sum: { visits: 4 } }],
+          topSources: [],
+          timeseries: [
+            { dimensions: { metric: "2026-12-03T02:00:00Z" }, sum: { visits: 1 }, count: 2 },
+            { dimensions: { metric: "2026-12-03T15:00:00Z" }, sum: { visits: 2 }, count: 3 },
+            { dimensions: { metric: "2026-12-02T22:00:00Z" }, sum: { visits: 3 }, count: 4 },
+          ],
+        }] },
+      } }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/analytics?window=7d", { headers: { cookie } }),
+    ENV,
+  );
+  const body = await res.json();
+  assert.equal(body.series.length, 2);
+  assert.deepEqual(body.series[0], { t: "2026-12-02T00:00:00Z", visits: 3, pageViews: 4 });
+  assert.deepEqual(body.series[1], { t: "2026-12-03T00:00:00Z", visits: 3, pageViews: 5 });
 });
