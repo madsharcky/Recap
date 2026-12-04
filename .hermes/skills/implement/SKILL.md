@@ -10,7 +10,11 @@ If the user passes a ticket reference, fetch it from the issue tracker and state
 
 Call the Skill tool with "tdd" where possible, at pre-agreed seams. Carve-out by surface: for admin-SPA/static-file changes (public/admin/, public/_headers, scripts/admin-export.mjs, scripts/smoke.mjs) the seam is the check:admin/smoke assertion — write the failing assertion first, then implement, then watch it pass. For worker/API changes the seam is the test in worker/test/.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end. Before committing, run the linter and clear its warnings too — unused vars shipped in the first commit once (2026-12-01) and only surfaced via the pre-commit hook's output, not a failure.
+Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+
+Never edit files via shell heredocs (`python3 - <<'EOF'` to patch, rewrite, or transform a file) — the failure mode is a silently broken intermediate file that needs a second pass to fix. Edit with the patch/write_file tools (or an in-memory Node/Python one-liner) instead. Never derive a patch's old_string from redacted read output (`***`) — verify real bytes first.
+
+Before committing, run the linter and clear its warnings too — unused vars shipped in the first commit once (2026-12-01) and only surfaced via the pre-commit hook's output, not a failure.
 
 Once done, call the Skill tool with "code-review" to review the work.
 
