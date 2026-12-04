@@ -1,0 +1,69 @@
+# Hermetic scratch Supabase stack for the panel harness (issue #84).
+#
+# Boots a real Postgres (vanilla postgres + a SQL shim that creates the auth
+# schema shape Supabase expects), GoTrue for the auth endpoints, and PostgREST
+# for the data API — no mocks. The harness runs the repo's actual Worker code
+# against this stack and asserts a real login + a tenant-scoped table read.
+#
+# Scratch only — never production, never the managed project. Auth is trust
+# (POSTGRES_HOST_AUTH_METHOD=trust) on the ephemeral harness network; the
+# scratch DB is torn down after every run (`docker compose down -v`). The fixed
+# jwt secret protects nothing — the DB is discarded.
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      # Runs before gotrue's first migration: the auth schema + roles must
+      # exist before the migration chain is applied.
+      - ./auth-shim.sql:/docker-entrypoint-initdb.d/00-auth-shim.sql:ro
+    restart: "no"
+
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.199.0
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://postgres:***@db:5432/postgres
+      GOTRUE_SITE_URL: http://127.0.0.1:54321
+      GOTRUE_JWT_SECRET: harness-only-not-a-secret-32chars-min-abcdef0123456789
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      # Required by gotrue 2.177; the public base URL is cosmetic for the harness.
+      API_EXTERNAL_URL: "http://127.0.0.1:54321"
+    ports:
+      - "54344:9999"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  rest:
+    image: postgrest/postgrest:v12.2.8
+    environment:
+      PGRST_DB_URI: postgres://postgres:***@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: harness-only-not-a-secret-32chars-min-abcdef0123456789
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      # Required by PostgREST 12; cosmetic for the harness.
+      API_EXTERNAL_URL: "http://127.0.0.1:54321"
+    ports:
+      - "54340:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"

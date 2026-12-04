@@ -42,11 +42,18 @@
   </section>
   <section class="panel-section" id="analytics" aria-labelledby="analytics-h">
     <h2 id="analytics-h">Analytics</h2>
-    <p class="placeholder"><span id="analytics-window">Last 7 days</span> · <a href="https://dash.cloudflare.com/?to=/:account/web-analytics" target="_blank" rel="noopener noreferrer">Open the Cloudflare Web Analytics dashboard ↗</a></p>
+    <div class="analytics-window-selector" id="analytics-window-selector" role="group" aria-label="Analytics time window">
+      <button type="button" data-window="24h" aria-pressed="false">24 hours</button>
+      <button type="button" data-window="7d" class="active" aria-pressed="true">7 days</button>
+      <button type="button" data-window="30d" aria-pressed="false">30 days</button>
+    </div>
+    <p class="placeholder"><span id="analytics-window">Last 7 days</span></p>
     <div class="analytics-grid">
       <div class="analytics-stat"><span class="analytics-stat-value" id="analytics-visits">—</span><span class="analytics-stat-label">Visitors</span></div>
       <div class="analytics-stat"><span class="analytics-stat-value" id="analytics-pageviews">—</span><span class="analytics-stat-label">Page views</span></div>
     </div>
+    <div class="analytics-chart-legend" aria-hidden="true"><span class="legend-visits">Visits</span><span class="legend-pageviews">Page views</span></div>
+    <figure class="analytics-chart" id="analytics-chart" aria-label="Visits and page views over time"></figure>
     <h3 class="analytics-sources-h">Top sources</h3>
     <ul class="analytics-sources" id="analytics-sources"></ul>
     <p class="analytics-note" id="analytics-note" hidden></p>

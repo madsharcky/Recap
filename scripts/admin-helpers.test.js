@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import helpers from "../public/admin/helpers.js";
 
-const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList, isLoginPath } = helpers;
+const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList, isLoginPath, windowLabel } = helpers;
 
 test("escapeHtml escapes markup characters, keeping plain text intact", () => {
   assert.equal(escapeHtml("<script>alert(1)</script>"), "&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -149,4 +149,40 @@ test("isLoginPath rejects non-login admin paths and empty input", () => {
   assert.equal(isLoginPath("/"), false);
   assert.equal(isLoginPath(""), false);
   assert.equal(isLoginPath(null), false);
+});
+
+test("windowLabel renders an hours label for 24h, days otherwise", () => {
+  assert.equal(windowLabel(1), "Last 24 hours");
+  assert.equal(windowLabel(7), "Last 7 days");
+  assert.equal(windowLabel(30), "Last 30 days");
+});
+
+test("buildChartSvg renders an inline SVG with two polylines for visits and page views", () => {
+  const svg = helpers.buildChartSvg([
+    { t: "2026-12-01T00:00:00Z", visits: 3, pageViews: 7 },
+    { t: "2026-12-02T00:00:00Z", visits: 9, pageViews: 4 },
+    { t: "2026-12-03T00:00:00Z", visits: 5, pageViews: 11 },
+  ]);
+  assert.match(svg, /^<svg/);
+  assert.match(svg, /<polyline/);
+  assert.match(svg, /visits/);
+  assert.match(svg, /pageviews/);
+  assert.match(svg, /<title>/);
+});
+
+test("buildChartSvg escapes markup in bin timestamps", () => {
+  const svg = helpers.buildChartSvg([
+    { t: '</title><script>alert(1)</script>', visits: 1, pageViews: 2 },
+  ]);
+  assert.doesNotMatch(svg, /<script>/);
+  assert.match(svg, /&lt;/);
+});
+
+test("buildChartSvg renders a placeholder for an empty or invalid series", () => {
+  for (const bad of [null, undefined, [], "nope"]) {
+    const svg = helpers.buildChartSvg(bad);
+    assert.match(svg, /<svg/);
+    assert.match(svg, /No data/);
+    assert.doesNotMatch(svg, /<polyline/);
+  }
 });

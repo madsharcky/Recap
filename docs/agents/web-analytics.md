@@ -5,14 +5,14 @@ seam — the SPA never talks to Cloudflare directly.
 
 ## Endpoint
 
-`GET /api/analytics` (Worker, session-validated) →
+`GET /api/analytics?window=<24h|7d|30d>` (Worker, session-validated; window
+defaults to `7d`, unknown keys fall back to 7d) →
 `{ windowDays, visits, pageViews, sources: [{ name, visits }] }`.
 
 Failures:
 - **401** — no valid session (the panel redirects to login).
 - **503** — `CF_API_TOKEN` / `CF_ACCOUNT_ID` / `CF_SITE_TAG` missing — not
-  configured yet. The panel renders a clear "not configured" state with the
-  dashboard link.
+  configured yet. The panel renders a clear "not configured" state.
 - **502** — the GraphQL call failed (HTTP error, or `errors` in the payload).
 
 ## Where the data comes from
@@ -41,5 +41,5 @@ empty referers). The exact query is in `worker/src/index.js` (`ANALYTICS_QUERY`)
 
 ## The dashboard link
 
-The panel keeps the dashboard link (`https://dash.cloudflare.com/?to=/:account/web-analytics`)
-as the full view — the panel shows only headline + top sources, not the full dashboard.
+Removed in issue #89 — the panel no longer links to the Cloudflare dashboard
+(the selector replaces it). 

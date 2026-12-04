@@ -132,3 +132,44 @@ The script polls the deployment until terminal, checks the build log for
 `/admin/login`, `/api/auth/session` (expect 401 JSON) and `POST /api/auth/login`
 with bad credentials (expect 401 JSON). Any failure means the deploy is NOT
 verified; do not treat it as done.
+
+## CI deploy (deploy-worker.yml)
+
+`.github/workflows/deploy-worker.yml` ships the Worker on every merge to main
+that touches `worker/**` — it runs `wrangler deploy` from `worker/` with
+`CLOUDFLARE_API_TOKEN` from the repo's Actions secrets (the same Workers-Scripts
+token the deploy docs above call out), then a verify step that polls
+`/health` and checks a 401 from `/api/auth/session` against the workers.dev URL
+(`recap-worker.jonathan-497.workers.dev`) — not the Pages path. Consequences:
+
+- Merges that don't touch `worker/**` skip the workflow entirely (paths filter).
+- The verify step proves the Worker is live, not that the Pages `/api/*` hand-off
+  works — the full end-to-end check is the `npm run verify:deploy` flow above.
+- If the verify step fails, the worker is already deployed — the workflow only
+  reports the failure.
+
+## Auth logs (readonly access)
+
+The Worker talks to the managed Supabase project directly — the panel's login and
+session calls appear in the **auth** logs. Getting them is a read-only path and
+needs the Supabase CLI v3, not the Worker secrets:
+
+```sh
+# one-time: install + authenticate the CLI (browser OAuth; it needs log-read
+# access for the project — not the service_role key)
+npm install -g supabase
+supabase login
+
+# then, querying the production project (readonly — no writes)
+supabase logs --remote=rgjhhluwdszgpbnlliqr --service auth --since 30m --limit 50 --output-format text
+```
+
+Cheap reads beat full dumps: bound the window (`--since`), bound the rows
+(`--limit`), and narrow with `--search` (case-insensitive literal match) instead
+of pulling a full hour per check. The CLI's interactive browser (omit
+`--output-format`) does not work from an agent session — always use
+`--output-format text` or `--output-format json`. Piping the output through `jq`
+to extract specific fields (`action`, `status`, `error`) instead of printing
+every record keeps the context cheap. If the CLI is not installed or not logged
+in, do not guess the failure mode — install/authenticate it first, or the
+fallback is a browser paste of the Dashboard > Logs > Auth events.

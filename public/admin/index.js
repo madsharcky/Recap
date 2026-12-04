@@ -132,12 +132,15 @@
     });
   }
 
-  // ── Analytics (issue #54) ─────────────────────────────────────────────
+  // ── Analytics (issue #54, window selector issue #89) ───────────────────
   var analyticsVisits = document.getElementById("analytics-visits");
   var analyticsPageviews = document.getElementById("analytics-pageviews");
   var analyticsSources = document.getElementById("analytics-sources");
   var analyticsNote = document.getElementById("analytics-note");
   var analyticsWindow = document.getElementById("analytics-window");
+  var analyticsChart = document.getElementById("analytics-chart");
+  var analyticsWindowButtons = Array.prototype.slice.call(document.querySelectorAll("#analytics-window-selector button"));
+  var selectedWindow = "7d";
 
   function renderAnalyticsNote(msg) {
     if (analyticsNote) {
@@ -150,17 +153,27 @@
     if (analyticsVisits) analyticsVisits.textContent = "—";
     if (analyticsPageviews) analyticsPageviews.textContent = "—";
     if (analyticsSources) analyticsSources.innerHTML = "";
+    if (analyticsChart) analyticsChart.innerHTML = window.AdminHelpers.buildChartSvg([]);
     renderAnalyticsNote(msg);
   }
 
+  function setWindow(key) {
+    selectedWindow = key;
+    analyticsWindowButtons.forEach(function (btn) {
+      var pressed = btn.getAttribute("data-window") === key;
+      btn.classList.toggle("active", pressed);
+      btn.setAttribute("aria-pressed", pressed ? "true" : "false");
+    });
+  }
+
   function refreshAnalytics() {
-    return window.AdminApi.api("/api/analytics").then(function (res) {
+    return window.AdminApi.api("/api/analytics?window=" + encodeURIComponent(selectedWindow)).then(function (res) {
       if (res && res.unreachable) {
         renderAnalyticsFailure("Could not load analytics — the Worker is unreachable.");
         return;
       }
       if (res.status === 503) {
-        renderAnalyticsFailure("Analytics is not configured yet — the Worker needs CF_API_TOKEN, CF_ACCOUNT_ID and CF_SITE_TAG. See the dashboard link above for the full numbers.");
+        renderAnalyticsFailure("Analytics is not configured yet — the Worker needs CF_API_TOKEN, CF_ACCOUNT_ID and CF_SITE_TAG.");
         return;
       }
       if (!res.ok || !res.body) {
@@ -168,7 +181,7 @@
         return;
       }
       var data = res.body;
-      if (analyticsWindow && data.windowDays) analyticsWindow.textContent = "Last " + data.windowDays + " days";
+      if (analyticsWindow && data.windowDays) analyticsWindow.textContent = window.AdminHelpers.windowLabel(data.windowDays);
       if (analyticsVisits) analyticsVisits.textContent = String(data.visits ?? "—");
       if (analyticsPageviews) analyticsPageviews.textContent = String(data.pageViews ?? "—");
       var sources = Array.isArray(data.sources) ? data.sources : [];
@@ -177,11 +190,21 @@
           ? window.AdminHelpers.buildSourcesList(sources)
           : '<li class="empty">No sources yet.</li>';
       }
+      if (analyticsChart) analyticsChart.innerHTML = window.AdminHelpers.buildChartSvg(Array.isArray(data.series) ? data.series : []);
       if (analyticsNote) { analyticsNote.hidden = true; }
     }).catch(function () {
       renderAnalyticsFailure("Could not load analytics.");
     });
   }
+
+  analyticsWindowButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var key = btn.getAttribute("data-window");
+      if (!key || key === selectedWindow) return;
+      setWindow(key);
+      refreshAnalytics();
+    });
+  });
 
   refreshAnalytics();
 
