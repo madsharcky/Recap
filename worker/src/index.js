@@ -687,15 +687,32 @@ function analyticsWindowDays(url) {
   return ANALYTICS_WINDOWS[key] || ANALYTICS_DEFAULT_WINDOW_DAYS;
 }
 
-// The time-series is grouped hourly for the 24h window and daily for the 7d/30d
-// windows — the panel renders one point per bin.
-const ANALYTICS_TIMESERIES_LIMIT = 72; // headroom above the worst case (31 daily bins / 25 hourly bins)
-function analyticsTimeseriesGranularity(days) {
-  return days <= 1 ? { metric: "datetimeHour", orderBy: "datetimeHour_ASC" } : { metric: "datetimeDay", orderBy: "datetimeDay_ASC" };
+// The time-series query uses the hourly dimension for every window — the
+// Analytics API has no daily dimension (datetimeDay is not in the schema) —
+// then the Worker aggregates to daily bins in the response for the 7d/30d
+// windows. One point per bin, sorted oldest-first.
+function hourlyTimeseriesLimit(days) {
+  return days * 24; // worst case: one non-empty hour per hour in the window
+}
+
+// Merge hourly bins into UTC daily bins (t = day start), summing visits and
+// page views. Input is already sorted oldest-first.
+function aggregateDailyBins(points) {
+  const byDay = new Map();
+  for (const p of points) {
+    const day = p.t.slice(0, 10);
+    const existing = byDay.get(day);
+    if (existing) {
+      existing.visits += p.visits;
+      existing.pageViews += p.pageViews;
+    } else {
+      byDay.set(day, { t: day + "T00:00:00Z", visits: p.visits, pageViews: p.pageViews });
+    }
+  }
+  return Array.from(byDay.values()).sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
 }
 
 function analyticsQuery(days) {
-  const gran = analyticsTimeseriesGranularity(days);
   return `
   query Analytics(
     $accountTag: String!
@@ -738,10 +755,10 @@ function analyticsQuery(days) {
               { siteTag: $siteTag }
             ]
           }
-          limit: ${ANALYTICS_TIMESERIES_LIMIT}
-          orderBy: [${gran.orderBy}]
+          limit: ${hourlyTimeseriesLimit(days)}
+          orderBy: [datetimeHour_ASC]
         ) {
-          dimensions { metric: ${gran.metric} }
+          dimensions { metric: datetimeHour }
           sum { visits }
           count
         }
@@ -804,7 +821,7 @@ async function getAnalytics(request, env) {
 
   // Normalize the time series: one { t, visits, pageViews } point per bin,
   // sorted oldest-first, dropping bins with no timestamp.
-  const series = (Array.isArray(account?.timeseries) ? account.timeseries : [])
+  const hourlySeries = (Array.isArray(account?.timeseries) ? account.timeseries : [])
     .map((row) => ({
       t: row?.dimensions?.metric,
       visits: row?.sum?.visits ?? 0,
@@ -812,6 +829,11 @@ async function getAnalytics(request, env) {
     }))
     .filter((p) => typeof p.t === "string" && p.t.length > 0)
     .sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+
+  // The Analytics API has no daily dimension — the 7d/30d windows aggregate
+  // hourly bins into daily bins here so the panel always gets one point per
+  // day for those windows (the 24h window keeps hourly granularity).
+  const series = days <= 1 ? hourlySeries : aggregateDailyBins(hourlySeries);
 
   return jsonResponse(request, 200, {
     windowDays: days,
