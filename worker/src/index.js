@@ -6,7 +6,23 @@
 
 const JSON_HEADERS = { "content-type": "application/json" };
 const SESSION_COOKIE = "recap_session";
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days (Supabase refresh rotates)
+const SESSION_COOKIE_HOST_PREFIX = "__Host-recap_session";
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days (shorter than the previous 30-day default)
+
+class DependencyError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "DependencyError";
+  }
+}
+
+function cookieNameFor(secure) {
+  return secure ? SESSION_COOKIE_HOST_PREFIX : SESSION_COOKIE;
+}
+
+function isDependencyFailure(res) {
+  return res && res.status >= 500;
+}
 
 function base64UrlEncode(input) {
   return btoa(unescape(encodeURIComponent(input))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -20,10 +36,11 @@ function base64UrlDecode(input) {
 
 function readCookie(request, name) {
   const header = request.headers.get("cookie") || "";
+  const wanted = new Set([name, SESSION_COOKIE, SESSION_COOKIE_HOST_PREFIX]);
   for (const part of header.split(";")) {
     const idx = part.indexOf("=");
     if (idx === -1) continue;
-    if (part.slice(0, idx).trim() === name) return part.slice(idx + 1).trim();
+    if (wanted.has(part.slice(0, idx).trim())) return part.slice(idx + 1).trim();
   }
   return null;
 }
@@ -31,7 +48,7 @@ function readCookie(request, name) {
 function sessionCookie(session, { secure, clear }) {
   const value = clear ? "" : base64UrlEncode(JSON.stringify(session));
   const parts = [
-    `${SESSION_COOKIE}=${value}`,
+    `${cookieNameFor(secure)}=${value}`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
@@ -95,8 +112,16 @@ async function resolveOwnerTenant(env, authUserId, accessToken) {
     {},
     { token: accessToken }
   );
-  if (!res.ok) return null;
-  const rows = await res.json();
+  if (!res.ok) {
+    if (isDependencyFailure(res)) throw new DependencyError(`users lookup failed: ${res.status}`);
+    return null; // 4xx — not provisioned/unavailable, treated as a normal reject.
+  }
+  let rows;
+  try {
+    rows = await res.json();
+  } catch (err) {
+    throw new DependencyError(`users lookup returned invalid JSON: ${err?.message || err}`);
+  }
   const row = Array.isArray(rows) ? rows[0] : null;
   if (!row || (row.role !== "owner" && row.role !== "developer")) return null;
   // Deactivated (e.g. the developer account going live) — stays in the system,
@@ -195,10 +220,16 @@ async function login(request, env) {
     body: JSON.stringify({ email, password }),
   });
   if (!tokenRes.ok) {
+    if (isDependencyFailure(tokenRes)) throw new DependencyError(`token grant failed: ${tokenRes.status}`);
     recordLoginFailures(emailKey, ip);
     return jsonResponse(request, 401, { error: "invalid_credentials" });
   }
-  const session = await tokenRes.json();
+  let session;
+  try {
+    session = await tokenRes.json();
+  } catch (err) {
+    throw new DependencyError(`token grant returned invalid JSON: ${err?.message || err}`);
+  }
   const authUserId = session?.user?.id ?? session?.id;
   if (!authUserId || !session?.access_token || !session?.refresh_token) {
     recordLoginFailures(emailKey, ip);
@@ -207,6 +238,10 @@ async function login(request, env) {
 
   const tenant = await resolveOwnerTenant(env, authUserId, session.access_token);
   if (!tenant) {
+    // The user is not provisioned or is deactivated — revoke the freshly issued
+    // session server-side so it cannot be reused even if the row is reactivated
+    // later. The 401 body stays unchanged.
+    await revokeSession(env, { access_token: session.access_token, refresh_token: session.refresh_token });
     recordLoginFailures(emailKey, ip);
     return jsonResponse(request, 401, { error: "invalid_credentials" });
   }
@@ -223,8 +258,15 @@ async function login(request, env) {
 
 async function getUser(env, accessToken) {
   const res = await supabaseFetch(env, "/auth/v1/user", {}, { token: accessToken });
-  if (!res.ok) return null;
-  return res.json();
+  if (!res.ok) {
+    if (isDependencyFailure(res)) throw new DependencyError(`user lookup failed: ${res.status}`);
+    return null; // 4xx — token expired/invalid → caller may refresh.
+  }
+  try {
+    return await res.json();
+  } catch (err) {
+    throw new DependencyError(`user lookup returned invalid JSON: ${err?.message || err}`);
+  }
 }
 
 // Resolve the session behind the request cookie. Returns null when the cookie is
@@ -262,7 +304,12 @@ async function resolveSession(request, env) {
   }
 
   const tenant = await resolveOwnerTenant(env, user.id, session.access_token);
-  if (!tenant) return null;
+  if (!tenant) {
+    // Deactivated or unprovisioned — revoke the session server-side so the stale
+    // tokens cannot be reused.
+    await revokeSession(env, session);
+    return null;
+  }
   return { user, tenant, session, refreshed };
 }
 
@@ -287,8 +334,47 @@ async function getSession(request, env) {
   );
 }
 
-async function logout(request) {
+// Revoke the session server-side via Supabase (POST /auth/v1/logout with the
+// access token — the API reference's UserAuth). Best-effort: any failure is
+// swallowed so the cookie is always cleared. If the access token is already
+// rejected (e.g. expired), refresh once and retry with the fresh token.
+async function revokeSession(env, session) {
+  if (!session?.access_token) return;
+  try {
+    const res = await supabaseFetch(env, "/auth/v1/logout", { method: "POST" }, { token: session.access_token });
+    if (res.ok) return;
+    if (session.refresh_token) {
+      const refreshRes = await supabaseFetch(env, "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ refresh_token: session.refresh_token }),
+      });
+      if (refreshRes.ok) {
+        const fresh = await refreshRes.json().catch(() => null);
+        if (fresh?.access_token) {
+          await supabaseFetch(env, "/auth/v1/logout", { method: "POST" }, { token: fresh.access_token });
+        }
+      }
+    }
+  } catch {
+    // Revocation is best-effort — the cookie clear must still happen.
+  }
+}
+
+async function logout(request, env) {
   const secure = new URL(request.url).protocol === "https:";
+  const raw = readCookie(request, SESSION_COOKIE);
+  if (raw) {
+    let session = null;
+    try {
+      session = JSON.parse(base64UrlDecode(raw));
+    } catch {
+      session = null;
+    }
+    if (session?.access_token || session?.refresh_token) {
+      await revokeSession(env, session);
+    }
+  }
   return jsonResponse(request, 200, { ok: true }, {
     "set-cookie": sessionCookie({}, { secure, clear: true }),
   });
@@ -670,48 +756,63 @@ async function keepalivePing(env) {
   if (!res.ok) throw new Error(`keepalive insert failed: ${res.status}`);
 }
 
+async function route(request, env) {
+  const url = new URL(request.url);
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...corsHeaders(request),
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-allow-headers": "content-type",
+        "access-control-max-age": "86400",
+      },
+    });
+  }
+
+  if (url.pathname === "/health") {
+    return jsonResponse(request, 200, { ok: true });
+  }
+  if (url.pathname === "/api/auth/login" && request.method === "POST") {
+    return login(request, env);
+  }
+  if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+    return logout(request, env);
+  }
+  if (url.pathname === "/api/auth/session" && request.method === "GET") {
+    return getSession(request, env);
+  }
+  if (url.pathname === "/api/payment-links" && request.method === "POST") {
+    return createPaymentLink(request, env);
+  }
+  if (url.pathname === "/api/payment-links" && request.method === "GET") {
+    return listPaymentLinks(request, env);
+  }
+  if (url.pathname === "/api/webhooks/stripe" && request.method === "POST") {
+    return webhookStripe(request, env);
+  }
+
+  if (url.pathname === "/api/analytics" && request.method === "GET") {
+    return getAnalytics(request, env);
+  }
+  return jsonResponse(request, 404, { error: "not_found" });
+}
+
 const worker = {
   async fetch(request, env) {
-    const url = new URL(request.url);
-
-    if (request.method === "OPTIONS") {
-      return new Response(null, {
-        status: 204,
-        headers: {
-          ...corsHeaders(request),
-          "access-control-allow-methods": "GET, POST, OPTIONS",
-          "access-control-allow-headers": "content-type",
-          "access-control-max-age": "86400",
-        },
-      });
+    try {
+      return await route(request, env);
+    } catch (err) {
+      // Client failures (bad creds, 401s) never surface as 500s; a dependency
+      // failure must be reported as an availability problem, not an auth error.
+      if (err?.name === "DependencyError") {
+        console.error("worker dependency failure:", err?.message || err);
+        return jsonResponse(request, 503, { error: "service_unavailable" });
+      }
+      console.error("unhandled worker error:", err);
+      return jsonResponse(request, 500, { error: "internal_error" });
     }
-
-    if (url.pathname === "/health") {
-      return jsonResponse(request, 200, { ok: true });
-    }
-    if (url.pathname === "/api/auth/login" && request.method === "POST") {
-      return login(request, env);
-    }
-    if (url.pathname === "/api/auth/logout" && request.method === "POST") {
-      return logout(request);
-    }
-    if (url.pathname === "/api/auth/session" && request.method === "GET") {
-      return getSession(request, env);
-    }
-    if (url.pathname === "/api/payment-links" && request.method === "POST") {
-      return createPaymentLink(request, env);
-    }
-    if (url.pathname === "/api/payment-links" && request.method === "GET") {
-      return listPaymentLinks(request, env);
-    }
-    if (url.pathname === "/api/webhooks/stripe" && request.method === "POST") {
-      return webhookStripe(request, env);
-    }
-
-    if (url.pathname === "/api/analytics" && request.method === "GET") {
-      return getAnalytics(request, env);
-    }
-    return jsonResponse(request, 404, { error: "not_found" });
   },
 
   async scheduled(event, env) {
