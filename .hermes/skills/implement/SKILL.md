@@ -12,6 +12,8 @@ Call the Skill tool with "tdd" where possible, at pre-agreed seams. Carve-out by
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
+If the task wires a check into CI or a workflow, load the `ci-check-verification` skill first — break what the check guards, run the full check locally, confirm it fails non-zero, restore, confirm green, then document where it runs, what it needs, and how to re-run locally. Never read a command's exit code through a pipe (`cmd | tail` reports tail's code); capture without the pipe or read `${PIPESTATUS[0]}`.
+
 Never edit files via shell heredocs (`python3 - <<'EOF'` to patch, rewrite, or transform a file) — the failure mode is a silently broken intermediate file that needs a second pass to fix. Edit with the patch/write_file tools (or an in-memory Node/Python one-liner) instead. Never derive a patch's old_string from redacted read output (`***`) — verify real bytes first.
 
 Before committing, run the linter and clear its warnings too — unused vars shipped in the first commit once (2026-12-01) and only surfaced via the pre-commit hook's output, not a failure.

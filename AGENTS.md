@@ -58,6 +58,10 @@ Not installed by default. Run `npm run setup:hooks` once after cloning — it in
 
 Lint carve-out: `@next/next/no-sync-scripts` false-positives on `type="module"` scripts (the Cloudflare beacon is the canonical case — `app/layout.tsx`). Use a scoped `eslint-disable-next-line` with the reason inline; do not widen the config or rewrite the snippet as `next/script` to please the rule.
 
+### CI checks
+
+When wiring a check into a workflow, load the `ci-check-verification` skill first — break what the check guards, run the full check locally, confirm it fails non-zero, restore, confirm green, then document where it runs and how to re-run locally. Never read a command's exit code through a pipe (`cmd | tail` reports tail's code); capture without the pipe or read `${PIPESTATUS[0]}`.
+
 ### Dev server and stale CSS
 
 After editing CSS, confirm the served stylesheet actually contains the new rule before re-checking (page HTML and `/_next/static/chunks/*.css` can both be stale under a running dev server — kill it, `rm -rf .next`, and restart). The production-mode smoke check ships with the repo: `npm run smoke` (needs `npm run build` first). It also guards a stale built stylesheet — every class defined in `app/globals.css` must survive into the built bundle, or it fails with "built stylesheet is stale".
