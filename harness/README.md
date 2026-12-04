@@ -93,8 +93,21 @@ in the compose file protects nothing — the DB is discarded.
 ## Scope
 
 This harness is deliberately separate from the local dev stack (which stays
-broken — see `docs/agents/supabase.md`) and from `npm test`. It is not part
-of the CI workflow yet; that's issue #86 (blocked by #85).
+broken — see `docs/agents/supabase.md`) and from `npm test`. It IS part of CI:
+the `harness` job in `.github/workflows/ci.yml` runs it on every pull request
+and every push to `main`, alongside the existing lint/build/test job.
+
+## CI
+
+- **Where it runs**: every PR and every push to `main` (`.github/workflows/ci.yml`,
+  job `harness`) — same triggers as the `check` job.
+- **What it needs**: GitHub-hosted `ubuntu-latest` (Docker + compose are
+  preinstalled), Node 22, a free loopback port pair. No secrets, no service
+  containers beyond the scratch stack itself — the harness fixtures are fixed
+  and the scratch DB is discarded on teardown.
+- **Re-running locally**: `npm run harness` (requires Docker). Ports must be
+  free; see Troubleshooting above. `HARNESS_KEEP=1 npm run harness` skips
+  teardown for debugging.
 
 The happy-path writes and the payment list go through the PostgREST seam
 directly (the same `/rest/v1/*` calls the Worker issues with the user's JWT).
