@@ -130,7 +130,7 @@ for (const [name, page] of Object.entries(pages)) {
 const html = pages["index.html"];
 if (html) {
   // Required SPA elements — without these the panel renders nothing useful.
-  for (const needle of ["id=\"link-form\"", "id=\"link-list\"", "id=\"panel-meta\"", "id=\"logout-button\"", "id=\"analytics-visits\"", "id=\"analytics-sources\"", "id=\"analytics-window-selector\""]) {
+  for (const needle of ["id=\"link-form\"", "id=\"link-list\"", "id=\"panel-meta\"", "id=\"logout-button\"", "id=\"analytics-visits\"", "id=\"analytics-sources\"", "id=\"analytics-window-selector\"", "id=\"analytics-chart\""]) {
     if (html.includes(needle)) ok(`has ${needle}`);
     else fail(`missing element: ${needle}`);
   }

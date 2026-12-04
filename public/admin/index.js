@@ -138,6 +138,7 @@
   var analyticsSources = document.getElementById("analytics-sources");
   var analyticsNote = document.getElementById("analytics-note");
   var analyticsWindow = document.getElementById("analytics-window");
+  var analyticsChart = document.getElementById("analytics-chart");
   var analyticsWindowButtons = Array.prototype.slice.call(document.querySelectorAll("#analytics-window-selector button"));
   var selectedWindow = "7d";
 
@@ -152,6 +153,7 @@
     if (analyticsVisits) analyticsVisits.textContent = "—";
     if (analyticsPageviews) analyticsPageviews.textContent = "—";
     if (analyticsSources) analyticsSources.innerHTML = "";
+    if (analyticsChart) analyticsChart.innerHTML = window.AdminHelpers.buildChartSvg([]);
     renderAnalyticsNote(msg);
   }
 
@@ -188,6 +190,7 @@
           ? window.AdminHelpers.buildSourcesList(sources)
           : '<li class="empty">No sources yet.</li>';
       }
+      if (analyticsChart) analyticsChart.innerHTML = window.AdminHelpers.buildChartSvg(Array.isArray(data.series) ? data.series : []);
       if (analyticsNote) { analyticsNote.hidden = true; }
     }).catch(function () {
       renderAnalyticsFailure("Could not load analytics.");

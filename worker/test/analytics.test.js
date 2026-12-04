@@ -276,3 +276,86 @@ test("GET /api/analytics?window=7d — explicit default, windowDays 7", async ()
   const body = await res.json();
   assert.equal(body.windowDays, 7);
 });
+
+test("GET /api/analytics — response carries a normalized, sorted time series", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: {
+        viewer: { accounts: [{
+          totals: [{ count: 42, sum: { visits: 19 } }],
+          topSources: [],
+          timeseries: [
+            { dimensions: { metric: "2026-12-03T00:00:00Z" }, sum: { visits: 3 }, count: 5 },
+            { dimensions: { metric: "2026-12-02T00:00:00Z" }, sum: { visits: 7 }, count: 9 },
+            { dimensions: { metric: "" }, sum: { visits: 1 }, count: 1 },
+          ],
+        }] },
+      } }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/analytics", { headers: { cookie } }),
+    ENV,
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.ok(Array.isArray(body.series), "expected a series array");
+  assert.equal(body.series.length, 2);
+  assert.deepEqual(body.series[0], { t: "2026-12-02T00:00:00Z", visits: 7, pageViews: 9 });
+  assert.deepEqual(body.series[1], { t: "2026-12-03T00:00:00Z", visits: 3, pageViews: 5 });
+});
+
+test("GET /api/analytics?window=24h — time-series grouped hourly", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: GRAPHQL_DATA }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  await worker.fetch(
+    new Request("https://worker.example/api/analytics?window=24h", { headers: { cookie } }),
+    ENV,
+  );
+  const graphql = calls.find((c) => c.url.includes("api.cloudflare.com"));
+  const sent = JSON.parse(graphql.options.body);
+  assert.match(sent.query, /datetimeHour/);
+  assert.doesNotMatch(sent.query, /datetimeDay/);
+});
+
+test("GET /api/analytics?window=7d — time-series grouped daily", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: GRAPHQL_DATA }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  await worker.fetch(
+    new Request("https://worker.example/api/analytics?window=7d", { headers: { cookie } }),
+    ENV,
+  );
+  const graphql = calls.find((c) => c.url.includes("api.cloudflare.com"));
+  const sent = JSON.parse(graphql.options.body);
+  assert.match(sent.query, /datetimeDay/);
+  assert.doesNotMatch(sent.query, /datetimeHour/);
+});
+
+test("GET /api/analytics?window=30d — time-series grouped daily", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: GRAPHQL_DATA }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  await worker.fetch(
+    new Request("https://worker.example/api/analytics?window=30d", { headers: { cookie } }),
+    ENV,
+  );
+  const graphql = calls.find((c) => c.url.includes("api.cloudflare.com"));
+  const sent = JSON.parse(graphql.options.body);
+  assert.match(sent.query, /datetimeDay/);
+});
