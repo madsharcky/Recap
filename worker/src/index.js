@@ -673,11 +673,19 @@ async function webhookStripe(request, env) {
 // The Worker is the only seam; the SPA never talks to Cloudflare directly.
 // Cloudflare's native Web Analytics numbers (visits, page views, sources) come
 // from the GraphQL Analytics API — no custom events table, no client-side
-// counters. The panel shows a 7-day window of headline numbers.
+// counters. The panel shows a selectable window of headline numbers (24h / 7d / 30d, default 7d).
 
 const CF_GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql";
-const ANALYTICS_WINDOW_DAYS = 7;
+const ANALYTICS_WINDOWS = { "24h": 1, "7d": 7, "30d": 30 };
+const ANALYTICS_DEFAULT_WINDOW_DAYS = 7;
 const TOP_SOURCES_LIMIT = 5;
+
+// Unknown or missing window keys fall back to the 7-day default — the panel
+// must always render a window, never an empty one.
+function analyticsWindowDays(url) {
+  const key = String(url.searchParams.get("window") || "").toLowerCase();
+  return ANALYTICS_WINDOWS[key] || ANALYTICS_DEFAULT_WINDOW_DAYS;
+}
 
 const ANALYTICS_QUERY = `
   query Analytics(
@@ -728,8 +736,9 @@ async function getAnalytics(request, env) {
     return jsonResponse(request, 503, { error: "analytics_not_configured" });
   }
 
+  const days = analyticsWindowDays(new URL(request.url));
   const now = new Date();
-  const start = new Date(now.getTime() - ANALYTICS_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const start = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 
   let res;
   try {
@@ -770,7 +779,7 @@ async function getAnalytics(request, env) {
     .filter((s) => s.name);
 
   return jsonResponse(request, 200, {
-    windowDays: ANALYTICS_WINDOW_DAYS,
+    windowDays: days,
     visits: totals?.sum?.visits ?? 0,
     pageViews: totals?.count ?? 0,
     sources,

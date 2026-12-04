@@ -25,6 +25,7 @@ export default function TourCard({ tour }: { tour: Tour }) {
           <strong>{c.from} {tour.referencePrice.from}</strong> {c.perPerson}
         </p>
       </div>
+      {/* eslint-disable-next-line @next/next/no-img-element -- the site is a static export (output: "export") served from Cloudflare Pages: next/image renders a plain <img> anyway, so the rule adds nothing here */}
       <img
         className="tour-card__photo"
         src={tour.photo.src}

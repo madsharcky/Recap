@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import helpers from "../public/admin/helpers.js";
 
-const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList, isLoginPath } = helpers;
+const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList, isLoginPath, windowLabel } = helpers;
 
 test("escapeHtml escapes markup characters, keeping plain text intact", () => {
   assert.equal(escapeHtml("<script>alert(1)</script>"), "&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -149,4 +149,10 @@ test("isLoginPath rejects non-login admin paths and empty input", () => {
   assert.equal(isLoginPath("/"), false);
   assert.equal(isLoginPath(""), false);
   assert.equal(isLoginPath(null), false);
+});
+
+test("windowLabel renders an hours label for 24h, days otherwise", () => {
+  assert.equal(windowLabel(1), "Last 24 hours");
+  assert.equal(windowLabel(7), "Last 7 days");
+  assert.equal(windowLabel(30), "Last 30 days");
 });

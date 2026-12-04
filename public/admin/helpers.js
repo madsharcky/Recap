@@ -64,6 +64,10 @@
     }).join("");
   }
 
+  function windowLabel(days) {
+    return days === 1 ? "Last 24 hours" : "Last " + days + " days";
+  }
+
   // True for the login page path — /admin/login, /admin/login.html, with or
   // without a trailing slash. Pages serves clean URLs, so the browser sees
   // the extensionless form; the raw filename only exists on disk.
@@ -71,7 +75,7 @@
     return /\/login(\.html)?\/?$/.test(String(pathname == null ? "" : pathname));
   }
 
-  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList, isLoginPath: isLoginPath };
+  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList, isLoginPath: isLoginPath, windowLabel: windowLabel };
   global.AdminHelpers = helpers;
   if (typeof module !== "undefined" && module.exports) module.exports = helpers;
 })(typeof window !== "undefined" ? window : globalThis);
