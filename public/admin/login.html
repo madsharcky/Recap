@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Sign in — RECAP Admin</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -26,35 +27,6 @@
 <script src="config.js"></script>
 <script src="helpers.js"></script>
 <script src="app.js"></script>
-<script>
-(function () {
-  var form = document.getElementById("login-form");
-  var error = document.getElementById("login-error");
-  var button = document.getElementById("submit-button");
-  if (!window.AdminApi) return;
-
-  // Already signed in? Skip the form.
-  window.AdminApi.api("/api/auth/session").then(function (session) {
-    if (session && session.ok) window.location.assign("./");
-  });
-
-  form.addEventListener("submit", async function (event) {
-    event.preventDefault();
-    error.hidden = true;
-    button.disabled = true;
-    var formData = new FormData(form);
-    var res = await window.AdminApi.api("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email: formData.get("email"), password: formData.get("password") }),
-    });
-    button.disabled = false;
-    if (res && res.ok) {
-      window.location.assign("./");
-      return;
-    }
-    error.hidden = false;
-  });
-})();
-</script>
+<script src="login.js"></script>
 </body>
 </html>

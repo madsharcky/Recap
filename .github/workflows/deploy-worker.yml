@@ -1,0 +1,37 @@
+name: deploy-worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy Worker
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler deploy
+
+      - name: Verify deployed Worker
+        run: |
+          set -euo pipefail
+          BASE="https://recap-worker.jonathan-497.workers.dev"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS --max-time 10 "$BASE/health" > /tmp/health.json; then break; fi
+            if [ "$i" = "10" ]; then echo "FAIL: /health not reachable after deploy"; exit 1; fi
+            echo "attempt $i failed; retrying in 5s..."; sleep 5
+          done
+          cat /tmp/health.json
+          node -e "const j=require('/tmp/health.json'); if(j.ok!==true) process.exit(1)"
+          echo PASS: /health
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$BASE/api/auth/session")
+          if [ "$CODE" != "401" ]; then echo "FAIL: expected /api/auth/session to be 401, got $CODE"; exit 1; fi
+          echo PASS: /api/auth/session returns 401 (unauthenticated)
