@@ -136,3 +136,13 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 @media (max-width: 560px) {
   .analytics-grid { grid-template-columns: 1fr 1fr; }
 }
+
+/* Analytics time-series chart (issue #90) */
+.analytics-chart-legend { display: flex; gap: 1rem; margin: 0.5rem 0 0.15rem; font-size: 0.78rem; color: #555; }
+.analytics-chart-legend span::before { content: ""; display: inline-block; width: 0.7rem; height: 0.2rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: middle; }
+.analytics-chart-legend .legend-visits::before { background: #cd6100; }
+.analytics-chart-legend .legend-pageviews::before { background: #8a8a85; }
+.analytics-chart { margin: 0 0 0.5rem; background: #fff; border: 1px solid #e2e2dd; border-radius: 8px; padding: 0.5rem; }
+.analytics-chart svg { display: block; width: 100%; height: auto; }
+.analytics-chart .chart-dot.visits { fill: #cd6100; }
+.analytics-chart .chart-dot.pageviews { fill: #8a8a85; }

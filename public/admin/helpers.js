@@ -64,6 +64,50 @@
     }).join("");
   }
 
+  // Inline SVG line chart for two series over time (visits + page views).
+  // Pure string building — the caller owns the container. Both series share a
+  // 0..max scale; one .visits polyline (brand orange) and one .pageviews
+  // polyline (neutral gray), with a <title> per point for a11y tooltips.
+  function buildChartSvg(series) {
+    var W = 480, H = 220;
+    var PAD = { top: 16, right: 16, bottom: 26, left: 16 };
+    var pts = (Array.isArray(series) ? series : [])
+      .filter((p) => p && typeof p.t === "string" && p.t.length > 0)
+      .map((p) => ({ t: p.t, visits: Number(p.visits) || 0, pageViews: Number(p.pageViews) || 0 }));
+    var innerW = W - PAD.left - PAD.right;
+    var innerH = H - PAD.top - PAD.bottom;
+
+    if (pts.length === 0) {
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="No data" xmlns="http://www.w3.org/2000/svg">'
+        + '<text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" fill="#777">No data</text></svg>';
+    }
+
+    var maxV = Math.max(1, Math.max.apply(null, pts.map((p) => Math.max(p.visits, p.pageViews))));
+    var n = pts.length;
+    function x(i) {
+      return n === 1 ? PAD.left + innerW / 2 : PAD.left + (i / (n - 1)) * innerW;
+    }
+    function y(v) {
+      return PAD.top + (1 - v / maxV) * innerH;
+    }
+    function ptsFor(key) {
+      return pts.map((p, i) => x(i).toFixed(2) + "," + y(p[key]).toFixed(2)).join(" ");
+    }
+    var dots = pts.map((p, i) =>
+      '<g><title>' + escapeHtml(p.t) + ' — ' + p.visits + ' visits, ' + p.pageViews + ' page views</title>'
+      + '<circle class="chart-dot visits" cx="' + x(i).toFixed(2) + '" cy="' + y(p.visits).toFixed(2) + '" r="2.5"/>'
+      + '<circle class="chart-dot pageviews" cx="' + x(i).toFixed(2) + '" cy="' + y(p.pageViews).toFixed(2) + '" r="2.0"/>'
+      + '</g>'
+    ).join("");
+
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Visits and page views over time" xmlns="http://www.w3.org/2000/svg">'
+      + '<line class="chart-axis" x1="' + PAD.left + '" y1="' + (H - PAD.bottom) + '" x2="' + (W - PAD.right) + '" y2="' + (H - PAD.bottom) + '" stroke="#e2e2dd" stroke-width="1"/>'
+      + '<polyline class="chart-line pageviews" points="' + ptsFor("pageViews") + '" fill="none" stroke="#8a8a85" stroke-width="1.5"/>'
+      + '<polyline class="chart-line visits" points="' + ptsFor("visits") + '" fill="none" stroke="#cd6100" stroke-width="2"/>'
+      + dots
+      + '</svg>';
+  }
+
   function windowLabel(days) {
     return days === 1 ? "Last 24 hours" : "Last " + days + " days";
   }
@@ -75,7 +119,7 @@
     return /\/login(\.html)?\/?$/.test(String(pathname == null ? "" : pathname));
   }
 
-  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList, isLoginPath: isLoginPath, windowLabel: windowLabel };
+  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList, buildChartSvg: buildChartSvg, isLoginPath: isLoginPath, windowLabel: windowLabel };
   global.AdminHelpers = helpers;
   if (typeof module !== "undefined" && module.exports) module.exports = helpers;
 })(typeof window !== "undefined" ? window : globalThis);
