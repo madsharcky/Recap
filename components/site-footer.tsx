@@ -10,8 +10,9 @@ import { CONTACTS } from "@/lib/content";
   Placeholder contacts (brief Q18: the official contacts arrive before launch):
   the social links and the WhatsApp element are stand-ins, marked data-placeholder,
   never a real-format number or address (CODING_STANDARDS). The values come from
-  the content module. The legal row carries the brand, the year and the social
-  links — no line about the placeholder state.
+  the content module. The legal row carries the brand, the year, the credit
+  line, the small admin entry and the social links — no line about the placeholder state.
+  The admin entry is the owner's tool, same quiet treatment as the credit line.
 */
 
 const YEAR = new Date().getFullYear();
@@ -100,6 +101,7 @@ export default function SiteFooter() {
           <div className="footer__legal">
             <span>&copy; {YEAR} RECAP Tours and Travel</span>
             <Link className="credits" href="/credits">Photographs via Wikimedia Commons</Link>
+            <Link className="admin-link" href="/admin/">Admin</Link>
             <div className="socials">
               <a
                 href={CONTACTS.instagram.href}
