@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import helpers from "../public/admin/helpers.js";
 
-const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList, buildCountriesList, isLoginPath, windowLabel } = helpers;
+const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList, buildCountriesList, buildPagesList, isLoginPath, windowLabel } = helpers;
 
 test("escapeHtml escapes markup characters, keeping plain text intact", () => {
   assert.equal(escapeHtml("<script>alert(1)</script>"), "&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -139,6 +139,34 @@ test("buildCountriesList renders a ranked country list with visit counts", () =>
   assert.match(html, /Germany/);
   assert.match(html, /3/);
   assert.match(html, /analytics-country/);
+});
+
+test("buildPagesList renders a ranked page-path list with visit counts", () => {
+  const html = buildPagesList([
+    { name: "/tours", visits: 15 },
+    { name: "/about", visits: 4 },
+  ]);
+  assert.match(html, /\/tours/);
+  assert.match(html, /15/);
+  assert.match(html, /\/about/);
+  assert.match(html, /4/);
+  assert.match(html, /analytics-page/);
+});
+
+test("buildPagesList escapes markup in page paths (XSS)", () => {
+  const html = buildPagesList([{ name: '<script>alert(1)</script>', visits: 1 }]);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /&lt;script&gt;/);
+});
+
+test("buildPagesList with no pages returns an empty string", () => {
+  assert.equal(buildPagesList([]), "");
+  assert.equal(buildPagesList(null), "");
+});
+
+test("buildPagesList tolerates malformed rows", () => {
+  const html = buildPagesList([{ name: "", visits: "nope" }]);
+  assert.match(html, />0</);
 });
 
 test("buildCountriesList escapes markup in country names (XSS)", () => {

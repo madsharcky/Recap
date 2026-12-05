@@ -137,6 +137,7 @@
   var analyticsPageviews = document.getElementById("analytics-pageviews");
   var analyticsSources = document.getElementById("analytics-sources");
   var analyticsCountries = document.getElementById("analytics-countries");
+  var analyticsPages = document.getElementById("analytics-pages");
   var analyticsNote = document.getElementById("analytics-note");
   var analyticsWindow = document.getElementById("analytics-window");
   var analyticsChart = document.getElementById("analytics-chart");
@@ -155,6 +156,7 @@
     if (analyticsPageviews) analyticsPageviews.textContent = "—";
     if (analyticsSources) analyticsSources.innerHTML = "";
     if (analyticsCountries) analyticsCountries.innerHTML = "";
+    if (analyticsPages) analyticsPages.innerHTML = "";
     if (analyticsChart) analyticsChart.innerHTML = window.AdminHelpers.buildChartSvg([]);
     renderAnalyticsNote(msg);
   }
@@ -171,6 +173,7 @@
     if (analyticsPageviews) analyticsPageviews.textContent = "—";
     if (analyticsSources) analyticsSources.innerHTML = "";
     if (analyticsCountries) analyticsCountries.innerHTML = "";
+    if (analyticsPages) analyticsPages.innerHTML = "";
     if (analyticsNote) analyticsNote.hidden = true;
     analyticsWindowButtons.forEach(function (btn) { btn.disabled = true; });
   }
@@ -220,6 +223,12 @@
         analyticsCountries.innerHTML = countries.length
           ? window.AdminHelpers.buildCountriesList(countries)
           : '<li class="empty">No countries yet.</li>';
+      }
+      var pages = Array.isArray(data.pages) ? data.pages : [];
+      if (analyticsPages) {
+        analyticsPages.innerHTML = pages.length
+          ? window.AdminHelpers.buildPagesList(pages)
+          : '<li class="empty">No pages yet.</li>';
       }
       if (analyticsChart) analyticsChart.innerHTML = window.AdminHelpers.buildChartSvg(Array.isArray(data.series) ? data.series : []);
       if (analyticsNote) { analyticsNote.hidden = true; }

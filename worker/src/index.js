@@ -680,6 +680,7 @@ const ANALYTICS_WINDOWS = { "24h": 1, "7d": 7, "30d": 30 };
 const ANALYTICS_DEFAULT_WINDOW_DAYS = 7;
 const TOP_SOURCES_LIMIT = 5;
 const TOP_COUNTRIES_LIMIT = 5;
+const TOP_PAGES_LIMIT = 5;
 
 // Unknown or missing window keys fall back to the 7-day default — the panel
 // must always render a window, never an empty one.
@@ -801,6 +802,19 @@ function analyticsQuery(days) {
           sum { visits }
           dimensions { metric: countryName }
         }
+        topPages: rumPageloadEventsAdaptiveGroups(
+          filter: {
+            AND: [
+              { datetime_geq: $datetimeStart, datetime_leq: $datetimeEnd }
+              { siteTag: $siteTag }
+            ]
+          }
+          limit: ${TOP_PAGES_LIMIT}
+          orderBy: [sum_visits_DESC]
+        ) {
+          sum { visits }
+          dimensions { metric: requestPath }
+        }
         timeseries: rumPageloadEventsAdaptiveGroups(
           filter: {
             AND: [
@@ -879,6 +893,7 @@ async function fetchAnalyticsChunk(env, start, end) {
     totals: account?.totals?.[0],
     sources: Array.isArray(account?.topSources) ? account.topSources : [],
     countries: Array.isArray(account?.topCountries) ? account.topCountries : [],
+    pages: Array.isArray(account?.topPages) ? account.topPages : [],
     timeseries: Array.isArray(account?.timeseries) ? account.timeseries : [],
   };
 }
@@ -904,6 +919,7 @@ async function getAnalytics(request, env) {
 
   const sourceMap = new Map();
   const countryMap = new Map();
+  const pageMap = new Map();
   let visits = 0;
   let pageViews = 0;
   let hourlySeries = [];
@@ -919,6 +935,10 @@ async function getAnalytics(request, env) {
     for (const row of r.countries) {
       const name = row?.dimensions?.metric || "(unknown)";
       countryMap.set(name, (countryMap.get(name) || 0) + (row?.sum?.visits ?? 0));
+    }
+    for (const row of r.pages) {
+      const name = row?.dimensions?.metric || "(unknown)";
+      pageMap.set(name, (pageMap.get(name) || 0) + (row?.sum?.visits ?? 0));
     }
     for (const row of r.timeseries) {
       const t = row?.dimensions?.metric;
@@ -937,6 +957,11 @@ async function getAnalytics(request, env) {
     .sort((a, b) => b.visits - a.visits)
     .slice(0, TOP_COUNTRIES_LIMIT);
 
+  const pages = Array.from(pageMap.entries())
+    .map(([name, v]) => ({ name, visits: v }))
+    .sort((a, b) => b.visits - a.visits)
+    .slice(0, TOP_PAGES_LIMIT);
+
   // One { t, visits, pageViews } point per bin, sorted oldest-first. The
   // 7d/30d windows aggregate hourly bins into daily bins here so the panel
   // always gets one point per day (the 24h window keeps hourly granularity).
@@ -949,6 +974,7 @@ async function getAnalytics(request, env) {
     pageViews,
     sources,
     countries,
+    pages,
     series,
   });
 }
