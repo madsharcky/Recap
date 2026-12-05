@@ -186,3 +186,47 @@ test("buildChartSvg renders a placeholder for an empty or invalid series", () =>
     assert.doesNotMatch(svg, /<polyline/);
   }
 });
+
+// Minimal XML well-formedness assertion for the generated SVG — dependency-free:
+// every start tag must close with the same tag name in order. This is the check
+// that would have caught the bare <title> nested directly inside <svg>.
+function assertWellFormedSvg(svg) {
+  const tokenRe = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*?)(\/?)>/g;
+  const stack = [];
+  let m;
+  while ((m = tokenRe.exec(svg)) !== null) {
+    const [, slash, name, , selfClosing] = m;
+    if (slash === "/") {
+      const top = stack.pop();
+      assert.ok(top, `unexpected closing tag </${name}> — unbalanced markup`);
+      assert.equal(top, name, `mismatched closing tag </${name}> — expected </${top}>`);
+    } else if (selfClosing === "/") {
+      // self-closing — nothing to push
+    } else {
+      stack.push(name);
+    }
+  }
+  assert.deepEqual(stack, [], `unclosed tags: ${stack.join(", ")}`);
+}
+
+test("buildChartSvg emits well-formed SVG (balanced tags, valid nesting)", () => {
+  const svg = helpers.buildChartSvg([
+    { t: "2026-12-01T00:00:00Z", visits: 3, pageViews: 7 },
+    { t: "2026-12-02T00:00:00Z", visits: 9, pageViews: 4 },
+    { t: "2026-12-03T00:00:00Z", visits: 5, pageViews: 11 },
+  ]);
+  assertWellFormedSvg(svg);
+  const empty = helpers.buildChartSvg([]);
+  assertWellFormedSvg(empty);
+});
+
+test("assertWellFormedSvg rejects unbalanced markup", () => {
+  // unclosed tag
+  assert.throws(() => assertWellFormedSvg('<svg><polyline points="0,0 1,1"></svg>'), /mismatched|unclosed/);
+  // mismatched pair
+  assert.throws(() => assertWellFormedSvg('<svg><g></svg></g>'), /mismatched|unbalanced/);
+  // a bare <title> inside <svg> IS valid SVG — the parser must not reject it
+  assertWellFormedSvg('<svg><title>headline</title><polyline points="0,0 1,1"/></svg>');
+  // properly-scoped <title> never fails
+  assertWellFormedSvg('<svg><g><title>ok</title><circle cx="1" cy="1" r="2"/></g></svg>');
+});

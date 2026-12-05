@@ -64,13 +64,25 @@
     }).join("");
   }
 
+  // Short x-axis label: "Dec 4" for daily bins (00:00), "Dec 4 14:00" otherwise.
+  function shortTick(t) {
+    var d = new Date(t);
+    if (isNaN(d)) return String(t);
+    var days = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    var label = days[d.getUTCMonth()] + " " + d.getUTCDate();
+    var hh = d.getUTCHours();
+    if (hh !== 0 || d.getUTCMinutes() !== 0) label += " " + String(hh).padStart(2, "0") + ":00";
+    return label;
+  }
+
   // Inline SVG line chart for two series over time (visits + page views).
   // Pure string building — the caller owns the container. Both series share a
   // 0..max scale; one .visits polyline (brand orange) and one .pageviews
   // polyline (neutral gray), with a <title> per point for a11y tooltips.
+  // Named axes: y title "Visits / page views", x title "Date", tick labels on both.
   function buildChartSvg(series) {
-    var W = 480, H = 220;
-    var PAD = { top: 16, right: 16, bottom: 26, left: 16 };
+    var W = 480, H = 240;
+    var PAD = { top: 18, right: 16, bottom: 44, left: 56 };
     var pts = (Array.isArray(series) ? series : [])
       .filter((p) => p && typeof p.t === "string" && p.t.length > 0)
       .map((p) => ({ t: p.t, visits: Number(p.visits) || 0, pageViews: Number(p.pageViews) || 0 }));
@@ -100,11 +112,31 @@
       + '</g>'
     ).join("");
 
+    // y-axis: 0 / mid / max ticks, with gridlines and labels.
+    var midV = Math.round(maxV / 2);
+    var yTicks = [0, midV, maxV].filter((v, i, arr) => arr.indexOf(v) === i);
+    var yTickEls = yTicks.map((v) =>
+      '<line class="chart-grid" x1="' + PAD.left + '" y1="' + y(v).toFixed(2) + '" x2="' + (W - PAD.right) + '" y2="' + y(v).toFixed(2) + '" stroke="#e8e6df" stroke-width="1"/>'
+      + '<text class="chart-tick" x="' + (PAD.left - 6) + '" y="' + (y(v) + 3.5).toFixed(2) + '" text-anchor="end" font-family="system-ui, sans-serif" font-size="10" fill="#777">' + v + '</text>'
+    ).join("");
+
+    // x-axis: tick labels at the first, middle (if distinct) and last bins.
+    var labelIdx = [0, Math.floor((n - 1) / 2), n - 1].filter((i, idx, arr) => arr.indexOf(i) === idx);
+    var xTickEls = labelIdx.map((i) =>
+      '<text class="chart-tick" x="' + x(i).toFixed(2) + '" y="' + (H - PAD.bottom + 14) + '" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#777">' + escapeHtml(shortTick(pts[i].t)) + '</text>'
+    ).join("");
+    var xAxisTitle = '<text class="chart-axis-title" x="' + (PAD.left + innerW / 2).toFixed(2) + '" y="' + (H - 4) + '" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#555">Date</text>';
+    var yAxisTitle = '<text class="chart-axis-title" x="-' + (PAD.top + innerH / 2).toFixed(2) + '" y="14" text-anchor="middle" transform="rotate(-90)" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#555">Visits / page views</text>';
+
     return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Visits and page views over time" xmlns="http://www.w3.org/2000/svg">'
-      + '<line class="chart-axis" x1="' + PAD.left + '" y1="' + (H - PAD.bottom) + '" x2="' + (W - PAD.right) + '" y2="' + (H - PAD.bottom) + '" stroke="#e2e2dd" stroke-width="1"/>'
+      + yTickEls
+      + '<line class="chart-axis" x1="' + PAD.left + '" y1="' + (H - PAD.bottom) + '" x2="' + (W - PAD.right) + '" y2="' + (H - PAD.bottom) + '" stroke="#a8a49a" stroke-width="1"/>'
       + '<polyline class="chart-line pageviews" points="' + ptsFor("pageViews") + '" fill="none" stroke="#8a8a85" stroke-width="1.5"/>'
       + '<polyline class="chart-line visits" points="' + ptsFor("visits") + '" fill="none" stroke="#cd6100" stroke-width="2"/>'
       + dots
+      + xTickEls
+      + xAxisTitle
+      + yAxisTitle
       + '</svg>';
   }
 
