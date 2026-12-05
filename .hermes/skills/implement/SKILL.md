@@ -8,7 +8,7 @@ Implement the work described by the user in the spec or tickets.
 
 If the user passes a ticket reference, fetch it from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
 
-Call the Skill tool with "tdd" where possible, at pre-agreed seams. Carve-out by surface: for admin-SPA/static-file changes (public/admin/, public/_headers, scripts/admin-export.mjs, scripts/smoke.mjs) the seam is the check:admin/smoke assertion — write the failing assertion first, then implement, then watch it pass. For worker/API changes the seam is the test in worker/test/.
+Call the Skill tool with "tdd" before writing any test, and follow it at the pre-agreed seams. The seams are the surfaces the issue touches, agreed before the first failing test: for admin-SPA/static-file changes (public/admin/, public/_headers, scripts/admin-export.mjs, scripts/smoke.mjs) the seam is the check:admin/smoke assertion; for worker/API changes the seam is the test in worker/test/. Do not write an assertion until the seam is named and the tdd loop (red before green, one slice at a time) is in force. A hybrid (worker + SPA) names both seams up front.
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
