@@ -157,6 +157,26 @@
     renderAnalyticsNote(msg);
   }
 
+  // Show a spinner placeholder in the chart while a refresh is in flight —
+  // from the button press until the data is rendered (and on first load).
+  // Window buttons are disabled for the duration so clicks can't race.
+  function showAnalyticsLoading() {
+    if (analyticsChart) {
+      analyticsChart.innerHTML = '<div class="analytics-chart-loading" role="status"><span class="analytics-chart-spinner" aria-hidden="true"></span><span class="analytics-chart-loading-label">Loading…</span></div>';
+      analyticsChart.setAttribute("aria-busy", "true");
+    }
+    if (analyticsVisits) analyticsVisits.textContent = "—";
+    if (analyticsPageviews) analyticsPageviews.textContent = "—";
+    if (analyticsSources) analyticsSources.innerHTML = "";
+    if (analyticsNote) analyticsNote.hidden = true;
+    analyticsWindowButtons.forEach(function (btn) { btn.disabled = true; });
+  }
+
+  function hideAnalyticsLoading() {
+    if (analyticsChart) analyticsChart.removeAttribute("aria-busy");
+    analyticsWindowButtons.forEach(function (btn) { btn.disabled = false; });
+  }
+
   function setWindow(key) {
     selectedWindow = key;
     analyticsWindowButtons.forEach(function (btn) {
@@ -167,7 +187,9 @@
   }
 
   function refreshAnalytics() {
+    showAnalyticsLoading();
     return window.AdminApi.api("/api/analytics?window=" + encodeURIComponent(selectedWindow)).then(function (res) {
+      hideAnalyticsLoading();
       if (res && res.unreachable) {
         renderAnalyticsFailure("Could not load analytics — the Worker is unreachable.");
         return;
@@ -193,6 +215,7 @@
       if (analyticsChart) analyticsChart.innerHTML = window.AdminHelpers.buildChartSvg(Array.isArray(data.series) ? data.series : []);
       if (analyticsNote) { analyticsNote.hidden = true; }
     }).catch(function () {
+      hideAnalyticsLoading();
       renderAnalyticsFailure("Could not load analytics.");
     });
   }
