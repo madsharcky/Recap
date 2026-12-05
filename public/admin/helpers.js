@@ -64,6 +64,16 @@
     }).join("");
   }
 
+  // One <li> per analytics country (RUM countryName dimension). Pure string building.
+  function buildCountriesList(countries) {
+    if (!Array.isArray(countries) || countries.length === 0) return "";
+    return countries.map(function (c) {
+      var name = c && c.name ? String(c.name) : "(unknown)";
+      var visits = c && typeof c.visits === "number" && Number.isFinite(c.visits) ? c.visits : 0;
+      return '<li class="analytics-country"><span class="analytics-country-name">' + escapeHtml(name) + '</span><span class="analytics-country-visits">' + escapeHtml(String(visits)) + '</span></li>';
+    }).join("");
+  }
+
   // Short x-axis label: "Dec 4" for daily bins (00:00), "Dec 4 14:00" otherwise.
   function shortTick(t) {
     var d = new Date(t);
@@ -163,7 +173,7 @@
     return /\/login(\.html)?\/?$/.test(String(pathname == null ? "" : pathname));
   }
 
-  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList, buildChartSvg: buildChartSvg, isLoginPath: isLoginPath, windowLabel: windowLabel };
+  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList, buildCountriesList: buildCountriesList, buildChartSvg: buildChartSvg, isLoginPath: isLoginPath, windowLabel: windowLabel };
   global.AdminHelpers = helpers;
   if (typeof module !== "undefined" && module.exports) module.exports = helpers;
 })(typeof window !== "undefined" ? window : globalThis);
