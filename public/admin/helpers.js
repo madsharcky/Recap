@@ -54,13 +54,43 @@
     return html;
   }
 
+  // Friendly labels for known referrer hosts. Matched against the lowercased
+  // host (or exact short host like wa.me); `google.*` covers google.com and
+  // every google subdomain/tld. Unknown hosts fall back to the raw host name.
+  var SOURCE_LABELS = [
+    { match: /^((.+\.)?)instagram\.com$/, label: "Instagram" },
+    { match: /^((.+\.)?)whatsapp\.com$/, label: "WhatsApp" },
+    { match: /^wa\.me$/, label: "WhatsApp" },
+    { match: /^((.+\.)?)google\.([a-z.]{2,})$/, label: "Google" },
+    { match: /^((.+\.)?)facebook\.com$/, label: "Facebook" },
+    { match: /^((.+\.)?)youtube\.com$/, label: "YouTube" },
+    { match: /^((.+\.)?)twitter\.com$/, label: "X" },
+    { match: /^((.+\.)?)x\.com$/, label: "X" },
+    { match: /^((.+\.)?)tiktok\.com$/, label: "TikTok" },
+    { match: /^((.+\.)?)linkedin\.com$/, label: "LinkedIn" },
+  ];
+
+  function sourceLabel(host) {
+    var h = String(host == null ? "" : host).trim().toLowerCase();
+    if (!h) return "(direct)";
+    if (h === "(direct)") return "(direct)";
+    for (var i = 0; i < SOURCE_LABELS.length; i++) {
+      if (SOURCE_LABELS[i].match.test(h)) return SOURCE_LABELS[i].label;
+    }
+    return h;
+  }
+
   // One <li> per analytics source (referrer host). Pure string building.
   function buildSourcesList(sources) {
     if (!Array.isArray(sources) || sources.length === 0) return "";
     return sources.map(function (s) {
-      var name = s && s.name ? String(s.name) : "(direct)";
+      var raw = s && s.name ? String(s.name) : "(direct)";
       var visits = s && typeof s.visits === "number" && Number.isFinite(s.visits) ? s.visits : 0;
-      return '<li class="analytics-source"><span class="analytics-source-name">' + escapeHtml(name) + '</span><span class="analytics-source-visits">' + escapeHtml(String(visits)) + '</span></li>';
+      var label = sourceLabel(raw);
+      var hint = label !== raw && label !== "(direct)"
+        ? '<span class="analytics-source-hint">' + escapeHtml(raw) + '</span>'
+        : "";
+      return '<li class="analytics-source"><span class="analytics-source-name">' + escapeHtml(label) + hint + '</span><span class="analytics-source-visits">' + escapeHtml(String(visits)) + '</span></li>';
     }).join("");
   }
 
