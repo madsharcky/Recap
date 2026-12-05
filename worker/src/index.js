@@ -695,6 +695,34 @@ function hourlyTimeseriesLimit(days) {
   return days * 24; // worst case: one non-empty hour per hour in the window
 }
 
+// Merge hourly bins into one point per hour for the last 24 hours (t = hour
+// start, UTC) — filling empty hours with 0-visit points so the chart always
+// spans the window and a window with no data renders the flat line at 0.
+function fillHourlyBins(points) {
+  const merged = new Map();
+  for (const p of points) {
+    const startOfHour = new Date(p.t);
+    startOfHour.setUTCMinutes(0, 0, 0);
+    const iso = startOfHour.toISOString().slice(0, 13) + ":00:00Z";
+    const existing = merged.get(iso);
+    if (existing) {
+      existing.visits += p.visits;
+      existing.pageViews += p.pageViews;
+    } else {
+      merged.set(iso, { t: iso, visits: p.visits, pageViews: p.pageViews });
+    }
+  }
+  const end = new Date();
+  end.setUTCMinutes(0, 0, 0);
+  const start = new Date(end.getTime() - 23 * 60 * 60 * 1000);
+  const series = [];
+  for (let t = start.getTime(); t <= end.getTime(); t += 60 * 60 * 1000) {
+    const iso = new Date(t).toISOString().slice(0, 13) + ":00:00Z";
+    series.push(merged.get(iso) || { t: iso, visits: 0, pageViews: 0 });
+  }
+  return series;
+}
+
 // Merge hourly bins into UTC daily bins (t = day start), summing visits and
 // page views — then emit one point per day for the WHOLE window (days
 // without data become 0-visit points) so the graph always spans the window and
@@ -888,7 +916,7 @@ async function getAnalytics(request, env) {
   // 7d/30d windows aggregate hourly bins into daily bins here so the panel
   // always gets one point per day (the 24h window keeps hourly granularity).
   hourlySeries.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
-  const series = days <= 1 ? hourlySeries : aggregateDailyBins(hourlySeries, days);
+  const series = days <= 1 ? fillHourlyBins(hourlySeries) : aggregateDailyBins(hourlySeries, days);
 
   return jsonResponse(request, 200, {
     windowDays: days,

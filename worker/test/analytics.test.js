@@ -221,6 +221,38 @@ test("GET /api/analytics?window=24h — 200, windowDays 1, start ~24h back", asy
   assert.ok(spanDays > 0.9 && spanDays <= 1.05, `expected ~24h window, got ${spanDays} days`);
 });
 
+test("GET /api/analytics?window=24h — series spans 24 hourly bins", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: {
+        viewer: { accounts: [{
+          totals: [{ count: 4, sum: { visits: 2 } }],
+          topSources: [],
+          timeseries: [
+            { dimensions: { metric: new Date(Date.now() - 60 * 60 * 1000).toISOString() }, sum: { visits: 3 }, count: 2 },
+          ],
+        }] },
+      } }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/analytics?window=24h", { headers: { cookie } }),
+    ENV,
+  );
+  const body = await res.json();
+  assert.equal(body.windowDays, 1);
+  assert.equal(body.series.length, 24);
+  const nonZero = body.series.filter((p) => p.visits > 0);
+  assert.equal(nonZero.length, 1);
+  assert.deepEqual(nonZero[0], { t: new Date(Date.now() - 60 * 60 * 1000).toISOString().slice(0, 13) + ":00:00Z", visits: 3, pageViews: 2 });
+  // one point per hour, zero-filled
+  const keys = body.series.map((p) => p.t.slice(0, 13));
+  assert.equal(new Set(keys).size, 24);
+  assert.ok(body.series.every((p) => typeof p.visits === "number" && typeof p.pageViews === "number"));
+});
+
 test("GET /api/analytics?window=30d — 200, windowDays 30, per-day segments", async () => {
   stubFetch((url) => {
     if (url.includes("api.cloudflare.com")) {

@@ -120,11 +120,23 @@
       + '<text class="chart-tick" x="' + (PAD.left - 6) + '" y="' + (y(v) + 3.5).toFixed(2) + '" text-anchor="end" font-family="system-ui, sans-serif" font-size="10" fill="#777">' + v + '</text>'
     ).join("");
 
-    // x-axis: tick labels at the first, middle (if distinct) and last bins.
-    var labelIdx = [0, Math.floor((n - 1) / 2), n - 1].filter((i, idx, arr) => arr.indexOf(i) === idx);
-    var xTickEls = labelIdx.map((i) =>
-      '<text class="chart-tick" x="' + x(i).toFixed(2) + '" y="' + (H - PAD.bottom + 14) + '" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#777">' + escapeHtml(shortTick(pts[i].t)) + '</text>'
-    ).join("");
+    // x-axis: label every bin for small series, otherwise every Nth bin so
+    // ~7 labels fit the width. First and last labels are edge-anchored so the
+    // outer labels never clip past the viewBox.
+    var labelIdx;
+    if (n <= 9) {
+      labelIdx = pts.map(function (_, i) { return i; });
+    } else {
+      var step = Math.ceil(n / 7);
+      labelIdx = [];
+      for (var i = 0; i < n; i += step) labelIdx.push(i);
+      if (labelIdx[labelIdx.length - 1] !== n - 1) labelIdx.push(n - 1);
+    }
+    var xTickEls = labelIdx.map((i) => {
+      var anchor = i === 0 ? "start" : (i === n - 1 ? "end" : "middle");
+      var tx = i === 0 ? PAD.left : (i === n - 1 ? W - PAD.right : x(i));
+      return '<text class="chart-tick" x="' + tx.toFixed(2) + '" y="' + (H - PAD.bottom + 14) + '" text-anchor="' + anchor + '" font-family="system-ui, sans-serif" font-size="10" fill="#777">' + escapeHtml(shortTick(pts[i].t)) + '</text>';
+    }).join("");
     var xAxisTitle = '<text class="chart-axis-title" x="' + (PAD.left + innerW / 2).toFixed(2) + '" y="' + (H - 4) + '" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#555">Date</text>';
     var yAxisTitle = '<text class="chart-axis-title" x="-' + (PAD.top + innerH / 2).toFixed(2) + '" y="14" text-anchor="middle" transform="rotate(-90)" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#555">Visits / page views</text>';
 
