@@ -286,3 +286,36 @@ test("assertWellFormedSvg rejects unbalanced markup", () => {
   // properly-scoped <title> never fails
   assertWellFormedSvg('<svg><g><title>ok</title><circle cx="1" cy="1" r="2"/></g></svg>');
 });
+
+test("buildSourcesList shows a friendly label for known hosts, keeping the raw host as a hint", () => {
+  const html = buildSourcesList([
+    { name: "instagram.com", visits: 9 },
+    { name: "wa.me", visits: 4 },
+    { name: "whatsapp.com", visits: 2 },
+    { name: "google.co.ke", visits: 7 },
+  ]);
+  assert.match(html, /Instagram/);
+  assert.match(html, /WhatsApp/);
+  assert.match(html, /Google/);
+  assert.match(html, /instagram\.com/);
+  assert.match(html, /wa\.me/);
+  assert.match(html, /whatsapp\.com/);
+  assert.match(html, /google\.co\.ke/);
+});
+
+test("buildSourcesList maps google.* subdomains to Google", () => {
+  const html = buildSourcesList([{ name: "google.com", visits: 1 }, { name: "news.google.com", visits: 2 }]);
+  assert.match(html, /Google/);
+  assert.match(html, /google\.com/);
+  assert.match(html, /news\.google\.com/);
+});
+
+test("buildSourcesList falls back to the raw host for unknown sources", () => {
+  const html = buildSourcesList([{ name: "example.com", visits: 3 }]);
+  assert.match(html, /example\.com/);
+});
+
+test("buildSourcesList keeps (direct) as-is", () => {
+  const html = buildSourcesList([{ name: "(direct)", visits: 5 }]);
+  assert.match(html, /\(direct\)/);
+});
