@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import helpers from "../public/admin/helpers.js";
 
-const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList, isLoginPath, windowLabel } = helpers;
+const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList, buildCountriesList, isLoginPath, windowLabel } = helpers;
 
 test("escapeHtml escapes markup characters, keeping plain text intact", () => {
   assert.equal(escapeHtml("<script>alert(1)</script>"), "&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -127,6 +127,34 @@ test("buildSourcesList escapes source names (XSS)", () => {
 test("buildSourcesList with no sources returns an empty string", () => {
   assert.equal(buildSourcesList([]), "");
   assert.equal(buildSourcesList(null), "");
+});
+
+test("buildCountriesList renders a ranked country list with visit counts", () => {
+  const html = buildCountriesList([
+    { name: "Kenya", visits: 12 },
+    { name: "Germany", visits: 3 },
+  ]);
+  assert.match(html, /Kenya/);
+  assert.match(html, /12/);
+  assert.match(html, /Germany/);
+  assert.match(html, /3/);
+  assert.match(html, /analytics-country/);
+});
+
+test("buildCountriesList escapes markup in country names (XSS)", () => {
+  const html = buildCountriesList([{ name: '<script>alert(1)</script>', visits: 1 }]);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /&lt;script&gt;/);
+});
+
+test("buildCountriesList with no countries returns an empty string", () => {
+  assert.equal(buildCountriesList([]), "");
+  assert.equal(buildCountriesList(null), "");
+});
+
+test("buildCountriesList tolerates malformed rows", () => {
+  const html = buildCountriesList([{ name: "", visits: "nope" }]);
+  assert.match(html, />0</);
 });
 
 test("buildSourcesList renders a direct source with a zero count for malformed rows", () => {

@@ -33,6 +33,10 @@ const GRAPHQL_DATA = {
         { sum: { visits: 9 }, dimensions: { metric: "google.com" } },
         { sum: { visits: 4 }, dimensions: { metric: "facebook.com" } },
       ],
+      topCountries: [
+        { sum: { visits: 7 }, dimensions: { metric: "Kenya" } },
+        { sum: { visits: 2 }, dimensions: { metric: "Germany" } },
+      ],
     }],
   },
 };
@@ -139,6 +143,55 @@ test("GET /api/analytics happy path — 200, visits + page views + sources", asy
     { name: "google.com", visits: 9 * segments },
     { name: "facebook.com", visits: 4 * segments },
   ]);
+  assert.deepEqual(body.countries, [
+    { name: "Kenya", visits: 7 * segments },
+    { name: "Germany", visits: 2 * segments },
+  ]);
+});
+
+test("GET /api/analytics happy path — countries breakdown is ranked and capped", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: {
+        viewer: { accounts: [{
+          totals: [{ count: 1, sum: { visits: 1 } }],
+          topSources: [],
+          topCountries: Array.from({ length: 8 }, (_, i) => ({
+            sum: { visits: 100 - i * 10 },
+            dimensions: { metric: "Country " + (i + 1) },
+          })),
+          timeseries: [],
+        }] },
+      } }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/analytics", { headers: { cookie } }),
+    ENV,
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.ok(Array.isArray(body.countries), "expected a countries array");
+  assert.equal(body.countries.length, 5);
+  assert.equal(body.countries[0].name, "Country 1");
+  assert.ok(body.countries[0].visits > body.countries[4].visits);
+});
+
+test("GET /api/analytics happy path — GraphQL query asks for country breakdown", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: GRAPHQL_DATA }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  await worker.fetch(new Request("https://worker.example/api/analytics", { headers: { cookie } }), ENV);
+  const graphql = calls.find((c) => c.url.includes("api.cloudflare.com"));
+  const sent = JSON.parse(graphql.options.body);
+  assert.match(sent.query, /countryName/);
+  assert.match(sent.query, /topCountries/);
 });
 
 test("GET /api/analytics — GraphQL call is scoped to the configured site", async () => {
