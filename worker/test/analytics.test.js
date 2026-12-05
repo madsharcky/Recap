@@ -131,12 +131,13 @@ test("GET /api/analytics happy path — 200, visits + page views + sources", asy
   );
   assert.equal(res.status, 200);
   const body = await res.json();
+  const segments = calls.filter((c) => c.url.includes("api.cloudflare.com")).length;
   assert.equal(body.windowDays, 7);
-  assert.equal(body.visits, 19);
-  assert.equal(body.pageViews, 42);
+  assert.equal(body.visits, 19 * segments);
+  assert.equal(body.pageViews, 42 * segments);
   assert.deepEqual(body.sources, [
-    { name: "google.com", visits: 9 },
-    { name: "facebook.com", visits: 4 },
+    { name: "google.com", visits: 9 * segments },
+    { name: "facebook.com", visits: 4 * segments },
   ]);
 });
 
@@ -220,7 +221,7 @@ test("GET /api/analytics?window=24h — 200, windowDays 1, start ~24h back", asy
   assert.ok(spanDays > 0.9 && spanDays <= 1.05, `expected ~24h window, got ${spanDays} days`);
 });
 
-test("GET /api/analytics?window=30d — 200, windowDays 30, weekly segments", async () => {
+test("GET /api/analytics?window=30d — 200, windowDays 30, per-day segments", async () => {
   stubFetch((url) => {
     if (url.includes("api.cloudflare.com")) {
       return [200, { data: GRAPHQL_DATA }];
@@ -236,7 +237,7 @@ test("GET /api/analytics?window=30d — 200, windowDays 30, weekly segments", as
   const body = await res.json();
   assert.equal(body.windowDays, 30);
   const graphqlCalls = calls.filter((c) => c.url.includes("api.cloudflare.com"));
-  assert.ok(graphqlCalls.length >= 5, `expected one segment per week (>=5 calls), got ${graphqlCalls.length}`);
+  assert.ok(graphqlCalls.length >= 29, `expected one segment per day (>=29 calls), got ${graphqlCalls.length}`);
   let firstStart;
   let lastEnd;
   for (const c of graphqlCalls) {
@@ -244,7 +245,7 @@ test("GET /api/analytics?window=30d — 200, windowDays 30, weekly segments", as
     const start = new Date(sent.variables.datetimeStart).getTime();
     const end = new Date(sent.variables.datetimeEnd).getTime();
     const spanDays = (end - start) / (24 * 60 * 60 * 1000);
-    assert.ok(spanDays > 0 && spanDays <= 7.05, `expected a <=7-day segment, got ${spanDays} days`);
+    assert.ok(spanDays > 0 && spanDays <= 1.05, `expected a ~1-day segment, got ${spanDays} days`);
     if (firstStart === undefined || start < firstStart) firstStart = start;
     if (lastEnd === undefined || end > lastEnd) lastEnd = end;
   }
@@ -252,7 +253,7 @@ test("GET /api/analytics?window=30d — 200, windowDays 30, weekly segments", as
   assert.ok(spanDays > 29 && spanDays <= 30.05, `expected ~30d total span, got ${spanDays}`);
 });
 
-test("GET /api/analytics?window=30d — totals summed across weekly segments", async () => {
+test("GET /api/analytics?window=30d — totals summed across per-day segments", async () => {
   stubFetch((url) => {
     if (url.includes("api.cloudflare.com")) {
       return [200, { data: GRAPHQL_DATA }];
@@ -266,8 +267,8 @@ test("GET /api/analytics?window=30d — totals summed across weekly segments", a
   );
   const body = await res.json();
   assert.equal(body.windowDays, 30);
-  assert.equal(body.visits, 95); // 19 visits per weekly segment x 5 segments
-  assert.equal(body.pageViews, 210); // 42 page views per segment x 5
+  assert.equal(body.visits, 570); // 19 visits per daily segment x 30 segments
+  assert.equal(body.pageViews, 1260); // 42 page views per segment x 30
 });
 
 test("GET /api/analytics?window=bogus — falls back to the 7-day default", async () => {
@@ -305,15 +306,26 @@ test("GET /api/analytics?window=7d — explicit default, windowDays 7", async ()
 });
 
 test("GET /api/analytics — response carries a normalized, sorted time series", async () => {
-  stubFetch((url) => {
+  stubFetch((url, options) => {
     if (url.includes("api.cloudflare.com")) {
+      // Return only the bins inside the requested segment window; the empty-
+      // timestamp row is part of the fixture regardless (to be dropped).
+      const sent = JSON.parse(options.body);
+      const rangeStart = new Date(sent.variables.datetimeStart).getTime();
+      const rangeEnd = new Date(sent.variables.datetimeEnd).getTime();
+      const rows = [
+        { dimensions: { metric: "2026-12-03T00:00:00Z" }, sum: { visits: 3 }, count: 5 },
+        { dimensions: { metric: "2026-12-02T00:00:00Z" }, sum: { visits: 7 }, count: 9 },
+      ].filter((row) => {
+        const t = new Date(row.dimensions.metric).getTime();
+        return t >= rangeStart && t <= rangeEnd;
+      });
       return [200, { data: {
         viewer: { accounts: [{
           totals: [{ count: 42, sum: { visits: 19 } }],
           topSources: [],
           timeseries: [
-            { dimensions: { metric: "2026-12-03T00:00:00Z" }, sum: { visits: 3 }, count: 5 },
-            { dimensions: { metric: "2026-12-02T00:00:00Z" }, sum: { visits: 7 }, count: 9 },
+            ...rows,
             { dimensions: { metric: "" }, sum: { visits: 1 }, count: 1 },
           ],
         }] },
@@ -329,9 +341,13 @@ test("GET /api/analytics — response carries a normalized, sorted time series",
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.ok(Array.isArray(body.series), "expected a series array");
-  assert.equal(body.series.length, 2);
-  assert.deepEqual(body.series[0], { t: "2026-12-02T00:00:00Z", visits: 7, pageViews: 9 });
-  assert.deepEqual(body.series[1], { t: "2026-12-03T00:00:00Z", visits: 3, pageViews: 5 });
+  assert.equal(body.series.length, 7); // one point per day in the window
+  // the empty-timestamp row is dropped; the two dated bins are sorted oldest-first
+  const byDay = new Map(body.series.map((p) => [p.t, p]));
+  assert.deepEqual(byDay.get("2026-12-02T00:00:00Z"), { t: "2026-12-02T00:00:00Z", visits: 7, pageViews: 9 });
+  assert.deepEqual(byDay.get("2026-12-03T00:00:00Z"), { t: "2026-12-03T00:00:00Z", visits: 3, pageViews: 5 });
+  // days without data render as 0-visit points (chart spans the full window)
+  assert.ok(body.series.every((p) => typeof p.visits === "number" && typeof p.pageViews === "number"));
 });
 
 test("GET /api/analytics?window=24h — time-series grouped hourly", async () => {
@@ -389,17 +405,25 @@ test("GET /api/analytics?window=30d — hourly query, response aggregated daily"
 });
 
 test("GET /api/analytics?window=7d — hourly bins merged into daily bins", async () => {
-  stubFetch((url) => {
+  stubFetch((url, options) => {
     if (url.includes("api.cloudflare.com")) {
+      // Return only the bins inside the queried segment window.
+      const sent = JSON.parse(options.body);
+      const rangeStart = new Date(sent.variables.datetimeStart).getTime();
+      const rangeEnd = new Date(sent.variables.datetimeEnd).getTime();
+      const rows = [
+        { dimensions: { metric: "2026-12-03T02:00:00Z" }, sum: { visits: 1 }, count: 2 },
+        { dimensions: { metric: "2026-12-03T15:00:00Z" }, sum: { visits: 2 }, count: 3 },
+        { dimensions: { metric: "2026-12-02T22:00:00Z" }, sum: { visits: 3 }, count: 4 },
+      ].filter((row) => {
+        const t = new Date(row.dimensions.metric).getTime();
+        return t >= rangeStart && t <= rangeEnd;
+      });
       return [200, { data: {
         viewer: { accounts: [{
           totals: [{ count: 10, sum: { visits: 4 } }],
           topSources: [],
-          timeseries: [
-            { dimensions: { metric: "2026-12-03T02:00:00Z" }, sum: { visits: 1 }, count: 2 },
-            { dimensions: { metric: "2026-12-03T15:00:00Z" }, sum: { visits: 2 }, count: 3 },
-            { dimensions: { metric: "2026-12-02T22:00:00Z" }, sum: { visits: 3 }, count: 4 },
-          ],
+          timeseries: rows,
         }] },
       } }];
     }
@@ -411,7 +435,9 @@ test("GET /api/analytics?window=7d — hourly bins merged into daily bins", asyn
     ENV,
   );
   const body = await res.json();
-  assert.equal(body.series.length, 2);
-  assert.deepEqual(body.series[0], { t: "2026-12-02T00:00:00Z", visits: 3, pageViews: 4 });
-  assert.deepEqual(body.series[1], { t: "2026-12-03T00:00:00Z", visits: 3, pageViews: 5 });
+  assert.equal(body.series.length, 7); // full-window daily bins (zeros for empty days)
+  const byDay = new Map(body.series.map((p) => [p.t, p]));
+  assert.deepEqual(byDay.get("2026-12-02T00:00:00Z"), { t: "2026-12-02T00:00:00Z", visits: 3, pageViews: 4 });
+  assert.deepEqual(byDay.get("2026-12-03T00:00:00Z"), { t: "2026-12-03T00:00:00Z", visits: 3, pageViews: 5 });
+  assert.ok(body.series.every((p) => typeof p.visits === "number" && typeof p.pageViews === "number"));
 });

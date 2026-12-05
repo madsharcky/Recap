@@ -696,8 +696,11 @@ function hourlyTimeseriesLimit(days) {
 }
 
 // Merge hourly bins into UTC daily bins (t = day start), summing visits and
-// page views. Input is already sorted oldest-first.
-function aggregateDailyBins(points) {
+// page views — then emit one point per day for the WHOLE window (days
+// without data become 0-visit points) so the graph always spans the window and
+// an empty window renders as 0 visitors, not a misleading empty chart.
+// Input is already sorted oldest-first.
+function aggregateDailyBins(points, days) {
   const byDay = new Map();
   for (const p of points) {
     const day = p.t.slice(0, 10);
@@ -709,7 +712,15 @@ function aggregateDailyBins(points) {
       byDay.set(day, { t: day + "T00:00:00Z", visits: p.visits, pageViews: p.pageViews });
     }
   }
-  return Array.from(byDay.values()).sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
+  const end = new Date();
+  end.setUTCHours(0, 0, 0, 0);
+  const start = new Date(end.getTime() - (days - 1) * 24 * 60 * 60 * 1000);
+  const series = [];
+  for (let t = start.getTime(); t <= end.getTime(); t += 24 * 60 * 60 * 1000) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    series.push(byDay.get(day) || { t: day + "T00:00:00Z", visits: 0, pageViews: 0 });
+  }
+  return series;
 }
 
 function analyticsQuery(days) {
@@ -770,10 +781,12 @@ function analyticsQuery(days) {
 
 // Cloudflare's ABR sampling collapses a monolithic 30-day query into a handful
 // of estimated bins — the docs direct clients to query shorter ranges and
-// aggregate client-side instead. Windows longer than a week are split into
-// weekly segments; each segment goes through one combined query (totals +
-// sources + timeseries).
-const ANALYTICS_CHUNK_DAYS = 7;
+// aggregate client-side instead. Worse, a query whose window start falls
+// before the site's data-availability start returns EMPTY even when bins exist
+// later in the window (verified live: start < 2026-11-27T00:00:00Z → no rows).
+// A weekly chunking scheme loses every bin inside a chunk that starts before
+// that boundary, so windows are queried per day and aggregated client-side.
+const ANALYTICS_CHUNK_DAYS = 1;
 
 function analyticsSegments(days) {
   const end = new Date();
@@ -875,7 +888,7 @@ async function getAnalytics(request, env) {
   // 7d/30d windows aggregate hourly bins into daily bins here so the panel
   // always gets one point per day (the 24h window keeps hourly granularity).
   hourlySeries.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
-  const series = days <= 1 ? hourlySeries : aggregateDailyBins(hourlySeries);
+  const series = days <= 1 ? hourlySeries : aggregateDailyBins(hourlySeries, days);
 
   return jsonResponse(request, 200, {
     windowDays: days,
