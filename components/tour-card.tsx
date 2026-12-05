@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { COPY, type Tour } from "@/lib/content";
 
 /*
@@ -25,11 +26,12 @@ export default function TourCard({ tour }: { tour: Tour }) {
           <strong>{c.from} {tour.referencePrice.from}</strong> {c.perPerson}
         </p>
       </div>
-      {/* eslint-disable-next-line @next/next/no-img-element -- the site is a static export (output: "export") served from Cloudflare Pages: next/image renders a plain <img> anyway, so the rule adds nothing here */}
-      <img
+      <Image
         className="tour-card__photo"
         src={tour.photo.src}
         alt={tour.photo.alt}
+        width={tour.photo.width}
+        height={tour.photo.height}
       />
       <ul className="tour-card__facts">
         <li><span className="tour-card__label">{c.duration}</span><span className="tour-card__value">{tour.duration}</span></li>
