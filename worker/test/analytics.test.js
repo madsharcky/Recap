@@ -220,7 +220,7 @@ test("GET /api/analytics?window=24h — 200, windowDays 1, start ~24h back", asy
   assert.ok(spanDays > 0.9 && spanDays <= 1.05, `expected ~24h window, got ${spanDays} days`);
 });
 
-test("GET /api/analytics?window=30d — 200, windowDays 30", async () => {
+test("GET /api/analytics?window=30d — 200, windowDays 30, weekly segments", async () => {
   stubFetch((url) => {
     if (url.includes("api.cloudflare.com")) {
       return [200, { data: GRAPHQL_DATA }];
@@ -235,12 +235,39 @@ test("GET /api/analytics?window=30d — 200, windowDays 30", async () => {
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.windowDays, 30);
-  const graphql = calls.find((c) => c.url.includes("api.cloudflare.com"));
-  const sent = JSON.parse(graphql.options.body);
-  const start = new Date(sent.variables.datetimeStart).getTime();
-  const end = new Date(sent.variables.datetimeEnd).getTime();
-  const spanDays = (end - start) / (24 * 60 * 60 * 1000);
-  assert.ok(spanDays > 29 && spanDays <= 30.05, `expected ~30d window, got ${spanDays}`);
+  const graphqlCalls = calls.filter((c) => c.url.includes("api.cloudflare.com"));
+  assert.ok(graphqlCalls.length >= 5, `expected one segment per week (>=5 calls), got ${graphqlCalls.length}`);
+  let firstStart;
+  let lastEnd;
+  for (const c of graphqlCalls) {
+    const sent = JSON.parse(c.options.body);
+    const start = new Date(sent.variables.datetimeStart).getTime();
+    const end = new Date(sent.variables.datetimeEnd).getTime();
+    const spanDays = (end - start) / (24 * 60 * 60 * 1000);
+    assert.ok(spanDays > 0 && spanDays <= 7.05, `expected a <=7-day segment, got ${spanDays} days`);
+    if (firstStart === undefined || start < firstStart) firstStart = start;
+    if (lastEnd === undefined || end > lastEnd) lastEnd = end;
+  }
+  const spanDays = (lastEnd - firstStart) / (24 * 60 * 60 * 1000);
+  assert.ok(spanDays > 29 && spanDays <= 30.05, `expected ~30d total span, got ${spanDays}`);
+});
+
+test("GET /api/analytics?window=30d — totals summed across weekly segments", async () => {
+  stubFetch((url) => {
+    if (url.includes("api.cloudflare.com")) {
+      return [200, { data: GRAPHQL_DATA }];
+    }
+    return authHandler(url);
+  });
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/analytics?window=30d", { headers: { cookie } }),
+    ENV,
+  );
+  const body = await res.json();
+  assert.equal(body.windowDays, 30);
+  assert.equal(body.visits, 95); // 19 visits per weekly segment x 5 segments
+  assert.equal(body.pageViews, 210); // 42 page views per segment x 5
 });
 
 test("GET /api/analytics?window=bogus — falls back to the 7-day default", async () => {

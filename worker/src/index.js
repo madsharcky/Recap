@@ -768,6 +768,65 @@ function analyticsQuery(days) {
 `;
 }
 
+// Cloudflare's ABR sampling collapses a monolithic 30-day query into a handful
+// of estimated bins — the docs direct clients to query shorter ranges and
+// aggregate client-side instead. Windows longer than a week are split into
+// weekly segments; each segment goes through one combined query (totals +
+// sources + timeseries).
+const ANALYTICS_CHUNK_DAYS = 7;
+
+function analyticsSegments(days) {
+  const end = new Date();
+  const start = new Date(end.getTime() - days * 24 * 60 * 60 * 1000);
+  const segments = [];
+  let cursor = start.getTime();
+  while (cursor < end.getTime()) {
+    const segmentEnd = new Date(Math.min(cursor + ANALYTICS_CHUNK_DAYS * 24 * 60 * 60 * 1000, end.getTime()));
+    segments.push({ start: new Date(cursor), end: segmentEnd });
+    cursor = segmentEnd.getTime();
+  }
+  return segments;
+}
+
+async function fetchAnalyticsChunk(env, start, end) {
+  const { CF_API_TOKEN, CF_ACCOUNT_ID, CF_SITE_TAG } = env || {};
+  const chunkDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)));
+  let res;
+  try {
+    res = await fetch(CF_GRAPHQL_URL, {
+      method: "POST",
+      headers: { authorization: `Bearer ${CF_API_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        query: analyticsQuery(chunkDays),
+        variables: {
+          accountTag: CF_ACCOUNT_ID,
+          siteTag: CF_SITE_TAG,
+          datetimeStart: start.toISOString(),
+          datetimeEnd: end.toISOString(),
+        },
+      }),
+    });
+  } catch (err) {
+    throw new Error(String(err?.message || err).slice(0, 200));
+  }
+  if (!res.ok) throw new Error("graphql " + res.status);
+  let json;
+  try {
+    json = await res.json();
+  } catch {
+    throw new Error("invalid JSON");
+  }
+  if (json?.errors?.length) {
+    throw new Error(json.errors.map((e) => e?.message).filter(Boolean).join("; ").slice(0, 200));
+  }
+  const account = json?.data?.viewer?.accounts?.[0];
+  return {
+    totals: account?.totals?.[0],
+    sources: Array.isArray(account?.topSources) ? account.topSources : [],
+    timeseries: Array.isArray(account?.timeseries) ? account.timeseries : [],
+  };
+}
+
 async function getAnalytics(request, env) {
   const resolved = await resolveSession(request, env);
   if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
@@ -778,67 +837,50 @@ async function getAnalytics(request, env) {
   }
 
   const days = analyticsWindowDays(new URL(request.url));
-  const now = new Date();
-  const start = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  const segments = analyticsSegments(days);
 
-  let res;
+  let results;
   try {
-    res = await fetch(CF_GRAPHQL_URL, {
-      method: "POST",
-      headers: { authorization: `Bearer ${CF_API_TOKEN}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        query: analyticsQuery(days),
-        variables: {
-          accountTag: CF_ACCOUNT_ID,
-          siteTag: CF_SITE_TAG,
-          datetimeStart: start.toISOString(),
-          datetimeEnd: now.toISOString(),
-        },
-      }),
-    });
+    results = await Promise.all(segments.map((s) => fetchAnalyticsChunk(env, s.start, s.end)));
   } catch (err) {
     return jsonResponse(request, 502, { error: "analytics_unavailable", detail: String(err?.message || err).slice(0, 200) });
   }
-  if (!res.ok) {
-    return jsonResponse(request, 502, { error: "analytics_unavailable", detail: "graphql " + res.status });
-  }
-  let json;
-  try {
-    json = await res.json();
-  } catch {
-    return jsonResponse(request, 502, { error: "analytics_unavailable" });
-  }
-  if (json?.errors?.length) {
-    const detail = json.errors.map((e) => e?.message).filter(Boolean).join("; ").slice(0, 200);
-    return jsonResponse(request, 502, { error: "analytics_unavailable", detail });
+
+  const sourceMap = new Map();
+  let visits = 0;
+  let pageViews = 0;
+  let hourlySeries = [];
+  for (const r of results) {
+    if (r.totals) {
+      visits += r.totals?.sum?.visits ?? 0;
+      pageViews += r.totals?.count ?? 0;
+    }
+    for (const row of r.sources) {
+      const name = row?.dimensions?.metric || "(direct)";
+      sourceMap.set(name, (sourceMap.get(name) || 0) + (row?.sum?.visits ?? 0));
+    }
+    for (const row of r.timeseries) {
+      const t = row?.dimensions?.metric;
+      if (typeof t !== "string" || t.length === 0) continue;
+      hourlySeries.push({ t, visits: row?.sum?.visits ?? 0, pageViews: row?.count ?? 0 });
+    }
   }
 
-  const account = json?.data?.viewer?.accounts?.[0];
-  const totals = account?.totals?.[0];
-  const sources = (Array.isArray(account?.topSources) ? account.topSources : [])
-    .map((row) => ({ name: row?.dimensions?.metric || "(direct)", visits: row?.sum?.visits ?? 0 }))
-    .filter((s) => s.name);
+  const sources = Array.from(sourceMap.entries())
+    .map(([name, v]) => ({ name, visits: v }))
+    .sort((a, b) => b.visits - a.visits)
+    .slice(0, TOP_SOURCES_LIMIT);
 
-  // Normalize the time series: one { t, visits, pageViews } point per bin,
-  // sorted oldest-first, dropping bins with no timestamp.
-  const hourlySeries = (Array.isArray(account?.timeseries) ? account.timeseries : [])
-    .map((row) => ({
-      t: row?.dimensions?.metric,
-      visits: row?.sum?.visits ?? 0,
-      pageViews: row?.count ?? 0,
-    }))
-    .filter((p) => typeof p.t === "string" && p.t.length > 0)
-    .sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
-
-  // The Analytics API has no daily dimension — the 7d/30d windows aggregate
-  // hourly bins into daily bins here so the panel always gets one point per
-  // day for those windows (the 24h window keeps hourly granularity).
+  // One { t, visits, pageViews } point per bin, sorted oldest-first. The
+  // 7d/30d windows aggregate hourly bins into daily bins here so the panel
+  // always gets one point per day (the 24h window keeps hourly granularity).
+  hourlySeries.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
   const series = days <= 1 ? hourlySeries : aggregateDailyBins(hourlySeries);
 
   return jsonResponse(request, 200, {
     windowDays: days,
-    visits: totals?.sum?.visits ?? 0,
-    pageViews: totals?.count ?? 0,
+    visits,
+    pageViews,
     sources,
     series,
   });
