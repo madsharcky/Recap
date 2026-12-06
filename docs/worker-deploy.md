@@ -107,8 +107,9 @@ Tenants in Stripe-unsupported countries — Kenya first, see
 instead (Stripe's extended-network channel for Kenya):
 
 - `tenants.payment_provider` — data, not env var. `'stripe'` (default) or
-  `'paystack'`. Set on the tenant row (migrations + the admin dashboard — not
-  in the Worker). Flipping a tenant to Paystack is a database change.
+  `'paystack'`. It has no panel UI — set it directly on the tenant row
+  (Supabase dashboard / SQL), the same way `stripe_account` is set. Flipping a
+  tenant to Paystack is a database change.
 - Worker: `POST /api/payment-links` branches on the tenant's provider —
   Paystack tenants get a charge via Paystack's `transaction/initialize`
   (email required, KES amounts in cent subunits, metadata threaded through to

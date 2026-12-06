@@ -319,3 +319,47 @@ test("buildSourcesList keeps (direct) as-is", () => {
   const html = buildSourcesList([{ name: "(direct)", visits: 5 }]);
   assert.match(html, /\(direct\)/);
 });
+
+test("buildStatusLine renders the unavailable state when there is no body", () => {
+  const s = helpers.buildStatusLine(null);
+  assert.equal(s.className, "stripe-status");
+  assert.match(s.html, /unavailable/);
+});
+
+test("buildStatusLine renders the paystack provider line", () => {
+  const s = helpers.buildStatusLine({ provider: "paystack", connected: true, stripe_account: null, application_fee_percent: null });
+  assert.equal(s.className, "stripe-status connected");
+  assert.match(s.html, /Paystack/);
+  assert.match(s.html, /KES/);
+});
+
+test("buildStatusLine renders the connected stripe line with fee", () => {
+  const s = helpers.buildStatusLine({ provider: "stripe", connected: true, stripe_account: "acct_test_456", application_fee_percent: 2.5 });
+  assert.equal(s.className, "stripe-status connected");
+  assert.match(s.html, /<code>acct_test_456<\/code>/);
+  assert.match(s.html, /platform fee 2\.5%/);
+});
+
+test("buildStatusLine escapes the stripe account id (XSS)", () => {
+  const s = helpers.buildStatusLine({ provider: "stripe", connected: true, stripe_account: "<script>alert(1)</script>", application_fee_percent: null });
+  assert.doesNotMatch(s.html, /<script>/);
+  assert.match(s.html, /&lt;script&gt;/);
+  assert.match(s.html, /no platform fee configured/);
+});
+
+test("buildStatusLine renders the fallback (not connected) stripe line", () => {
+  const s = helpers.buildStatusLine({ provider: "stripe", connected: false, stripe_account: null, application_fee_percent: null });
+  assert.equal(s.className, "stripe-status");
+  assert.match(s.html, /not connected/);
+});
+
+test("buildPaymentLinkError maps known error codes", () => {
+  assert.match(helpers.buildPaymentLinkError("stripe_failed"), /Stripe could not create the link/);
+  assert.match(helpers.buildPaymentLinkError("paystack_failed"), /Paystack could not create the charge/);
+  assert.match(helpers.buildPaymentLinkError("paystack_email_required"), /requires an email address/);
+});
+
+test("buildPaymentLinkError falls back to a generic message for unknown codes", () => {
+  assert.equal(helpers.buildPaymentLinkError(null), "Could not create the link.");
+  assert.equal(helpers.buildPaymentLinkError("some_unknown_error"), "Could not create the link.");
+});

@@ -71,27 +71,9 @@
   var stripeStatusEl = document.getElementById("stripe-status");
   function renderStripeStatus(res) {
     if (!stripeStatusEl) return;
-    var body = res && res.ok && res.body ? res.body : null;
-    if (!body) {
-      stripeStatusEl.className = "stripe-status";
-      stripeStatusEl.textContent = "Payment connection status unavailable — the Worker could not be reached.";
-      return;
-    }
-    if (body.provider === "paystack") {
-      stripeStatusEl.className = "stripe-status connected";
-      stripeStatusEl.textContent = "Paystack — international cards + M-PESA (Kenya); settles in KES.";
-      return;
-    }
-    if (body.connected) {
-      stripeStatusEl.className = "stripe-status connected";
-      var fee = body.application_fee_percent === null || body.application_fee_percent === undefined
-        ? "no platform fee configured"
-        : "platform fee " + body.application_fee_percent + "%";
-      stripeStatusEl.innerHTML = "Stripe connected: <code>" + escapeHtml(body.stripe_account) + "</code> — " + escapeHtml(fee);
-    } else {
-      stripeStatusEl.className = "stripe-status";
-      stripeStatusEl.textContent = "Stripe not connected — payments settle on the platform account (Connect onboarding pending).";
-    }
+    var status = window.AdminHelpers.buildStatusLine(res && res.ok && res.body ? res.body : null);
+    stripeStatusEl.className = status.className;
+    stripeStatusEl.innerHTML = status.html;
   }
   window.AdminApi.api("/api/stripe-status").then(renderStripeStatus).catch(function () { renderStripeStatus(null); });
 
@@ -145,15 +127,7 @@
           form.reset();
           refreshList();
         } else {
-          var msg = (res && res.body && res.body.error) || "Could not create the link.";
-          if (res && res.body && res.body.error === "stripe_failed") {
-            msg = "Stripe could not create the link (check the Worker secret). The customer is saved with status failed.";
-          } else if (res && res.body && res.body.error === "paystack_failed") {
-            msg = "Paystack could not create the charge (check the Worker's Paystack secret). The customer is saved with status failed.";
-          } else if (res && res.body && res.body.error === "paystack_email_required") {
-            msg = "Paystack requires an email address for the charge — add one and try again.";
-          }
-          throw msg;
+          throw window.AdminHelpers.buildPaymentLinkError(res && res.body ? res.body.error : null);
         }
       } catch (msg) {
         if (typeof msg === "string") showError(msg);
