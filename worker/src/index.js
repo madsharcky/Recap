@@ -9,7 +9,7 @@
 
 import { corsHeaders, jsonResponse } from "./http.js";
 import { login, logout, getSession } from "./auth.js";
-import { createPaymentLink, listPaymentLinks, getStripeStatus, webhookStripe } from "./payments.js";
+import { createPaymentLink, listPaymentLinks, getStripeStatus, webhookStripe, webhookPaystack } from "./payments.js";
 import { getAnalytics } from "./analytics.js";
 import { keepalivePing } from "./cron.js";
 
@@ -52,6 +52,9 @@ async function route(request, env) {
   }
   if (url.pathname === "/api/webhooks/stripe" && request.method === "POST") {
     return webhookStripe(request, env);
+  }
+  if (url.pathname === "/api/webhooks/paystack" && request.method === "POST") {
+    return webhookPaystack(request, env);
   }
 
   if (url.pathname === "/api/analytics" && request.method === "GET") {

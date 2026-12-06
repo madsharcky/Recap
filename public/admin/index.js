@@ -66,15 +66,20 @@
   var escapeHtml = window.AdminHelpers.escapeHtml;
   var buildLinkItem = window.AdminHelpers.buildLinkItem;
 
-  // Stripe Connect status (issue #73) — the tenant's connected account or the
-  // single-account fallback, so the owner knows where money settles.
+  // Connection status (issue #56/#73, Paystack #77) — provider and where money
+  // settles, so the owner knows which path the panel is on.
   var stripeStatusEl = document.getElementById("stripe-status");
   function renderStripeStatus(res) {
     if (!stripeStatusEl) return;
     var body = res && res.ok && res.body ? res.body : null;
     if (!body) {
       stripeStatusEl.className = "stripe-status";
-      stripeStatusEl.textContent = "Stripe connection status unavailable — the Worker could not be reached.";
+      stripeStatusEl.textContent = "Payment connection status unavailable — the Worker could not be reached.";
+      return;
+    }
+    if (body.provider === "paystack") {
+      stripeStatusEl.className = "stripe-status connected";
+      stripeStatusEl.textContent = "Paystack — international cards + M-PESA (Kenya); settles in KES.";
       return;
     }
     if (body.connected) {
@@ -143,6 +148,10 @@
           var msg = (res && res.body && res.body.error) || "Could not create the link.";
           if (res && res.body && res.body.error === "stripe_failed") {
             msg = "Stripe could not create the link (check the Worker secret). The customer is saved with status failed.";
+          } else if (res && res.body && res.body.error === "paystack_failed") {
+            msg = "Paystack could not create the charge (check the Worker's Paystack secret). The customer is saved with status failed.";
+          } else if (res && res.body && res.body.error === "paystack_email_required") {
+            msg = "Paystack requires an email address for the charge — add one and try again.";
           }
           throw msg;
         }

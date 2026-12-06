@@ -5,12 +5,13 @@
 // charge on that account with the platform application fee; otherwise the
 // plain single-account fallback from #56 applies.
 
-import { hmacSha256Hex } from "./util.js";
+import { hmacSha256Hex, hmacSha512Hex } from "./util.js";
 import { jsonResponse } from "./http.js";
 import { resolveSession } from "./auth.js";
 import { supabaseFetch, insertSupabase, patchSupabase, loadTenantRow } from "./supabase.js";
 
 const STRIPE_API = "https://api.stripe.com/v1";
+const PAYSTACK_API = "https://api.paystack.co";
 
 function paymentLinkParams({ amount, note, tenant, paymentId, customerId }) {
   const params = new URLSearchParams();
@@ -49,6 +50,40 @@ async function createStripePaymentLink(env, params) {
   return res.json();
 }
 
+// Paystack is the per-tenant provider for Stripe-unsupported countries (Kenya
+// first). Charges go through transaction/initialize — the Paystack equivalent
+// of a payment link — with metadata threaded through to the webhook so the
+// payments row can be marked paid. KES has a cent subunit (Paystack multiplies
+// by 100), and Paystack requires an email on the transaction.
+async function createPaystackTransaction(env, { email, amount, tenant, paymentId, customerId }) {
+  const res = await fetch(`${PAYSTACK_API}/transaction/initialize`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      email,
+      amount: String(Math.round(amount * 100)),
+      currency: "KES",
+      metadata: JSON.stringify({
+        tenant_id: tenant.id,
+        payment_id: paymentId,
+        customer_id: customerId,
+      }),
+    }),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`paystack transaction creation failed: ${res.status} ${text.slice(0, 300)}`);
+  }
+  const body = await res.json();
+  if (!body?.data?.authorization_url) {
+    throw new Error("paystack transaction creation returned no authorization_url");
+  }
+  return { authorization_url: body.data.authorization_url, reference: body.data.reference ?? null };
+}
+
 export async function createPaymentLink(request, env) {
   let body;
   try {
@@ -76,6 +111,12 @@ export async function createPaymentLink(request, env) {
   const tenant = await loadTenantRow(env, tenantId, userAuth);
   if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" });
 
+  const provider = tenant.payment_provider || "stripe";
+  // Paystack transactions require an email; refuse before anything is written.
+  if (provider === "paystack" && !email) {
+    return jsonResponse(request, 400, { error: "paystack_email_required" });
+  }
+
   let customer, payment;
   try {
     customer = await insertSupabase(env, "customers", {
@@ -97,6 +138,15 @@ export async function createPaymentLink(request, env) {
   }
 
   try {
+    if (provider === "paystack") {
+      const charge = await createPaystackTransaction(env, { email, amount, tenant, paymentId: payment.id, customerId: customer.id });
+      const updated = await patchSupabase(env, "payments", payment.id, { link_id: charge.authorization_url }, userAuth);
+      return jsonResponse(
+        request,
+        201,
+        { id: payment.id, url: charge.authorization_url, status: updated?.status ?? "pending" },
+      );
+    }
     const params = paymentLinkParams({ amount, note, tenant, paymentId: payment.id, customerId: customer.id });
     const link = await createStripePaymentLink(env, params);
     const updated = await patchSupabase(env, "payments", payment.id, { link_id: link.id }, userAuth);
@@ -106,10 +156,13 @@ export async function createPaymentLink(request, env) {
       { id: payment.id, url: link.url, status: updated?.status ?? "pending" },
     );
   } catch (err) {
-    // Stripe could not create the link — mark the payment failed so the panel
-    // does not pretend it is pending, and surface the failure to the owner.
+    // The provider could not create the link — mark the payment failed so the
+    // panel does not pretend it is pending, and surface the failure to the owner.
     await patchSupabase(env, "payments", payment.id, { status: "failed" }, userAuth).catch(() => {});
-    return jsonResponse(request, 502, { error: "stripe_failed", detail: String(err.message || err).slice(0, 200) });
+    return jsonResponse(request, 502, {
+      error: provider === "paystack" ? "paystack_failed" : "stripe_failed",
+      detail: String(err.message || err).slice(0, 200),
+    });
   }
 }
 
@@ -130,6 +183,35 @@ export async function listPaymentLinks(request, env) {
   const resolved = await resolveSession(request, env);
   if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
   const tenantId = resolved.tenant.tenant_id;
+  const userAuth = { token: resolved.session.access_token };
+
+  const tenant = await loadTenantRow(env, tenantId, userAuth);
+  if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" });
+  const provider = tenant.payment_provider || "stripe";
+
+  // Paystack: no list-links API exists — the payments table is the source of
+  // truth, storing the checkout URL in link_id at creation time.
+  if (provider === "paystack") {
+    const rowsRes = await supabaseFetch(
+      env,
+      `/rest/v1/payments?tenant_id=eq.${encodeURIComponent(tenantId)}&select=*,customers(name,email,phone,note)&order=created_at.desc`,
+      {},
+      userAuth
+    );
+    if (!rowsRes.ok) return jsonResponse(request, 502, { error: "payments_unavailable" });
+    const rows = await rowsRes.json();
+    return jsonResponse(request, 200, (Array.isArray(rows) ? rows : []).map((r) => ({
+      id: r?.id ?? null,
+      link_id: r?.link_id ?? null,
+      url: typeof r?.link_id === "string" && r.link_id.startsWith("https://") ? r.link_id : null,
+      amount: r?.amount ?? null,
+      currency: r?.currency ?? "KES",
+      status: r?.status ?? "pending",
+      created_at: r?.created_at ?? null,
+      paid_at: r?.paid_at ?? null,
+      customer: r?.customers ?? null,
+    })));
+  }
 
   const stripe = await listStripePaymentLinks(env);
   if (!stripe.ok) return jsonResponse(request, 502, { error: "stripe_unavailable" });
@@ -141,10 +223,11 @@ export async function listPaymentLinks(request, env) {
     env,
     `/rest/v1/payments?tenant_id=eq.${encodeURIComponent(tenantId)}&select=*,customers(name,email,phone,note)&order=created_at.desc`,
     {},
-    { token: resolved.session.access_token }
+    userAuth
   );
   if (!rowsRes.ok) return jsonResponse(request, 502, { error: "payments_unavailable" });
   const rows = await rowsRes.json();
+
   const byPaymentId = new Map();
   for (const r of Array.isArray(rows) ? rows : []) {
     if (r?.id) byPaymentId.set(r.id, r);
@@ -176,7 +259,21 @@ export async function getStripeStatus(request, env) {
   const tenantId = resolved.tenant.tenant_id;
   const tenant = await loadTenantRow(env, tenantId, { token: resolved.session.access_token });
   if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" });
+  const provider = tenant.payment_provider || "stripe";
+  if (provider === "paystack") {
+    // Paystack has no per-tenant "connected account" — the provider is the
+    // tenant's configured provider (payment_provider on the tenant row), and
+    // settles in KES (see docs/worker-deploy.md).
+    return jsonResponse(request, 200, {
+      provider: "paystack",
+      connected: true,
+      stripe_account: null,
+      application_fee_percent: null,
+      currency: "KES",
+    });
+  }
   return jsonResponse(request, 200, {
+    provider: "stripe",
     connected: Boolean(tenant.stripe_account),
     stripe_account: tenant.stripe_account,
     application_fee_percent: tenant.application_fee_percent,
@@ -230,6 +327,64 @@ export async function webhookStripe(request, env) {
       // acknowledgment so the table agrees with Stripe about who paid.
       const amount = typeof obj.amount_total === "number" ? obj.amount_total : null;
       const currency = typeof obj.currency === "string" ? obj.currency.toUpperCase() : "KES";
+      await insertSupabase(env, "payments", {
+        tenant_id: meta.tenant_id,
+        customer_id: meta.customer_id,
+        amount,
+        currency,
+        status: "paid",
+        paid_at: new Date().toISOString(),
+      }, secretAuth).catch(() => {});
+    }
+  }
+  // Always ack a verified event — retries on success would double-write.
+  return jsonResponse(request, 200, { ok: true });
+}
+
+// Paystack webhooks are verified with the Paystack secret key (HMAC-SHA512 of
+// the raw body, hex — same signing model as Stripe's but no timestamp tolerance
+// window). charge.success carries the transaction with metadata threaded from
+// transaction/initialize; the payments table gets the same acknowledgment
+// write as the Stripe path.
+async function verifyPaystackSignature(rawBody, header, secret) {
+  if (!header || !secret) return false;
+  const expected = await hmacSha512Hex(secret, rawBody);
+  if (expected.length !== header.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ header.charCodeAt(i);
+  return diff === 0;
+}
+
+export async function webhookPaystack(request, env) {
+  const raw = await request.text();
+  const ok = await verifyPaystackSignature(raw, request.headers.get("x-paystack-signature"), env.PAYSTACK_SECRET_KEY);
+  if (!ok) return jsonResponse(request, 400, { error: "bad_signature" });
+
+  let event;
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return jsonResponse(request, 400, { error: "invalid_body" });
+  }
+
+  if (event?.event === "charge.success") {
+    const data = event?.data ?? {};
+    let meta = data.metadata;
+    if (typeof meta === "string") {
+      try { meta = JSON.parse(meta); } catch { meta = null; }
+    }
+    const paymentId = meta?.payment_id;
+    // Secret key bypasses RLS — same contained secret-key-only write path as
+    // the Stripe webhook (docs/worker-deploy.md).
+    const secretAuth = { secretKey: true }; // secret key, apikey only
+    if (paymentId) {
+      await patchSupabase(env, "payments", paymentId, { status: "paid", paid_at: new Date().toISOString() }, secretAuth).catch(() => {});
+    } else if (meta?.tenant_id && meta?.customer_id) {
+      // A Paystack charge created outside the panel — record the acknowledgment
+      // so the table agrees with Paystack about who paid. Amounts are in
+      // cent subunits (KES 500 -> 50000).
+      const amount = typeof data.amount === "number" ? data.amount / 100 : null;
+      const currency = typeof data.currency === "string" ? data.currency.toUpperCase() : "KES";
       await insertSupabase(env, "payments", {
         tenant_id: meta.tenant_id,
         customer_id: meta.customer_id,

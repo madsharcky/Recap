@@ -22,6 +22,9 @@ template for local dev secrets lives in `worker/.dev.vars.example`.
     + keep-alive cron ONLY (see "Webhook write path" below). Never used in any panel path.
   - `STRIPE_SECRET_KEY` — Payment Link generation (issue #56)
   - `STRIPE_WEBHOOK_SECRET` — verifies incoming webhook signatures (issue #56)
+  - `PAYSTACK_SECRET_KEY` — Paystack charges for Stripe-unsupported tenants
+    (issue #77). Used both for the API calls and to verify incoming Paystack webhook
+    signatures (HMAC-SHA512 of the raw body, `x-paystack-signature` header)
   - `CF_API_TOKEN` — Cloudflare API token for Web Analytics GraphQL (issue #54)
   - `CF_ACCOUNT_ID` — Cloudflare account id
   - `CF_SITE_TAG` — Cloudflare Web Analytics site tag (NOT the host-regex tag)
@@ -75,6 +78,7 @@ npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
 npx wrangler secret put SUPABASE_SECRET_KEY
 npx wrangler secret put STRIPE_SECRET_KEY
 npx wrangler secret put STRIPE_WEBHOOK_SECRET
+npx wrangler secret put PAYSTACK_SECRET_KEY
 npx wrangler secret put CF_API_TOKEN
 npx wrangler secret put CF_ACCOUNT_ID
 npx wrangler secret put CF_SITE_TAG
@@ -94,6 +98,34 @@ npx wrangler dev                 # listens on :8787
 
 The SPA's `public/admin/config.js` points at `http://127.0.0.1:8787` on
 localhost and at same-origin `/api/*` everywhere else.
+
+## Payment providers (issue #77) — Stripe vs Paystack, per tenant
+
+Stripe is the provider for tenants in Stripe-supported countries (default).
+Tenants in Stripe-unsupported countries — Kenya first, see
+`docs/research/stripe-connect-international-customers.md` — use Paystack
+instead (Stripe's extended-network channel for Kenya):
+
+- `tenants.payment_provider` — data, not env var. `'stripe'` (default) or
+  `'paystack'`. Set on the tenant row (migrations + the admin dashboard — not
+  in the Worker). Flipping a tenant to Paystack is a database change.
+- Worker: `POST /api/payment-links` branches on the tenant's provider —
+  Paystack tenants get a charge via Paystack's `transaction/initialize`
+  (email required, KES amounts in cent subunits, metadata threaded through to
+  the webhook). Stripe tenants take the #56/#73 path unchanged.
+- Paystack webhooks: `POST /api/webhooks/paystack`, verified with
+  `x-paystack-signature` (HMAC-SHA512 of the raw body, hex, signed with
+  `PAYSTACK_SECRET_KEY`). `charge.success` → payments row marked paid (same
+  shape as the Stripe path) or the outside-the-panel acknowledgment insert.
+- The Paystack checkout URL is stored on the payment row's `link_id` (there is
+  no Paystack "list link" API — the table is the source of truth for the list).
+- **Settlement currency: KES.** Paystack settles in the integration currency
+  (default KES for the Kenyan tenant; the Worker sends `currency: "KES"` on
+  every charge). International cards and M-PESA + local bank transfers are
+  both available on the Paystack channel.
+- Paystack account + keys per tenant are an ops step, the same pattern as the
+  Stripe keys (one account + key for the platform, per-tenant selection in the
+  tenant row — not a per-tenant key in the DB).
 
 ## Shape today
 

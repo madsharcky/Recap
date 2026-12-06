@@ -31,8 +31,7 @@
     var statusClass = "status-" + (status === "paid" || status === "failed" || status === "pending" ? status : "pending");
     var linkHtml = "";
     if (p.url && /^https:\/\//.test(p.url)) {
-      // Only Stripe-hosted https URLs render as links — never a bare href that
-      // a rogue payload could steer (javascript:, data:, etc.).
+      // Only https URLs render as links — never a bare href that a rogue payload could steer (javascript:, data:, etc.).
       linkHtml = '<a class="link-link" href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener noreferrer">Open link</a>';
     }
     var metaLine = p.paid_at
