@@ -556,10 +556,11 @@ main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) au
 main > #details .section-head { margin-bottom: calc(var(--ly-head-gap, 48px) * 0.6); }
 main > #details .rows > li { padding-block: var(--s-3); }
 
-/* closing-call sections — the statement pins the first line to the top and the
-   action to the bottom of the screen, so a short block centred in the one-screen
-   section does not read as dead space. */
-main > section.statement > .wrap { justify-content: space-between; }
+/* the closing call sits tight: label, headline, deposit line and button cluster
+   together, centred in the screen rather than spread to its edges (the flex wrap
+   only — the grid wrap is a 2-column layout, a different rhythm) */
+main > section.statement > .wrap:not(.grid) { justify-content: center; gap: var(--s-3); }
+main > section.statement > .wrap.grid { align-content: center; }
 /* the testimonials follow card hugs its content at the top of the cell: no
    stretched empty band inside the card (the gate's hole check reads a card
    filled with an empty middle as a gap, not a feature). */
