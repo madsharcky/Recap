@@ -81,9 +81,23 @@ function sessionCookie(session, { secure, clear }) {
   return parts.join("; ");
 }
 
+// CORS allow-list (issue #65) — credentialed CORS is opt-in, never reflected.
+// Production: the Pages origin served by the site. Local dev: the Next.js SPA
+// on :3000, which points at the Worker by absolute URL. Requests whose URL host
+// is localhost/127.0.0.1 (wrangler dev) get the dev list; anything else gets
+// the production list — a localhost origin on a production request never works.
+const PRODUCTION_ORIGINS = ["https://judithskenya.pages.dev"];
+const DEV_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"];
+
+function allowedOriginsFor(request) {
+  const host = new URL(request.url).hostname;
+  return host === "localhost" || host === "127.0.0.1" ? DEV_ORIGINS : PRODUCTION_ORIGINS;
+}
+
 function corsHeaders(request) {
   const origin = request.headers.get("origin");
   if (!origin) return {};
+  if (!allowedOriginsFor(request).includes(origin)) return {};
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-credentials": "true",
@@ -998,15 +1012,16 @@ async function route(request, env) {
   const url = new URL(request.url);
 
   if (request.method === "OPTIONS") {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        ...corsHeaders(request),
-        "access-control-allow-methods": "GET, POST, OPTIONS",
-        "access-control-allow-headers": "content-type",
-        "access-control-max-age": "86400",
-      },
-    });
+    // Allow-listed origin: 204 with the full credentialed CORS set. Anything
+    // else: 204 with no Access-Control-* headers at all (fail closed).
+    const cors = corsHeaders(request);
+    const headers = { ...cors };
+    if (cors["access-control-allow-origin"]) {
+      headers["access-control-allow-methods"] = "GET, POST, OPTIONS";
+      headers["access-control-allow-headers"] = "content-type";
+      headers["access-control-max-age"] = "86400";
+    }
+    return new Response(null, { status: 204, headers });
   }
 
   if (url.pathname === "/health") {

@@ -290,14 +290,14 @@ test("OPTIONS preflight — 204 with credentialed CORS headers", async () => {
     new Request("https://worker.example/api/auth/login", {
       method: "OPTIONS",
       headers: {
-        origin: "http://127.0.0.1:3000",
+        origin: "https://judithskenya.pages.dev",
         "access-control-request-method": "POST",
       },
     }),
     ENV
   );
   assert.equal(res.status, 204);
-  assert.equal(res.headers.get("access-control-allow-origin"), "http://127.0.0.1:3000");
+  assert.equal(res.headers.get("access-control-allow-origin"), "https://judithskenya.pages.dev");
   assert.equal(res.headers.get("access-control-allow-credentials"), "true");
 });
 
