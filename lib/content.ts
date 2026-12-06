@@ -296,7 +296,7 @@ export const TOURS: Tour[] = [
   {
     slug: "3-day-masai-mara-safari",
     name: "3-Day Masai Mara Safari Package",
-    headline: "3-Day Masai Mara Safari from Nairobi",
+    headline: "3-Day Masai Mara Safari Tour from Nairobi",
     archetype: "multi-day safari Package",
     category: "wildlife",
     duration: "3 days / 2 nights",
@@ -511,6 +511,14 @@ export const COPY = {
     closingHeading: "Ready to plan it with us?",
     closingText:
       "Tell us your dates and your budget — we reply on WhatsApp.",
+  },
+  credits: {
+    h1: "Credited photographs — RECAP Tours",
+    kicker: "Photographs",
+    lead: "Nine frames, all from Wikimedia Commons — each credited to its photographer and licence.",
+    heroActions: { tours: "Explore tours", quote: "Get a quote" },
+    listHeading: "The frames and their sources",
+    closingHeading: "Ready to plan it with us?",
   },
   tourDetail: {
     kickerSuffix: "Reference price — final cost set per customer",

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RECAP Tours and Travel — Review pack: decision sheet</title>
+<style>
+  :root { --ink: #1a1a1a; --muted: #555; --line: #ddd; --surface: #f6f6f4; --accent: #cd6100; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 28px; font-family: system-ui, sans-serif; color: var(--ink); background: #fff; line-height: 1.5; }
+  h1 { font-size: 26px; margin: 0; line-height: 1.2; }
+  .sub { color: var(--muted); margin: 6px 0 0; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; margin: 26px 0 8px; border-bottom: 2px solid var(--ink); padding-bottom: 4px; }
+  .looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .look { border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 13px; }
+  .look.recommended { border: 2px solid var(--accent); }
+  .look h3 { margin: 0 0 2px; font-size: 15px; }
+  .look .tag { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+  .look p { font-size: 12.5px; margin: 8px 0 0; }
+  .look .swatches { display: flex; gap: 6px; margin-top: 9px; }
+  .look .swatches i { display: block; width: 100%; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.08); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { text-transform: uppercase; letter-spacing: .06em; font-size: 10.5px; color: var(--muted); }
+  td.mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  code { font-family: ui-monospace, monospace; font-size: 11.5px; }
+  .badge { display: inline-block; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-size: 11px; color: var(--muted); }
+  ul.items { margin: 0; padding: 0 0 0 18px; }
+  ul.items li { margin: 3px 0; font-size: 13px; }
+  .note { margin-top: 16px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+  a { color: var(--accent); }
+  @media (max-width: 1100px) { .looks { grid-template-columns: 1fr; } }
+  @media print { body { padding: 8px; } h2 { margin-top: 14px; } table { font-size: 10.5px; } .looks { grid-template-columns: 1fr 1fr 1fr; gap: 8px; } }
+</style>
+</head>
+<body>
+
+<h1>RECAP Tours and Travel — review pack</h1>
+<p class="sub">Decision sheet · gate-checked build · screenshots in <code>docs/review-pack/screenshots/</code> · look comparison in <code>docs/review-pack/look-comparison.html</code></p>
+
+<h2>The three looks</h2>
+<div class="looks">
+  <div class="look recommended">
+    <h3>C — Clean Operator <span class="tag">recommended first</span></h3>
+    <p>Near-monochrome base; one warm accent (Serena-style burnt orange <code>#cd6100</code>) for CTAs, prices and active states; WhatsApp green reserved for the WhatsApp button only. Inter throughout, Playfair Display only for large display headings. Category-first structure, price honesty on tour cards, WhatsApp as primary CTA.</p>
+    <div class="swatches"><i style="background:#ffffff"></i><i style="background:#f2f2f2"></i><i style="background:#1a1a1a"></i><i style="background:#cd6100"></i></div>
+  </div>
+  <div class="look">
+    <h3>A — Savanna &amp; Shuka</h3>
+    <p>Warm cream base, deep shuka red <code>#a63a2b</code> for CTAs and active states, gold <code>#edc969</code> for highlights. Inter + Playfair Display. Warm, Kenyan-first, hospitality-forward.</p>
+    <div class="swatches"><i style="background:#faf6ef"></i><i style="background:#f1e9db"></i><i style="background:#a63a2b"></i><i style="background:#edc969"></i></div>
+  </div>
+  <div class="look">
+    <h3>B — Coast &amp; Coral</h3>
+    <p>Warm white base, deep cobalt <code>#1f3a5f</code> for CTAs and active states, teak-brown ink, coral-stone beige <code>#d8c3a5</code> for surfaces. Playfair Display + Inter/Karla. Calm, premium, coastal.</p>
+    <div class="swatches"><i style="background:#fbf9f4"></i><i style="background:#f0e7d7"></i><i style="background:#1f3a5f"></i><i style="background:#4a352a"></i></div>
+  </div>
+</div>
+<p class="sub">All three proposals keep mobile-first layout, no pop-ups, a credentials section that grows with the business, and a testimonials section that can start empty. C is the leading look; the accent hue can later be swapped to A or B without restructuring.</p>
+
+<h2>Reference prices (stand-ins — replace with confirmed RECAP prices before launch)</h2>
+<table>
+  <thead><tr><th>Package</th><th>From</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>3-Day Masai Mara Safari (multi-day safari)</td>
+      <td class="mono">Ksh 23,100 per person</td>
+      <td>Bonfire Adventures, "3 Days Samburu" — <a href="https://bonfireadventure.com/packages/3-days-samburu/">bonfireadventure.com/packages/3-days-samburu/</a> (checked 2026-11-28)</td>
+    </tr>
+    <tr>
+      <td>Half-Day Nairobi National Park Tour</td>
+      <td class="mono">CHF 163 per person</td>
+      <td>Mara Triangle Safaris, "½-Day Classic Nairobi National Park" — <a href="https://www.safaribookings.com/tours/t82859">safaribookings.com/tours/t82859</a> (checked 2026-11-28)</td>
+    </tr>
+  </tbody>
+</table>
+<p class="sub">Every price is a regional reference stand-in (ADR 0001), not a RECAP price. The Mara itself publishes no flat price on the Bonfire listing; the CHF 163 is a marketplace listing, not a RECAP price.</p>
+
+<h2>Stand-in photographs (replace one for one before launch)</h2>
+<table>
+  <thead><tr><th>Frame</th><th>Source</th><th>Licence</th></tr></thead>
+  <tbody>
+    <tr><td>Hero (home)</td><td>Masai Mara landscape, Daniel Case</td><td>CC BY-SA 4.0</td></tr>
+    <tr><td>Category: Wildlife safaris &amp; national parks</td><td>Masai Mara landscape, flowcomm</td><td>CC BY 2.0</td></tr>
+    <tr><td>Category: Lake, nature &amp; adventure</td><td>Lake Naivasha, Letherian3</td><td>CC BY-SA 4.0</td></tr>
+    <tr><td>Category: Coastal Kenya &amp; beach holidays</td><td>Diani beach, FredD</td><td>CC BY-SA 3.0</td></tr>
+    <tr><td>Category: Cultural, historical &amp; unique</td><td>Karen Blixen Museum House, saebo</td><td>CC0</td></tr>
+    <tr><td>Tour detail — safari Package</td><td>Amboseli elephants, Paul Mannix</td><td>CC BY-SA 2.0</td></tr>
+    <tr><td>Tour detail — half-day tour</td><td>Nairobi city skyline, Elite Jac</td><td>CC BY 4.0</td></tr>
+    <tr><td>Why RECAP (home)</td><td>Safari vehicle under an acacia tree, Daniel Case</td><td>CC BY-SA 4.0</td></tr>
+    <tr><td>How it works (home)</td><td>Morning Samburu landscape with a safari vehicle, Daniel Case</td><td>CC BY-SA 4.0</td></tr>
+  </tbody>
+</table>
+<p class="sub">All nine frames are Wikimedia Commons stand-ins; no photograph on the site is RECAP's own.</p>
+
+<h2>Open items (the client supplies these before launch)</h2>
+<ul class="items">
+  <li><b>Real contacts</b> — official WhatsApp number, phone, email, Instagram/Facebook handles. WhatsApp, Instagram and Facebook are placeholders today.</li>
+  <li><b>Real prices</b> — the two reference prices are stand-ins; every one of them is replaced before launch.</li>
+  <li><b>Logo and colours</b> — no logo or colour palette has been confirmed; the three looks are proposals, not client decisions.</li>
+  <li><b>Her photos and video</b> — all nine frames are stand-ins; her own photographs and the video are the client's to supply.</li>
+  <li><b>The domain</b> — not yet registered.</li>
+  <li><b>The Stripe account</b> — registered in RECAP's name (ADR 0003); the deposit flow runs through Stripe Payment links + WhatsApp, no live payments until then.</li>
+  <li><b>The M-Pesa number</b> — not provided.</li>
+  <li><b>The deposit percentage</b> — not confirmed.</li>
+</ul>
+<p class="sub">Also pending in the catalogue: meeting point for each package, per-package exclusions, itinerary inventory, cancellation/refund policy, airport transfers, hotel/flight arrangements, what to carry/wear, and the client's confirmation of both licences.</p>
+
+<p class="note"><b>Verification.</b> The gate passes on the production build (PASS, 0 open fails) for all six public routes — /, /tours, /tours/3-day-masai-mara-safari, /about, /contact, /credits. Full-page screenshots of the six routes at 1440px and 390px are in this pack (leading palette C). Waived findings on the gate are the known synthetic-stress false positives (hero lines/maxchars) and the deliberate no-JS entrance trade-off.</p>
+
+</body>
+</html>
