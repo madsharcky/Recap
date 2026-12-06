@@ -74,6 +74,11 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .panel-section a { color: #cd6100; }
 .panel-section a:hover { text-decoration: underline; }
 
+/* ── Stripe Connect status ───────────────────────────────────────────── */
+.stripe-status { font-size: 0.82rem; color: #444; background: #fff; border: 1px dashed #d9d9d3; border-radius: 6px; padding: 0.4rem 0.6rem; margin: 0 0 0.75rem; }
+.stripe-status code { font-size: 0.78rem; background: #f3f3ee; padding: 0.08rem 0.35rem; border-radius: 4px; }
+.stripe-status.connected { border-color: #b7d9b7; background: #eef7ee; color: #145c1e; }
+
 /* ── Payment links ─────────────────────────────────────────────────────── */
 .link-form { display: grid; gap: 0.75rem; }
 .link-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }

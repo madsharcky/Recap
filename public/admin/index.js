@@ -66,6 +66,30 @@
   var escapeHtml = window.AdminHelpers.escapeHtml;
   var buildLinkItem = window.AdminHelpers.buildLinkItem;
 
+  // Stripe Connect status (issue #73) — the tenant's connected account or the
+  // single-account fallback, so the owner knows where money settles.
+  var stripeStatusEl = document.getElementById("stripe-status");
+  function renderStripeStatus(res) {
+    if (!stripeStatusEl) return;
+    var body = res && res.ok && res.body ? res.body : null;
+    if (!body) {
+      stripeStatusEl.className = "stripe-status";
+      stripeStatusEl.textContent = "Stripe connection status unavailable — the Worker could not be reached.";
+      return;
+    }
+    if (body.connected) {
+      stripeStatusEl.className = "stripe-status connected";
+      var fee = body.application_fee_percent === null || body.application_fee_percent === undefined
+        ? "no platform fee configured"
+        : "platform fee " + body.application_fee_percent + "%";
+      stripeStatusEl.innerHTML = "Stripe connected: <code>" + escapeHtml(body.stripe_account) + "</code> — " + escapeHtml(fee);
+    } else {
+      stripeStatusEl.className = "stripe-status";
+      stripeStatusEl.textContent = "Stripe not connected — payments settle on the platform account (Connect onboarding pending).";
+    }
+  }
+  window.AdminApi.api("/api/stripe-status").then(renderStripeStatus).catch(function () { renderStripeStatus(null); });
+
   function renderList(items) {
     if (!items || items.length === 0) {
       listEl.innerHTML = '<li class="empty">No payment links created yet.</li>';

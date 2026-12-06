@@ -173,3 +173,32 @@ to extract specific fields (`action`, `status`, `error`) instead of printing
 every record keeps the context cheap. If the CLI is not installed or not logged
 in, do not guess the failure mode — install/authenticate it first, or the
 fallback is a browser paste of the Dashboard > Logs > Auth events.
+
+## Stripe Connect (issue #73) — per-tenant connected accounts
+
+Tenants in Stripe-supported countries route payment-link money through their own
+Stripe connected account (destination charge). The platform keeps a per-tenant
+platform fee via `application_fee_percent` — Stripe splits the payment
+automatically, no manual fund movement. Kenyan tenants are excluded by design
+(Kenya is not a Stripe-supported country; see
+`docs/research/stripe-connect-international-customers.md` and #77); the
+plain single-account path from #56 stays as the fallback for tenants without a
+connected account.
+
+Schema: `tenants.stripe_account` (the connected account id, plain `acct_...`,
+no per-tenant secret keys in the shared DB) and
+`tenants.application_fee_percent` (numeric %, nullable — no fee when unset).
+
+Onboarding is a done-once manual step per tenant (documented manual step, not an
+in-app onboarding flow):
+
+1. In the platform Stripe Dashboard, Connect > Onboard a new account, or via
+   `POST /v1/account_links` with `type=account` — the tenant completes the
+   Stripe-hosted onboarding there (this takes a Stripe-supported country; Kenya
+   fails this check, so do not attempt it for Kenyan tenants).
+2. Once the account is onboarded, the maintainer sets, e.g.:
+   `update public.tenants set stripe_account = 'acct_...', application_fee_percent = 2.5 where slug = '<tenant-slug>'`
+   (fee left NULL for no fee).
+3. The panel then shows the tenant's connection status (`GET /api/stripe-status`)
+   and Payment Links are created against the connected account automatically.
+   To roll back: clear `stripe_account` — the fallback path resumes.

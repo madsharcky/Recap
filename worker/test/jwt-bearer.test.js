@@ -81,6 +81,7 @@ test("login: the users-table lookup uses the user JWT — publishable key + bear
   stubFetch((url) => {
     if (url.endsWith("/auth/v1/token?grant_type=password")) return [200, SESSION_BODY];
     if (url.includes("/rest/v1/users")) return [200, [TENANT]];
+    if (url.includes("/rest/v1/tenants")) return [200, [{ id: TENANT.tenant_id, name: "RECAP Tours and Travel", slug: "recap-tours-and-travel", stripe_account: null, application_fee_percent: null }]];
     throw new Error(`unexpected fetch: ${url}`);
   });
   await getSessionCookie()();
@@ -94,6 +95,7 @@ test("session: /auth/v1/user and the users lookup both use the user JWT", async 
     if (url.endsWith("/auth/v1/token?grant_type=password")) return [200, SESSION_BODY];
     if (url.endsWith("/auth/v1/user")) return [200, USER];
     if (url.includes("/rest/v1/users")) return [200, [TENANT]];
+    if (url.includes("/rest/v1/tenants")) return [200, [{ id: TENANT.tenant_id, name: "RECAP Tours and Travel", slug: "recap-tours-and-travel", stripe_account: null, application_fee_percent: null }]];
     throw new Error(`unexpected fetch: ${url}`);
   });
   const cookie = await getSessionCookie()();
@@ -120,6 +122,7 @@ test("POST /api/payment-links: customers + payments writes use the user JWT (no 
     if (url.endsWith("/auth/v1/token?grant_type=password")) return [200, SESSION_BODY];
     if (url.endsWith("/auth/v1/user")) return [200, USER];
     if (url.includes("/rest/v1/users")) return [200, [TENANT]];
+    if (url.includes("/rest/v1/tenants")) return [200, [{ id: TENANT.tenant_id, name: "RECAP Tours and Travel", slug: "recap-tours-and-travel", stripe_account: null, application_fee_percent: null }]];
     if (url.includes("/rest/v1/customers") && options.method === "POST") {
       const body = JSON.parse(options.body);
       return [201, [{ id: CUSTOMER_ID, ...body }]];
@@ -161,6 +164,7 @@ test("GET /api/payment-links: the payments read uses the user JWT", async () => 
     if (url.endsWith("/auth/v1/token?grant_type=password")) return [200, SESSION_BODY];
     if (url.endsWith("/auth/v1/user")) return [200, USER];
     if (url.includes("/rest/v1/users")) return [200, [TENANT]];
+    if (url.includes("/rest/v1/tenants")) return [200, [{ id: TENANT.tenant_id, name: "RECAP Tours and Travel", slug: "recap-tours-and-travel", stripe_account: null, application_fee_percent: null }]];
     if (url.includes("/rest/v1/payments") && !options.method) {
       return [200, [{
         id: PAYMENT_ID,

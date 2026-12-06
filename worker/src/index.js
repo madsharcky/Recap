@@ -430,23 +430,77 @@ async function logout(request, env) {
   });
 }
 
-// ── Payment Links (issue #56) ─────────────────────────────────────────────
+// ── Payment Links (issue #56, Connect migration #73) ────────────────────
 // Stripe is the source of truth for the link; the payments table records the
-// acknowledgment (who, amount, when, status). Single plain account — tenant_id
-// is threaded through metadata so the later Connect migration is a config change.
+// acknowledgment (who, amount, when, status). When the tenant has a connected
+// account (tenants.stripe_account), the link is created as a destination
+// charge on that account with the platform application fee; otherwise the
+// plain single-account fallback from #56 applies.
 
 const STRIPE_API = "https://api.stripe.com/v1";
 
-function paymentLinkParams({ amount, note, tenantId, paymentId, customerId }) {
+// Tenant row (Stripe Connect fields) — the single lookup the payment paths trust.
+// Runs through the caller's own JWT (RLS refuses cross-tenant rows).
+async function fetchTenantRow(env, tenantId, auth) {
+  const res = await supabaseFetch(
+    env,
+    `/rest/v1/tenants?id=eq.${encodeURIComponent(tenantId)}&select=id,name,slug,stripe_account,application_fee_percent`,
+    {},
+    auth
+  );
+  if (!res.ok) {
+    if (isDependencyFailure(res)) throw new DependencyError(`tenant lookup failed: ${res.status}`);
+    return null; // 4xx — treated as "no tenant", the caller decides.
+  }
+  let rows;
+  try {
+    rows = await res.json();
+  } catch (err) {
+    throw new DependencyError(`tenant lookup returned invalid JSON: ${err?.message || err}`);
+  }
+  const row = Array.isArray(rows) ? rows[0] : null;
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    stripe_account: typeof row.stripe_account === "string" && row.stripe_account ? row.stripe_account : null,
+    application_fee_percent:
+      row.application_fee_percent === null || row.application_fee_percent === undefined
+        ? null
+        : Number(row.application_fee_percent),
+  };
+}
+
+// Load the tenant row: 4xx from Supabase -> null (the caller 502s); 5xx or
+// invalid JSON -> DependencyError (the Worker maps that to a 503).
+async function loadTenantRow(env, tenantId, auth) {
+  try {
+    return await fetchTenantRow(env, tenantId, auth);
+  } catch (err) {
+    if (err?.name === "DependencyError") throw err;
+    return null;
+  }
+}
+
+function paymentLinkParams({ amount, note, tenant, paymentId, customerId }) {
   const params = new URLSearchParams();
   // KES has no minor units — the whole amount is the unit.
   params.set("line_items[0][price_data][currency]", "kes");
   params.set("line_items[0][price_data][unit_amount]", String(Math.round(amount)));
   params.set("line_items[0][price_data][product_data][name]", note || "Tour package");
   params.set("line_items[0][quantity]", "1");
-  params.set("metadata[tenant_id]", tenantId);
+  params.set("metadata[tenant_id]", tenant.id);
   params.set("metadata[payment_id]", paymentId);
   if (customerId) params.set("metadata[customer_id]", customerId);
+  if (tenant.stripe_account) {
+    // Destination charge: money transfers to the tenant's connected account,
+    // the platform keeps the application fee on every payment (no manual moves).
+    params.set("transfer_data[destination]", tenant.stripe_account);
+    if (tenant.application_fee_percent !== null && tenant.application_fee_percent > 0) {
+      params.set("application_fee_percent", String(tenant.application_fee_percent));
+    }
+  }
   return params;
 }
 
@@ -518,6 +572,9 @@ async function createPaymentLink(request, env) {
   const tenantId = resolved.tenant.tenant_id;
   const userAuth = { token: resolved.session.access_token };
 
+  const tenant = await loadTenantRow(env, tenantId, userAuth);
+  if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" });
+
   let customer, payment;
   try {
     customer = await insertSupabase(env, "customers", {
@@ -539,7 +596,7 @@ async function createPaymentLink(request, env) {
   }
 
   try {
-    const params = paymentLinkParams({ amount, note, tenantId, paymentId: payment.id, customerId: customer.id });
+    const params = paymentLinkParams({ amount, note, tenant, paymentId: payment.id, customerId: customer.id });
     const link = await createStripePaymentLink(env, params);
     const updated = await patchSupabase(env, "payments", payment.id, { link_id: link.id }, userAuth);
     return jsonResponse(
@@ -607,6 +664,22 @@ async function listPaymentLinks(request, env) {
     };
   });
   return jsonResponse(request, 200, flat);
+}
+
+// Connect status for the panel (issue #73) — the tenant's Stripe connected
+// account presence and the platform application fee, so the owner knows
+// whether money settles in the tenant's own account or on the platform fallback.
+async function getStripeStatus(request, env) {
+  const resolved = await resolveSession(request, env);
+  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const tenantId = resolved.tenant.tenant_id;
+  const tenant = await loadTenantRow(env, tenantId, { token: resolved.session.access_token });
+  if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" });
+  return jsonResponse(request, 200, {
+    connected: Boolean(tenant.stripe_account),
+    stripe_account: tenant.stripe_account,
+    application_fee_percent: tenant.application_fee_percent,
+  });
 }
 
 async function hmacSha256Hex(secret, message) {
@@ -1041,6 +1114,9 @@ async function route(request, env) {
   }
   if (url.pathname === "/api/payment-links" && request.method === "GET") {
     return listPaymentLinks(request, env);
+  }
+  if (url.pathname === "/api/stripe-status" && request.method === "GET") {
+    return getStripeStatus(request, env);
   }
   if (url.pathname === "/api/webhooks/stripe" && request.method === "POST") {
     return webhookStripe(request, env);
