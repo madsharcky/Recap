@@ -2,10 +2,15 @@ import Link from "next/link";
 import { CONTACTS } from "@/lib/content";
 
 /*
-  The kit's closing footer (assets/system.css .footer.closing): row 1 the close,
-  row 2 the directory and the legal row, which carries the footer's one credit
-  line: a single link to /credits, the full credit list (the report lands once
-  the photographs land — docs/content-module-report.md).
+  The kit's closing footer (assets/system.css .footer.closing): the directory and
+  the legal row, which carries the footer's one credit line: a single link to
+  /credits, the full credit list (the report lands once the photographs land —
+  docs/content-module-report.md).
+
+  There is no closing call here on purpose: every page closes on its own
+  statement section (Tell us your dates...), and a second wide "Get a quote"
+  after it is the same ask in two places. The footer carries the brand, the
+  links and the legal row through one .closing__links.
 
   Placeholder contacts (brief Q18: the official contacts arrive before launch):
   the social links and the WhatsApp element are stand-ins, marked data-placeholder,
@@ -53,22 +58,12 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
 ];
 
 export default function SiteFooter() {
+  // No closing call in the footer: every page closes on its own statement section
+  // (Tell us your dates...), and a second wide CTA after it is the same ask in two
+  // places. The footer carries the brand, the links and the legal row.
   return (
-    <footer className="footer closing" id="contact" aria-labelledby="close-h">
+    <footer className="footer closing" id="contact" aria-label="Site footer">
       <div className="wrap">
-        <div className="closing__cta close--type">
-          <div className="section-head">
-            <h2 id="close-h">Plan a tour with RECAP</h2>
-            <p>Tell us your dates and your budget; we reply on WhatsApp.</p>
-          </div>
-          <Link className="btn btn--primary btn--xl btn--wide" href="/contact">
-            Get a quote
-            <svg className="m-arrow" viewBox="0 0 12 12" aria-hidden="true">
-              <path className="m-arrow__stem" d="M1 6h8" />
-              <path className="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5" />
-            </svg>
-          </Link>
-        </div>
         <div className="closing__links">
           <div className="grid">
             <div className="span-4 stack-4">

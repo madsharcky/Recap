@@ -555,3 +555,18 @@ main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) au
    row padding so the six rows fit the one-screen section at 1440 (SR-2: content past the bottom padding) */
 main > #details .section-head { margin-bottom: calc(var(--ly-head-gap, 48px) * 0.6); }
 main > #details .rows > li { padding-block: var(--s-3); }
+
+/* closing-call sections — the statement pins the first line to the top and the
+   action to the bottom of the screen, so a short block centred in the one-screen
+   section does not read as dead space. */
+main > section.statement > .wrap { justify-content: space-between; }
+/* the testimonials follow card hugs its content at the top of the cell: no
+   stretched empty band inside the card (the gate's hole check reads a card
+   filled with an empty middle as a gap, not a feature). */
+main > section.testimonials > .wrap.grid > .testimonials__follow { align-self: start; }
+
+/* the footer carries no closing call on any page (every page closes on its own
+   statement section): keep the footer compact — the directory and the legal row
+   sizing to themselves, left after the statement section, not a second empty screen */
+footer.closing { height: auto; min-height: 0; }
+footer.closing > .wrap { display: block; height: auto; }
