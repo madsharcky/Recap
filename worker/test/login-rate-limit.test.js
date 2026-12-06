@@ -21,9 +21,15 @@ let realFetch;
 let calls;
 let counter = 0;
 
-function freshWorker() {
+async function freshWorker() {
   counter += 1;
-  return import(`../src/index.js?fresh=${counter}`).then((m) => m.default);
+  // The throttle counters live in the shared auth module (index.js statically
+  // imports it, so the query-string trick cannot re-create it) — clear them
+  // explicitly so each test's cohort starts fresh.
+  const { clearLoginThrottleForTests } = await import("../src/auth.js");
+  clearLoginThrottleForTests();
+  const mod = await import(`../src/index.js?fresh=${counter}`);
+  return mod.default;
 }
 
 function stubFetch(handler) {
