@@ -202,3 +202,24 @@ in-app onboarding flow):
 3. The panel then shows the tenant's connection status (`GET /api/stripe-status`)
    and Payment Links are created against the connected account automatically.
    To roll back: clear `stripe_account` — the fallback path resumes.
+
+API details (verified against the official docs — Stripe API Reference
+`POST /v1/payment_links` and the guide `https://docs.stripe.com/connect/payment-links`):
+
+- Endpoint: `POST https://api.stripe.com/v1/payment_links` (form-encoded).
+- Destination charge (the tenant receives the money): `transfer_data[destination]=<acct_...>`
+  (Connect only). Do NOT set `on_behalf_of` — that is the settlement-merchant
+  variant; without it the platform sells the link, keeps the application fee
+  and transfers the remainder to the connected account.
+- Platform fee: `application_fee_percent=<number>` (Connect only) — a percent of
+  the charge kept by the platform, split automatically by Stripe. Note the
+  dashboard guide lists **fixed amounts** (`application_fee_amount`, integer,
+  Connect only) for one-time payments; the API reference accepts
+  `application_fee_percent` for Payment Links regardless, and issue #73
+  specifies the percent form.
+- Both params are needed only for connected-account tenants; an unconnected
+  tenant gets no `transfer_data` / no fee (the plain single-account path).
+- Destination charges split funds automatically — no transfers, no top-ups;
+  the remainder (after the fee) settles in the tenant's connected account.
+- For international tenants, cross-border payouts to some countries are not
+  supported by Stripe (see `docs/research/stripe-connect-international-customers.md`).
