@@ -111,9 +111,10 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .analytics-stat-label { color: #555; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
 .analytics-sources-h { font-size: 0.9rem; margin: 0.75rem 0 0.35rem; color: #444; }
 .analytics-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
-.analytics-source { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; border-bottom: 1px dashed #e2e2dd; padding: 0.3rem 0; }
-.analytics-source:last-child { border-bottom: 0; }
-.analytics-source-visits { color: #555; font-variant-numeric: tabular-nums; }
+.analytics-source, .analytics-country, .analytics-page { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; border-bottom: 1px dashed #e2e2dd; padding: 0.3rem 0; }
+.analytics-source:last-child, .analytics-country:last-child, .analytics-page:last-child { border-bottom: 0; }
+.analytics-source-visits, .analytics-country-visits, .analytics-page-visits { color: #555; font-variant-numeric: tabular-nums; }
+.analytics-source-hint { display: block; font-size: 0.75rem; color: #888; margin-top: 0.1rem; }
 .analytics-sources .empty { color: #777; font-size: 0.9rem; }
 .analytics-note { color: #555; font-size: 0.85rem; margin: 0.6rem 0 0; line-height: 1.4; }
 .analytics-window-selector { display: flex; gap: 0.35rem; margin: 0.55rem 0 0.25rem; }

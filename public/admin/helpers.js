@@ -54,13 +54,63 @@
     return html;
   }
 
+  // Friendly labels for known referrer hosts. Matched against the lowercased
+  // host (or exact short host like wa.me); `google.*` covers google.com and
+  // every google subdomain/tld. Unknown hosts fall back to the raw host name.
+  var SOURCE_LABELS = [
+    { match: /^((.+\.)?)instagram\.com$/, label: "Instagram" },
+    { match: /^((.+\.)?)whatsapp\.com$/, label: "WhatsApp" },
+    { match: /^wa\.me$/, label: "WhatsApp" },
+    { match: /^((.+\.)?)google\.([a-z.]{2,})$/, label: "Google" },
+    { match: /^((.+\.)?)facebook\.com$/, label: "Facebook" },
+    { match: /^((.+\.)?)youtube\.com$/, label: "YouTube" },
+    { match: /^((.+\.)?)twitter\.com$/, label: "X" },
+    { match: /^((.+\.)?)x\.com$/, label: "X" },
+    { match: /^((.+\.)?)tiktok\.com$/, label: "TikTok" },
+    { match: /^((.+\.)?)linkedin\.com$/, label: "LinkedIn" },
+  ];
+
+  function sourceLabel(host) {
+    var h = String(host == null ? "" : host).trim().toLowerCase();
+    if (!h) return "(direct)";
+    if (h === "(direct)") return "(direct)";
+    for (var i = 0; i < SOURCE_LABELS.length; i++) {
+      if (SOURCE_LABELS[i].match.test(h)) return SOURCE_LABELS[i].label;
+    }
+    return h;
+  }
+
   // One <li> per analytics source (referrer host). Pure string building.
   function buildSourcesList(sources) {
     if (!Array.isArray(sources) || sources.length === 0) return "";
     return sources.map(function (s) {
-      var name = s && s.name ? String(s.name) : "(direct)";
+      var raw = s && s.name ? String(s.name) : "(direct)";
       var visits = s && typeof s.visits === "number" && Number.isFinite(s.visits) ? s.visits : 0;
-      return '<li class="analytics-source"><span class="analytics-source-name">' + escapeHtml(name) + '</span><span class="analytics-source-visits">' + escapeHtml(String(visits)) + '</span></li>';
+      var label = sourceLabel(raw);
+      var hint = label !== raw && label !== "(direct)"
+        ? '<span class="analytics-source-hint">' + escapeHtml(raw) + '</span>'
+        : "";
+      return '<li class="analytics-source"><span class="analytics-source-name">' + escapeHtml(label) + hint + '</span><span class="analytics-source-visits">' + escapeHtml(String(visits)) + '</span></li>';
+    }).join("");
+  }
+
+  // One <li> per analytics country (RUM countryName dimension). Pure string building.
+  function buildCountriesList(countries) {
+    if (!Array.isArray(countries) || countries.length === 0) return "";
+    return countries.map(function (c) {
+      var name = c && c.name ? String(c.name) : "(unknown)";
+      var visits = c && typeof c.visits === "number" && Number.isFinite(c.visits) ? c.visits : 0;
+      return '<li class="analytics-country"><span class="analytics-country-name">' + escapeHtml(name) + '</span><span class="analytics-country-visits">' + escapeHtml(String(visits)) + '</span></li>';
+    }).join("");
+  }
+
+  // One <li> per analytics page (RUM requestPath dimension). Pure string building.
+  function buildPagesList(pages) {
+    if (!Array.isArray(pages) || pages.length === 0) return "";
+    return pages.map(function (p) {
+      var name = p && p.name ? String(p.name) : "(unknown)";
+      var visits = p && typeof p.visits === "number" && Number.isFinite(p.visits) ? p.visits : 0;
+      return '<li class="analytics-page"><span class="analytics-page-name">' + escapeHtml(name) + '</span><span class="analytics-page-visits">' + escapeHtml(String(visits)) + '</span></li>';
     }).join("");
   }
 
@@ -120,11 +170,23 @@
       + '<text class="chart-tick" x="' + (PAD.left - 6) + '" y="' + (y(v) + 3.5).toFixed(2) + '" text-anchor="end" font-family="system-ui, sans-serif" font-size="10" fill="#777">' + v + '</text>'
     ).join("");
 
-    // x-axis: tick labels at the first, middle (if distinct) and last bins.
-    var labelIdx = [0, Math.floor((n - 1) / 2), n - 1].filter((i, idx, arr) => arr.indexOf(i) === idx);
-    var xTickEls = labelIdx.map((i) =>
-      '<text class="chart-tick" x="' + x(i).toFixed(2) + '" y="' + (H - PAD.bottom + 14) + '" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#777">' + escapeHtml(shortTick(pts[i].t)) + '</text>'
-    ).join("");
+    // x-axis: label every bin for small series, otherwise every Nth bin so
+    // ~7 labels fit the width. First and last labels are edge-anchored so the
+    // outer labels never clip past the viewBox.
+    var labelIdx;
+    if (n <= 9) {
+      labelIdx = pts.map(function (_, i) { return i; });
+    } else {
+      var step = Math.ceil(n / 7);
+      labelIdx = [];
+      for (var i = 0; i < n; i += step) labelIdx.push(i);
+      if (labelIdx[labelIdx.length - 1] !== n - 1) labelIdx.push(n - 1);
+    }
+    var xTickEls = labelIdx.map((i) => {
+      var anchor = i === 0 ? "start" : (i === n - 1 ? "end" : "middle");
+      var tx = i === 0 ? PAD.left : (i === n - 1 ? W - PAD.right : x(i));
+      return '<text class="chart-tick" x="' + tx.toFixed(2) + '" y="' + (H - PAD.bottom + 14) + '" text-anchor="' + anchor + '" font-family="system-ui, sans-serif" font-size="10" fill="#777">' + escapeHtml(shortTick(pts[i].t)) + '</text>';
+    }).join("");
     var xAxisTitle = '<text class="chart-axis-title" x="' + (PAD.left + innerW / 2).toFixed(2) + '" y="' + (H - 4) + '" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#555">Date</text>';
     var yAxisTitle = '<text class="chart-axis-title" x="-' + (PAD.top + innerH / 2).toFixed(2) + '" y="14" text-anchor="middle" transform="rotate(-90)" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#555">Visits / page views</text>';
 
@@ -151,7 +213,7 @@
     return /\/login(\.html)?\/?$/.test(String(pathname == null ? "" : pathname));
   }
 
-  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList, buildChartSvg: buildChartSvg, isLoginPath: isLoginPath, windowLabel: windowLabel };
+  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList, buildCountriesList: buildCountriesList, buildPagesList: buildPagesList, buildChartSvg: buildChartSvg, isLoginPath: isLoginPath, windowLabel: windowLabel };
   global.AdminHelpers = helpers;
   if (typeof module !== "undefined" && module.exports) module.exports = helpers;
 })(typeof window !== "undefined" ? window : globalThis);

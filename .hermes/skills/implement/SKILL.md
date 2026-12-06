@@ -8,9 +8,13 @@ Implement the work described by the user in the spec or tickets.
 
 If the user passes a ticket reference, fetch it from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
 
-Call the Skill tool with "tdd" where possible, at pre-agreed seams. Carve-out by surface: for admin-SPA/static-file changes (public/admin/, public/_headers, scripts/admin-export.mjs, scripts/smoke.mjs) the seam is the check:admin/smoke assertion — write the failing assertion first, then implement, then watch it pass. For worker/API changes the seam is the test in worker/test/.
+Call the Skill tool with "tdd" before writing any test, and follow it at the pre-agreed seams. The seams are the surfaces the issue touches, agreed before the first failing test: for admin-SPA/static-file changes (public/admin/, public/_headers, scripts/admin-export.mjs, scripts/smoke.mjs) the seam is the check:admin/smoke assertion; for worker/API changes the seam is the test in worker/test/. Do not write an assertion until the seam is named and the tdd loop (red before green, one slice at a time) is in force. A hybrid (worker + SPA) names both seams up front.
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+
+When an issue offers both a substantive fix and an escape hatch (e.g. an eslint-disable with a reason), take the substantive fix — or ask the user which they want. Suppression is for when the fix is genuinely impossible (e.g. a rule that forbids a pattern the site needs), never as the easier path.
+
+Close an issue only after verifying every acceptance criterion end-to-end, not on a single green check. If the issue contains multiple acceptable paths and the user hasn't chosen, ask before committing or closing.
 
 If the task wires a check into CI or a workflow, load the `ci-check-verification` skill first — break what the check guards, run the full check locally, confirm it fails non-zero, restore, confirm green, then document where it runs, what it needs, and how to re-run locally. Never read a command's exit code through a pipe (`cmd | tail` reports tail's code); capture without the pipe or read `${PIPESTATUS[0]}`.
 

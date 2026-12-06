@@ -81,9 +81,23 @@ function sessionCookie(session, { secure, clear }) {
   return parts.join("; ");
 }
 
+// CORS allow-list (issue #65) — credentialed CORS is opt-in, never reflected.
+// Production: the Pages origin served by the site. Local dev: the Next.js SPA
+// on :3000, which points at the Worker by absolute URL. Requests whose URL host
+// is localhost/127.0.0.1 (wrangler dev) get the dev list; anything else gets
+// the production list — a localhost origin on a production request never works.
+const PRODUCTION_ORIGINS = ["https://judithskenya.pages.dev"];
+const DEV_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"];
+
+function allowedOriginsFor(request) {
+  const host = new URL(request.url).hostname;
+  return host === "localhost" || host === "127.0.0.1" ? DEV_ORIGINS : PRODUCTION_ORIGINS;
+}
+
 function corsHeaders(request) {
   const origin = request.headers.get("origin");
   if (!origin) return {};
+  if (!allowedOriginsFor(request).includes(origin)) return {};
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-credentials": "true",
@@ -679,6 +693,8 @@ const CF_GRAPHQL_URL = "https://api.cloudflare.com/client/v4/graphql";
 const ANALYTICS_WINDOWS = { "24h": 1, "7d": 7, "30d": 30 };
 const ANALYTICS_DEFAULT_WINDOW_DAYS = 7;
 const TOP_SOURCES_LIMIT = 5;
+const TOP_COUNTRIES_LIMIT = 5;
+const TOP_PAGES_LIMIT = 5;
 
 // Unknown or missing window keys fall back to the 7-day default — the panel
 // must always render a window, never an empty one.
@@ -787,6 +803,32 @@ function analyticsQuery(days) {
           sum { visits }
           dimensions { metric: refererHost }
         }
+        topCountries: rumPageloadEventsAdaptiveGroups(
+          filter: {
+            AND: [
+              { datetime_geq: $datetimeStart, datetime_leq: $datetimeEnd }
+              { siteTag: $siteTag }
+            ]
+          }
+          limit: ${TOP_COUNTRIES_LIMIT}
+          orderBy: [sum_visits_DESC]
+        ) {
+          sum { visits }
+          dimensions { metric: countryName }
+        }
+        topPages: rumPageloadEventsAdaptiveGroups(
+          filter: {
+            AND: [
+              { datetime_geq: $datetimeStart, datetime_leq: $datetimeEnd }
+              { siteTag: $siteTag }
+            ]
+          }
+          limit: ${TOP_PAGES_LIMIT}
+          orderBy: [sum_visits_DESC]
+        ) {
+          sum { visits }
+          dimensions { metric: requestPath }
+        }
         timeseries: rumPageloadEventsAdaptiveGroups(
           filter: {
             AND: [
@@ -864,6 +906,8 @@ async function fetchAnalyticsChunk(env, start, end) {
   return {
     totals: account?.totals?.[0],
     sources: Array.isArray(account?.topSources) ? account.topSources : [],
+    countries: Array.isArray(account?.topCountries) ? account.topCountries : [],
+    pages: Array.isArray(account?.topPages) ? account.topPages : [],
     timeseries: Array.isArray(account?.timeseries) ? account.timeseries : [],
   };
 }
@@ -888,6 +932,8 @@ async function getAnalytics(request, env) {
   }
 
   const sourceMap = new Map();
+  const countryMap = new Map();
+  const pageMap = new Map();
   let visits = 0;
   let pageViews = 0;
   let hourlySeries = [];
@@ -899,6 +945,14 @@ async function getAnalytics(request, env) {
     for (const row of r.sources) {
       const name = row?.dimensions?.metric || "(direct)";
       sourceMap.set(name, (sourceMap.get(name) || 0) + (row?.sum?.visits ?? 0));
+    }
+    for (const row of r.countries) {
+      const name = row?.dimensions?.metric || "(unknown)";
+      countryMap.set(name, (countryMap.get(name) || 0) + (row?.sum?.visits ?? 0));
+    }
+    for (const row of r.pages) {
+      const name = row?.dimensions?.metric || "(unknown)";
+      pageMap.set(name, (pageMap.get(name) || 0) + (row?.sum?.visits ?? 0));
     }
     for (const row of r.timeseries) {
       const t = row?.dimensions?.metric;
@@ -912,6 +966,16 @@ async function getAnalytics(request, env) {
     .sort((a, b) => b.visits - a.visits)
     .slice(0, TOP_SOURCES_LIMIT);
 
+  const countries = Array.from(countryMap.entries())
+    .map(([name, v]) => ({ name, visits: v }))
+    .sort((a, b) => b.visits - a.visits)
+    .slice(0, TOP_COUNTRIES_LIMIT);
+
+  const pages = Array.from(pageMap.entries())
+    .map(([name, v]) => ({ name, visits: v }))
+    .sort((a, b) => b.visits - a.visits)
+    .slice(0, TOP_PAGES_LIMIT);
+
   // One { t, visits, pageViews } point per bin, sorted oldest-first. The
   // 7d/30d windows aggregate hourly bins into daily bins here so the panel
   // always gets one point per day (the 24h window keeps hourly granularity).
@@ -923,6 +987,8 @@ async function getAnalytics(request, env) {
     visits,
     pageViews,
     sources,
+    countries,
+    pages,
     series,
   });
 }
@@ -946,15 +1012,16 @@ async function route(request, env) {
   const url = new URL(request.url);
 
   if (request.method === "OPTIONS") {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        ...corsHeaders(request),
-        "access-control-allow-methods": "GET, POST, OPTIONS",
-        "access-control-allow-headers": "content-type",
-        "access-control-max-age": "86400",
-      },
-    });
+    // Allow-listed origin: 204 with the full credentialed CORS set. Anything
+    // else: 204 with no Access-Control-* headers at all (fail closed).
+    const cors = corsHeaders(request);
+    const headers = { ...cors };
+    if (cors["access-control-allow-origin"]) {
+      headers["access-control-allow-methods"] = "GET, POST, OPTIONS";
+      headers["access-control-allow-headers"] = "content-type";
+      headers["access-control-max-age"] = "86400";
+    }
+    return new Response(null, { status: 204, headers });
   }
 
   if (url.pathname === "/health") {

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import helpers from "../public/admin/helpers.js";
 
-const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList, isLoginPath, windowLabel } = helpers;
+const { escapeHtml, formatAmount, formatDate, buildLinkItem, buildSourcesList, buildCountriesList, buildPagesList, isLoginPath, windowLabel } = helpers;
 
 test("escapeHtml escapes markup characters, keeping plain text intact", () => {
   assert.equal(escapeHtml("<script>alert(1)</script>"), "&lt;script&gt;alert(1)&lt;/script&gt;");
@@ -129,6 +129,62 @@ test("buildSourcesList with no sources returns an empty string", () => {
   assert.equal(buildSourcesList(null), "");
 });
 
+test("buildCountriesList renders a ranked country list with visit counts", () => {
+  const html = buildCountriesList([
+    { name: "Kenya", visits: 12 },
+    { name: "Germany", visits: 3 },
+  ]);
+  assert.match(html, /Kenya/);
+  assert.match(html, /12/);
+  assert.match(html, /Germany/);
+  assert.match(html, /3/);
+  assert.match(html, /analytics-country/);
+});
+
+test("buildPagesList renders a ranked page-path list with visit counts", () => {
+  const html = buildPagesList([
+    { name: "/tours", visits: 15 },
+    { name: "/about", visits: 4 },
+  ]);
+  assert.match(html, /\/tours/);
+  assert.match(html, /15/);
+  assert.match(html, /\/about/);
+  assert.match(html, /4/);
+  assert.match(html, /analytics-page/);
+});
+
+test("buildPagesList escapes markup in page paths (XSS)", () => {
+  const html = buildPagesList([{ name: '<script>alert(1)</script>', visits: 1 }]);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /&lt;script&gt;/);
+});
+
+test("buildPagesList with no pages returns an empty string", () => {
+  assert.equal(buildPagesList([]), "");
+  assert.equal(buildPagesList(null), "");
+});
+
+test("buildPagesList tolerates malformed rows", () => {
+  const html = buildPagesList([{ name: "", visits: "nope" }]);
+  assert.match(html, />0</);
+});
+
+test("buildCountriesList escapes markup in country names (XSS)", () => {
+  const html = buildCountriesList([{ name: '<script>alert(1)</script>', visits: 1 }]);
+  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /&lt;script&gt;/);
+});
+
+test("buildCountriesList with no countries returns an empty string", () => {
+  assert.equal(buildCountriesList([]), "");
+  assert.equal(buildCountriesList(null), "");
+});
+
+test("buildCountriesList tolerates malformed rows", () => {
+  const html = buildCountriesList([{ name: "", visits: "nope" }]);
+  assert.match(html, />0</);
+});
+
 test("buildSourcesList renders a direct source with a zero count for malformed rows", () => {
   const html = buildSourcesList([{ name: "", visits: "nope" }]);
   assert.match(html, /\(direct\)/);
@@ -229,4 +285,37 @@ test("assertWellFormedSvg rejects unbalanced markup", () => {
   assertWellFormedSvg('<svg><title>headline</title><polyline points="0,0 1,1"/></svg>');
   // properly-scoped <title> never fails
   assertWellFormedSvg('<svg><g><title>ok</title><circle cx="1" cy="1" r="2"/></g></svg>');
+});
+
+test("buildSourcesList shows a friendly label for known hosts, keeping the raw host as a hint", () => {
+  const html = buildSourcesList([
+    { name: "instagram.com", visits: 9 },
+    { name: "wa.me", visits: 4 },
+    { name: "whatsapp.com", visits: 2 },
+    { name: "google.co.ke", visits: 7 },
+  ]);
+  assert.match(html, /Instagram/);
+  assert.match(html, /WhatsApp/);
+  assert.match(html, /Google/);
+  assert.match(html, /instagram\.com/);
+  assert.match(html, /wa\.me/);
+  assert.match(html, /whatsapp\.com/);
+  assert.match(html, /google\.co\.ke/);
+});
+
+test("buildSourcesList maps google.* subdomains to Google", () => {
+  const html = buildSourcesList([{ name: "google.com", visits: 1 }, { name: "news.google.com", visits: 2 }]);
+  assert.match(html, /Google/);
+  assert.match(html, /google\.com/);
+  assert.match(html, /news\.google\.com/);
+});
+
+test("buildSourcesList falls back to the raw host for unknown sources", () => {
+  const html = buildSourcesList([{ name: "example.com", visits: 3 }]);
+  assert.match(html, /example\.com/);
+});
+
+test("buildSourcesList keeps (direct) as-is", () => {
+  const html = buildSourcesList([{ name: "(direct)", visits: 5 }]);
+  assert.match(html, /\(direct\)/);
 });

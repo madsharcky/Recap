@@ -22,7 +22,7 @@ import net from "node:net";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 
 const ROUTES = [
-  { path: "/", must: ["<html", "beacon.min.js", "data-cf-beacon"] },
+  { path: "/", must: ["<html", "beacon.min.js", "data-cf-beacon", 'href="/admin"'] },
   { path: "/about", must: ["<html", "credentials", 'data-moment="word-highlight"'] },
   { path: "/contact", must: ["<html", 'data-enquiry-form=""', 'data-contact-block=""', 'data-faq=""'] },
   { path: "/tours", must: ["<html"] },
