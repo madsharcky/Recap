@@ -64,7 +64,7 @@ export async function resolveOwnerTenant(env, authUserId, accessToken) {
 async function fetchTenantRow(env, tenantId, auth) {
   const res = await supabaseFetch(
     env,
-    `/rest/v1/tenants?id=eq.${encodeURIComponent(tenantId)}&select=id,name,slug,stripe_account,application_fee_percent,payment_provider`,
+    `/rest/v1/tenants?id=eq.${encodeURIComponent(tenantId)}&select=id,name,slug,stripe_account,application_fee_percent,payment_provider,paystack_secret_key`,
     {},
     auth
   );
@@ -90,6 +90,9 @@ async function fetchTenantRow(env, tenantId, auth) {
         ? null
         : Number(row.application_fee_percent),
     payment_provider: row.payment_provider === "paystack" ? "paystack" : "stripe",
+    // Encrypted at rest (base64 of IV|ciphertext|tag) — Worker-only, never
+    // returned to a panel surface.
+    paystack_secret_key: typeof row.paystack_secret_key === "string" && row.paystack_secret_key ? row.paystack_secret_key : null,
   };
 }
 
