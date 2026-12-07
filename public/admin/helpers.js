@@ -31,8 +31,7 @@
     var statusClass = "status-" + (status === "paid" || status === "failed" || status === "pending" ? status : "pending");
     var linkHtml = "";
     if (p.url && /^https:\/\//.test(p.url)) {
-      // Only Stripe-hosted https URLs render as links — never a bare href that
-      // a rogue payload could steer (javascript:, data:, etc.).
+      // Only https URLs render as links — never a bare href that a rogue payload could steer (javascript:, data:, etc.).
       linkHtml = '<a class="link-link" href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener noreferrer">Open link</a>';
     }
     var metaLine = p.paid_at
@@ -52,6 +51,38 @@
       + linkHtml
       + '</div></li>';
     return html;
+  }
+
+  // Render the connection-status line for the payment section (issue #56/#73, Paystack #77).
+  // Returns { className, html } — html is pre-escaped and safe as innerHTML.
+  // body: the Worker response body ({provider, connected, stripe_account, application_fee_percent}).
+  function buildStatusLine(body) {
+    var b = body && typeof body === "object" ? body : null;
+    if (!b) {
+      return { className: "stripe-status", html: "Payment connection status unavailable — the Worker could not be reached." };
+    }
+    if (b.provider === "paystack") {
+      return { className: "stripe-status connected", html: "Paystack — international cards + M-PESA (Kenya); settles in KES." };
+    }
+    if (b.connected) {
+      var fee = b.application_fee_percent === null || b.application_fee_percent === undefined
+        ? "no platform fee configured"
+        : "platform fee " + b.application_fee_percent + "%";
+      return {
+        className: "stripe-status connected",
+        html: "Stripe connected: <code>" + escapeHtml(b.stripe_account) + "</code> — " + escapeHtml(fee),
+      };
+    }
+    return { className: "stripe-status", html: "Stripe not connected — payments settle on the platform account (Connect onboarding pending)." };
+  }
+
+  // Error line for a failed link creation, keyed off the Worker's error code.
+  // Unknown codes never reach the owner as raw internal strings.
+  function buildPaymentLinkError(errorCode) {
+    if (errorCode === "stripe_failed") return "Stripe could not create the link (check the Worker secret). The customer is saved with status failed.";
+    if (errorCode === "paystack_failed") return "Paystack could not create the charge (check the Worker's Paystack secret). The customer is saved with status failed.";
+    if (errorCode === "paystack_email_required") return "Paystack requires an email address for the charge — add one and try again.";
+    return "Could not create the link.";
   }
 
   // Friendly labels for known referrer hosts. Matched against the lowercased
@@ -213,7 +244,7 @@
     return /\/login(\.html)?\/?$/.test(String(pathname == null ? "" : pathname));
   }
 
-  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildSourcesList: buildSourcesList, buildCountriesList: buildCountriesList, buildPagesList: buildPagesList, buildChartSvg: buildChartSvg, isLoginPath: isLoginPath, windowLabel: windowLabel };
+  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildStatusLine: buildStatusLine, buildPaymentLinkError: buildPaymentLinkError, buildSourcesList: buildSourcesList, buildCountriesList: buildCountriesList, buildPagesList: buildPagesList, buildChartSvg: buildChartSvg, isLoginPath: isLoginPath, windowLabel: windowLabel };
   global.AdminHelpers = helpers;
   if (typeof module !== "undefined" && module.exports) module.exports = helpers;
 })(typeof window !== "undefined" ? window : globalThis);

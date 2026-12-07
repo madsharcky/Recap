@@ -66,6 +66,17 @@
   var escapeHtml = window.AdminHelpers.escapeHtml;
   var buildLinkItem = window.AdminHelpers.buildLinkItem;
 
+  // Connection status (issue #56/#73, Paystack #77) — provider and where money
+  // settles, so the owner knows which path the panel is on.
+  var stripeStatusEl = document.getElementById("stripe-status");
+  function renderStripeStatus(res) {
+    if (!stripeStatusEl) return;
+    var status = window.AdminHelpers.buildStatusLine(res && res.ok && res.body ? res.body : null);
+    stripeStatusEl.className = status.className;
+    stripeStatusEl.innerHTML = status.html;
+  }
+  window.AdminApi.api("/api/stripe-status").then(renderStripeStatus).catch(function () { renderStripeStatus(null); });
+
   function renderList(items) {
     if (!items || items.length === 0) {
       listEl.innerHTML = '<li class="empty">No payment links created yet.</li>';
@@ -116,11 +127,7 @@
           form.reset();
           refreshList();
         } else {
-          var msg = (res && res.body && res.body.error) || "Could not create the link.";
-          if (res && res.body && res.body.error === "stripe_failed") {
-            msg = "Stripe could not create the link (check the Worker secret). The customer is saved with status failed.";
-          }
-          throw msg;
+          throw window.AdminHelpers.buildPaymentLinkError(res && res.body ? res.body.error : null);
         }
       } catch (msg) {
         if (typeof msg === "string") showError(msg);

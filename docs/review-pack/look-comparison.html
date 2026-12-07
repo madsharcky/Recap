@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RECAP Tours and Travel — Look comparison</title>
+<style>
+  :root { --ink: #1a1a1a; --muted: #555; --line: #ddd; --surface: #f6f6f4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px; font-family: system-ui, sans-serif; color: var(--ink); background: #fff; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 28px; max-width: 90ch; line-height: 1.5; }
+  h2 { font-size: 22px; margin: 36px 0 8px; }
+  .lede { color: var(--muted); margin: 0 0 18px; max-width: 90ch; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; align-items: start; }
+  .col h3 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 2px; }
+  .col .tag { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+  .img-wrap { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); margin-bottom: 12px; }
+  .img-wrap img { width: 100%; display: block; }
+  .row-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 4px; }
+  .note { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-top: 18px; font-size: 13.5px; line-height: 1.6; }
+  @media (max-width: 1300px) { .grid { grid-template-columns: 1fr; } }
+  @media print { .grid { grid-template-columns: 1fr 1fr 1fr; gap: 10px; } body { padding: 16px; } }
+</style>
+</head>
+<body>
+<h1>Look comparison — three proposals</h1>
+<p class="sub">Hero plus two sections (the four kinds of trip, and Why RECAP) in each of the three proposal looks. Leading look: C &ldquo;Clean Operator&rdquo; (the recommended first prototype). The screenshots are taken at 1440px from the production build with the prototype palette switcher hidden; the page itself defaults to palette C.</p>
+
+<div class="grid">
+  <div class="col">
+    <h3>Proposal C — Clean Operator <small class="tag">recommended first</small></h3>
+    <p class="row-label">Hero</p>
+    <div class="img-wrap"><img src="look-comparison/c-hero.png" alt="Hero — Proposal C (Clean Operator)"></div>
+    <p class="row-label">Categories</p>
+    <div class="img-wrap"><img src="look-comparison/c-categories.png" alt="Categories section — Proposal C"></div>
+    <p class="row-label">Why RECAP</p>
+    <div class="img-wrap"><img src="look-comparison/c-why-recap.png" alt="Why RECAP — Proposal C"></div>
+  </div>
+  <div class="col">
+    <h3>Proposal A — Savanna &amp; Shuka</h3>
+    <p class="row-label">Hero</p>
+    <div class="img-wrap"><img src="look-comparison/a-hero.png" alt="Hero — Proposal A (Savanna and Shuka)"></div>
+    <p class="row-label">Categories</p>
+    <div class="img-wrap"><img src="look-comparison/a-categories.png" alt="Categories section — Proposal A"></div>
+    <p class="row-label">Why RECAP</p>
+    <div class="img-wrap"><img src="look-comparison/a-why-recap.png" alt="Why RECAP — Proposal A"></div>
+  </div>
+  <div class="col">
+    <h3>Proposal B — Coast &amp; Coral</h3>
+    <p class="row-label">Hero</p>
+    <div class="img-wrap"><img src="look-comparison/b-hero.png" alt="Hero — Proposal B (Coast and Coral)"></div>
+    <p class="row-label">Categories</p>
+    <div class="img-wrap"><img src="look-comparison/b-categories.png" alt="Categories section — Proposal B"></div>
+    <p class="row-label">Why RECAP</p>
+    <div class="img-wrap"><img src="look-comparison/b-why-recap.png" alt="Why RECAP — Proposal B"></div>
+  </div>
+</div>
+
+<p class="note"><b>What the looks differ in.</b> C is near-monochrome with one warm accent — the safest first prototype; the accent hue can later be swapped for A or B without restructuring. A is warm cream with deep shuka red and gold: the most culturally anchored look, built for a hospitality-forward first impression. B is warm white with deep teak-brown ink and cobalt: the calm, coastal look, with the potential to split safari and coast pages over time. All three share Inter/Playfair Display pairings, mobile-first layout, no popups and WhatsApp as the primary CTA.</p>
+
+</body>
+</html>

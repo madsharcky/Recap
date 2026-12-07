@@ -17,6 +17,23 @@ const ENV = {
 
 const USER = { id: "11111111-1111-1111-1111-111111111111", email: "owner@example.com" };
 const TENANT = { tenant_id: "b77a4fe1-b429-4a03-b76a-bc2e9f502a5b", role: "owner" };
+// Tenant row as the Worker now reads it (Stripe Connect fields, #73): no
+// connected account by default — the plain single-account fallback.
+const TENANT_ROW = {
+  id: "b77a4fe1-b429-4a03-b76a-bc2e9f502a5b",
+  name: "RECAP Tours and Travel",
+  slug: "recap-tours-and-travel",
+  stripe_account: null,
+  application_fee_percent: null,
+};
+// A tenant with a connected account: the destination-charge + application-fee path.
+const CONNECTED_TENANT_ROW = {
+  ...TENANT_ROW,
+  stripe_account: "acct_test_456",
+  application_fee_percent: 2.5,
+};
+// Tests mutate this; reset before each test.
+let tenantRow = TENANT_ROW;
 const SESSION_BODY = {
   access_token: "test-access-token",
   refresh_token: "test-refresh-token",
@@ -46,6 +63,7 @@ function stubFetch(handler) {
 
 beforeEach(() => {
   realFetch = globalThis.fetch;
+  tenantRow = TENANT_ROW;
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
@@ -61,6 +79,9 @@ function authSupabase() {
     }
     if (url.includes("/rest/v1/users")) {
       return [200, [TENANT]];
+    }
+    if (url.includes("/rest/v1/tenants")) {
+      return [200, [tenantRow]];
     }
     throw new Error(`unexpected fetch: ${url}`);
   };
@@ -83,6 +104,7 @@ function stubPaymentUrlSession(url, options) {
   }
   if (url.endsWith("/auth/v1/user")) return [200, USER];
   if (url.includes("/rest/v1/users")) return [200, [TENANT]];
+  if (url.includes("/rest/v1/tenants")) return [200, [tenantRow]];
   // Supabase REST calls
   if (url.includes("/rest/v1/customers") && options.method === "POST") {
     const body = JSON.parse(options.body);
@@ -381,4 +403,97 @@ test("POST /api/webhooks/stripe — no payment_id in metadata, records acknowled
   assert.equal(insertedBody.currency, "KES");
   assert.equal(insertedBody.status, "paid");
   assert.ok(insertedBody.paid_at);
+});
+
+test("POST /api/payment-links — connected tenant: link carries transfer_data destination and application_fee_percent", async () => {
+  tenantRow = CONNECTED_TENANT_ROW;
+  stubFetch(stubPaymentUrlSession);
+  const cookie = await getSessionCookie();
+
+  const req = new Request("https://worker.example/api/payment-links", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ name: "Jane", email: "jane@example.com", amount: 500, note: "Loop tour" }),
+  });
+  const res = await worker.fetch(req, ENV);
+  assert.equal(res.status, 201);
+
+  const stripeCall = calls.find((c) => c.url.endsWith("/v1/payment_links"));
+  assert.ok(stripeCall, "expected a Stripe payment link creation call");
+  assert.match(stripeCall.options.body, /transfer_data%5Bdestination%5D=acct_test_456/);
+  assert.match(stripeCall.options.body, /application_fee_percent=2\.5/);
+  assert.match(stripeCall.options.body, new RegExp("metadata%5Btenant_id%5D=" + encodeURIComponent(TENANT.tenant_id)));
+});
+
+test("POST /api/payment-links — connected tenant with no fee configured: destination only, no application_fee_percent", async () => {
+  tenantRow = { ...CONNECTED_TENANT_ROW, application_fee_percent: null };
+  stubFetch(stubPaymentUrlSession);
+  const cookie = await getSessionCookie();
+
+  const req = new Request("https://worker.example/api/payment-links", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ name: "Jane", phone: "+254****0000", amount: 300 }),
+  });
+  const res = await worker.fetch(req, ENV);
+  assert.equal(res.status, 201);
+
+  const stripeCall = calls.find((c) => c.url.endsWith("/v1/payment_links"));
+  assert.match(stripeCall.options.body, /transfer_data%5Bdestination%5D=acct_test_456/);
+  assert.doesNotMatch(stripeCall.options.body, /application_fee_percent/);
+});
+
+test("POST /api/payment-links — fallback tenant without connected account: plain link, no transfer_data", async () => {
+  stubFetch(stubPaymentUrlSession); // default tenantRow — no stripe_account
+  const cookie = await getSessionCookie();
+
+  const req = new Request("https://worker.example/api/payment-links", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ name: "Jane", email: "jane@example.com", amount: 500 }),
+  });
+  const res = await worker.fetch(req, ENV);
+  assert.equal(res.status, 201);
+
+  const stripeCall = calls.find((c) => c.url.endsWith("/v1/payment_links"));
+  assert.doesNotMatch(stripeCall.options.body, /transfer_data/);
+  assert.doesNotMatch(stripeCall.options.body, /application_fee_percent/);
+});
+
+test("GET /api/stripe-status — 200, shows the connected account and platform fee", async () => {
+  tenantRow = CONNECTED_TENANT_ROW;
+  stubFetch(stubPaymentUrlSession);
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/stripe-status", { headers: { cookie } }),
+    ENV
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.connected, true);
+  assert.equal(body.stripe_account, "acct_test_456");
+  assert.equal(body.application_fee_percent, 2.5);
+});
+
+test("GET /api/stripe-status — 200, reports not connected with the fallback single-account path", async () => {
+  stubFetch(stubPaymentUrlSession); // default tenantRow — no connected account
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/stripe-status", { headers: { cookie } }),
+    ENV
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.connected, false);
+  assert.equal(body.stripe_account, null);
+  assert.equal(body.application_fee_percent, null);
+});
+
+test("GET /api/stripe-status — unauthenticated — 401", async () => {
+  stubFetch(authSupabase());
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/stripe-status"),
+    ENV
+  );
+  assert.equal(res.status, 401);
 });

@@ -14,7 +14,11 @@ deploy the site; this doc is the database side.
   reads and writes) call Supabase with the user's own JWT
   (`SUPABASE_PUBLISHABLE_KEY` + Bearer <access token>) — RLS fires per caller. The
   secret key is used only for the signature-verified webhook acknowledgment
-  write and the tenant-less keep-alive cron.
+  write and the tenant-less keep-alive cron. Layout: `worker/src/index.js`
+  (thin router) plus one module per concern — `util.js` (low-level helpers),
+  `http.js` (CORS + JSON responses), `supabase.js` (data access), `auth.js`
+  (session), `payments.js` (Payment Links + Connect status + Stripe webhooks),
+  `analytics.js` and `cron.js`.
 
 ## Admin SPA + Worker auth (issue #53)
 
@@ -78,8 +82,9 @@ template: `.env.example`.
 Required secrets today: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (panel-path JWT
 path) and `SUPABASE_SECRET_KEY` (webhook acknowledgment + keep-alive cron
 only), plus `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (payment links
-slice, #56), plus `CF_API_TOKEN`, `CF_ACCOUNT_ID` and `CF_SITE_TAG` (Web
-Analytics slice, #54) — Worker only. See `docs/agents/web-analytics.md` for the
+slice, #56), plus `PAYSTACK_SECRET_KEY` (Paystack charges for Stripe-unsupported
+tenants, #77 — API calls + webhook signature verification), plus `CF_API_TOKEN`,
+`CF_ACCOUNT_ID` and `CF_SITE_TAG` (Web Analytics slice, #54) — Worker only. See `docs/agents/web-analytics.md` for the
 GraphQL seam and the siteTag gotcha. Client-side (if the public site ever reads
 Supabase): `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` —
 the admin SPA never talks to Supabase directly; it talks to the Worker only.

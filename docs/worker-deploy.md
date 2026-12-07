@@ -22,6 +22,9 @@ template for local dev secrets lives in `worker/.dev.vars.example`.
     + keep-alive cron ONLY (see "Webhook write path" below). Never used in any panel path.
   - `STRIPE_SECRET_KEY` — Payment Link generation (issue #56)
   - `STRIPE_WEBHOOK_SECRET` — verifies incoming webhook signatures (issue #56)
+  - `PAYSTACK_SECRET_KEY` — Paystack charges for Stripe-unsupported tenants
+    (issue #77). Used both for the API calls and to verify incoming Paystack webhook
+    signatures (HMAC-SHA512 of the raw body, `x-paystack-signature` header)
   - `CF_API_TOKEN` — Cloudflare API token for Web Analytics GraphQL (issue #54)
   - `CF_ACCOUNT_ID` — Cloudflare account id
   - `CF_SITE_TAG` — Cloudflare Web Analytics site tag (NOT the host-regex tag)
@@ -75,6 +78,7 @@ npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
 npx wrangler secret put SUPABASE_SECRET_KEY
 npx wrangler secret put STRIPE_SECRET_KEY
 npx wrangler secret put STRIPE_WEBHOOK_SECRET
+npx wrangler secret put PAYSTACK_SECRET_KEY
 npx wrangler secret put CF_API_TOKEN
 npx wrangler secret put CF_ACCOUNT_ID
 npx wrangler secret put CF_SITE_TAG
@@ -94,6 +98,35 @@ npx wrangler dev                 # listens on :8787
 
 The SPA's `public/admin/config.js` points at `http://127.0.0.1:8787` on
 localhost and at same-origin `/api/*` everywhere else.
+
+## Payment providers (issue #77) — Stripe vs Paystack, per tenant
+
+Stripe is the provider for tenants in Stripe-supported countries (default).
+Tenants in Stripe-unsupported countries — Kenya first, see
+`docs/research/stripe-connect-international-customers.md` — use Paystack
+instead (Stripe's extended-network channel for Kenya):
+
+- `tenants.payment_provider` — data, not env var. `'stripe'` (default) or
+  `'paystack'`. It has no panel UI — set it directly on the tenant row
+  (Supabase dashboard / SQL), the same way `stripe_account` is set. Flipping a
+  tenant to Paystack is a database change.
+- Worker: `POST /api/payment-links` branches on the tenant's provider —
+  Paystack tenants get a charge via Paystack's `transaction/initialize`
+  (email required, KES amounts in cent subunits, metadata threaded through to
+  the webhook). Stripe tenants take the #56/#73 path unchanged.
+- Paystack webhooks: `POST /api/webhooks/paystack`, verified with
+  `x-paystack-signature` (HMAC-SHA512 of the raw body, hex, signed with
+  `PAYSTACK_SECRET_KEY`). `charge.success` → payments row marked paid (same
+  shape as the Stripe path) or the outside-the-panel acknowledgment insert.
+- The Paystack checkout URL is stored on the payment row's `link_id` (there is
+  no Paystack "list link" API — the table is the source of truth for the list).
+- **Settlement currency: KES.** Paystack settles in the integration currency
+  (default KES for the Kenyan tenant; the Worker sends `currency: "KES"` on
+  every charge). International cards and M-PESA + local bank transfers are
+  both available on the Paystack channel.
+- Paystack account + keys per tenant are an ops step, the same pattern as the
+  Stripe keys (one account + key for the platform, per-tenant selection in the
+  tenant row — not a per-tenant key in the DB).
 
 ## Shape today
 
@@ -173,3 +206,53 @@ to extract specific fields (`action`, `status`, `error`) instead of printing
 every record keeps the context cheap. If the CLI is not installed or not logged
 in, do not guess the failure mode — install/authenticate it first, or the
 fallback is a browser paste of the Dashboard > Logs > Auth events.
+
+## Stripe Connect (issue #73) — per-tenant connected accounts
+
+Tenants in Stripe-supported countries route payment-link money through their own
+Stripe connected account (destination charge). The platform keeps a per-tenant
+platform fee via `application_fee_percent` — Stripe splits the payment
+automatically, no manual fund movement. Kenyan tenants are excluded by design
+(Kenya is not a Stripe-supported country; see
+`docs/research/stripe-connect-international-customers.md` and #77); the
+plain single-account path from #56 stays as the fallback for tenants without a
+connected account.
+
+Schema: `tenants.stripe_account` (the connected account id, plain `acct_...`,
+no per-tenant secret keys in the shared DB) and
+`tenants.application_fee_percent` (numeric %, nullable — no fee when unset).
+
+Onboarding is a done-once manual step per tenant (documented manual step, not an
+in-app onboarding flow):
+
+1. In the platform Stripe Dashboard, Connect > Onboard a new account, or via
+   `POST /v1/account_links` with `type=account` — the tenant completes the
+   Stripe-hosted onboarding there (this takes a Stripe-supported country; Kenya
+   fails this check, so do not attempt it for Kenyan tenants).
+2. Once the account is onboarded, the maintainer sets, e.g.:
+   `update public.tenants set stripe_account = 'acct_...', application_fee_percent = 2.5 where slug = '<tenant-slug>'`
+   (fee left NULL for no fee).
+3. The panel then shows the tenant's connection status (`GET /api/stripe-status`)
+   and Payment Links are created against the connected account automatically.
+   To roll back: clear `stripe_account` — the fallback path resumes.
+
+API details (verified against the official docs — Stripe API Reference
+`POST /v1/payment_links` and the guide `https://docs.stripe.com/connect/payment-links`):
+
+- Endpoint: `POST https://api.stripe.com/v1/payment_links` (form-encoded).
+- Destination charge (the tenant receives the money): `transfer_data[destination]=<acct_...>`
+  (Connect only). Do NOT set `on_behalf_of` — that is the settlement-merchant
+  variant; without it the platform sells the link, keeps the application fee
+  and transfers the remainder to the connected account.
+- Platform fee: `application_fee_percent=<number>` (Connect only) — a percent of
+  the charge kept by the platform, split automatically by Stripe. Note the
+  dashboard guide lists **fixed amounts** (`application_fee_amount`, integer,
+  Connect only) for one-time payments; the API reference accepts
+  `application_fee_percent` for Payment Links regardless, and issue #73
+  specifies the percent form.
+- Both params are needed only for connected-account tenants; an unconnected
+  tenant gets no `transfer_data` / no fee (the plain single-account path).
+- Destination charges split funds automatically — no transfers, no top-ups;
+  the remainder (after the fee) settles in the tenant's connected account.
+- For international tenants, cross-border payouts to some countries are not
+  supported by Stripe (see `docs/research/stripe-connect-international-customers.md`).

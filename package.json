@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build && cp worker/_worker.js out/_worker.js",
     "start": "node scripts/serve-static.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint --max-warnings 0",
     "smoke": "node scripts/smoke.mjs",
     "test": "npm run check:classes && npm run check:workflows && npm run check:admin && node --test \"worker/test/*.test.js\" \"scripts/admin-helpers.test.js\" && node scripts/smoke.mjs",

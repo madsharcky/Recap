@@ -59,3 +59,5 @@ rule last in globals.css so it wins over the kit's 360px phone cap.
 ## Verifying the page is right
 
 Browser-probe the served page (protocol is `http://127.0.0.1:3004/tours`) before trusting a gate run: the dev server may be stale (`rm -rf .next`, restart), and a previous build can serve under a fresh browser. A 390px check is cheapest where the gate is blind: probe the served hero at 390px and eyeball the two buttons — stacked full-width (same as the home page's hero) and the secondary a filled/outlined button, not the kit's text-link treatment — plus the page's rhythm. The gate checks screen geometry, not button fills.
+
+Metric override resets: `browser_exec`'s `cdp('Emulation.setDeviceMetricsOverride', …)` is dropped on every navigation (`new_tab`/`goto_url`) — re-set it after landing, then let the page settle before measuring. A stale override from a previous page silently makes every measurement wrong.
