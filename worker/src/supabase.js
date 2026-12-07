@@ -64,7 +64,7 @@ export async function resolveOwnerTenant(env, authUserId, accessToken) {
 async function fetchTenantRow(env, tenantId, auth) {
   const res = await supabaseFetch(
     env,
-    `/rest/v1/tenants?id=eq.${encodeURIComponent(tenantId)}&select=id,name,slug,stripe_account,application_fee_percent`,
+    `/rest/v1/tenants?id=eq.${encodeURIComponent(tenantId)}&select=id,name,slug,stripe_account,application_fee_percent,payment_provider`,
     {},
     auth
   );
@@ -89,6 +89,7 @@ async function fetchTenantRow(env, tenantId, auth) {
       row.application_fee_percent === null || row.application_fee_percent === undefined
         ? null
         : Number(row.application_fee_percent),
+    payment_provider: row.payment_provider === "paystack" ? "paystack" : "stripe",
   };
 }
 
