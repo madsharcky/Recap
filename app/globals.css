@@ -251,7 +251,11 @@ section.split > .wrap.grid > .split-photo { height: 100%; }
 main > section.g2.section > .wrap > .group { align-self: stretch; display: flex; flex-direction: column; gap: var(--head-gap); min-height: 0; }
 main > section.g2.section > .wrap > .group > .fill { flex: 1 1 0; min-height: 0; }
 main > section.g2.section > .wrap > .group > .fill > .split-photo { display: block; width: 100%; height: 100%; }
-main > section.g2.section > .wrap > .group > .grid { flex: 1 1 auto; align-self: stretch; min-height: 0; }
+/* the card row stretches to the row's foot on phones, where the kit's own
+   ≥1024px rule for the same declaration does not apply (the kit wins there) */
+@media (max-width: 1023px) {
+  main > section.g2.section > .wrap > .group > .grid { flex: 1 1 auto; align-self: stretch; min-height: 0; }
+}
 main > section.g2.section > .wrap > .group > .grid > .span-6 { display: flex; min-height: 0; }
 main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex: 1 1 auto; }
 
@@ -530,12 +534,14 @@ main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) au
 .faq__q { font-size: var(--t-h3, 17px); font-weight: 600; letter-spacing: -0.01em; margin: 0 0 var(--s-1); }
 .faq__a { margin: 0; color: var(--muted); line-height: 1.5; font-size: var(--t-body, 15px); }
 
-/* on a phone the FAQ packs tighter: the section must fit two screens */
+/* on a phone the FAQ packs tighter: the section must fit two screens.
+   The selector carries the specificity to beat the kit's unlayered
+   'main > .section .section-head' rule (0,2,1) — a plain '.section-head' loses to it. */
 @media (max-width: 639px) {
   .faq__item { padding: 0; }
   .faq__q { margin-bottom: 0; }
   .faq__a { line-height: 1.45; }
-  .section-head { margin-bottom: var(--s-4); }
+  main > section#faq .section-head { margin-bottom: var(--s-4); }
 }
 
 @media (max-width: 900px) {
@@ -569,5 +575,19 @@ main > section.testimonials > .wrap.grid > .testimonials__follow { align-self: s
 /* the footer carries no closing call on any page (every page closes on its own
    statement section): keep the footer compact — the directory and the legal row
    sizing to themselves, left after the statement section, not a second empty screen */
-footer.closing { height: auto; min-height: 0; }
-footer.closing > .wrap { display: block; height: auto; }
+/* compact footer + statement (issue #132): every spacing value is a kit variable,
+   never a px literal — the pure table behind this block lives in
+   scripts/footer-spacing.mjs and is asserted by scripts/footer-spacing.test.js.
+   The selector prefix (body > footer.closing) carries the specificity to beat
+   the kit's unlayered rules: globals.css is linked before the kit stylesheets, so
+   specificity is the only lever, the same pattern the statement override uses
+   (main > section.section.statement — the statement lives inside <main>, the
+   footer is a sibling of it). */
+body > footer.closing { height: auto; min-height: 0; padding-block: var(--s-5); }
+body > footer.closing > .wrap { display: block; height: auto; }
+body > footer.closing .grid { row-gap: var(--s-4); }
+body > footer.closing .footer__col h3 { margin-bottom: var(--s-2); }
+body > footer.closing .footer__col ul { gap: var(--s-2); }
+body > footer.closing .closing__links { gap: var(--s-5); }
+body > footer.closing .footer__legal { gap: var(--s-3) var(--s-4); padding-top: var(--s-4); }
+main > section.section.statement { height: auto; min-height: 0; padding-block: var(--s-8) var(--s-6); }
