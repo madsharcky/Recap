@@ -39,6 +39,24 @@ A backgrounded gate's completion notification is a report of that run, not a ver
 
 ## Non-kit layout gotchas (page-specific)
 
+CSS overrides in `app/globals.css` can fail SILENTLY — two distinct ways this
+has bitten twice (footer fullscreen + dead phone FAQ heading, both in issue #132):
+
+1. **The bundle loads first.** `globals.css` is linked before the kit
+   stylesheets in `app/layout.tsx`, so at equal or lower specificity the kit's
+   unlayered rules win. A project rule like `.section-head { … }` is inert.
+   Give overrides selector prefixes that outrank the kit (e.g.
+   `main > section.g2.section`, `body > footer.closing`) — same pattern as the
+   statement override.
+2. **The selector must match the real markup tree.** `main > footer.closing`
+   matched nothing because the footer is a sibling of `<main>` (`<main id="top">`
+   then `<SiteFooter />` in `app/layout.tsx`) — a footer override written that
+   way is inert even with strong specificity.
+
+Always verify an override in the browser with `getComputedStyle` on the element
+(before/after the fix), not by reading the rule. A rule that looks like it
+applies while setting nothing is worse than no rule — check it by computed value.
+
 The `.g2` two-screen sections (hero + categories): the kit's `.fill` image column collapses at phone/tablet (`flex: 1 1 0`). The page overrides it in `app/globals.css` with `main > section.g2.section` specificity — keep the specificity at the `main > section.g2.section` level, not the kit's bare selector.
 
 Empty categories (no live tours in the module) use plain `.cat-col` / `.cat-photo` wrappers, NOT `.span-6` wrappers — `.span-6` puts the empty column inside the card family and triggers the empty-area gate finding. Note that `.cat-photo` is an existing class with an existing meaning on /tours — grep for a class name before reusing it; an invented class in the stylesheet must not shadow or collide with one.
