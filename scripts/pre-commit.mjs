@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Installs (or repairs) the repo's pre-commit hook — a local, offline
- * guardrail that runs eslint and the class contract before every commit.
- * Fast and build-free on purpose; CI re-runs the full lint + build + test.
+ * Installs (or repairs) the repo's pre-commit hook — the repo's offline
+ * guardrails: eslint, the class contract, the migration guard — run before
+ * every commit. Fast and build-free on purpose; CI re-runs the full lint +
+ * build + test.
  *
  * Run with: npm run setup:hooks   (idempotent; safe to re-run)
  */
@@ -18,14 +19,14 @@ const hook = join(hooks, "pre-commit");
 
 const BODY = `#!/bin/sh
 # judithskenya pre-commit: refuse direct commits to main, lint + class contract
-# (npm run setup:hooks)
+# + migration guard (npm run setup:hooks)
 cd "$(git rev-parse --show-toplevel)" || exit 1
 branch="$(git symbolic-ref --short HEAD 2>/dev/null)"
 if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
   echo "pre-commit: direct commits to $branch are blocked — create a branch and open a PR" >&2
   exit 1
 fi
-npm run lint && npm run check:classes
+npm run lint && npm run check:classes && npm run check:migrations
 `;
 
 mkdirSync(hooks, { recursive: true });
