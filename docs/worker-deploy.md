@@ -57,7 +57,8 @@ as a **contained secret-key-only path** (option a):
   else happens; on failure the request is 400 and nothing is written.
 - Both webhook writes — the `checkout.session.completed` patch on an existing
   payment and the outside-the-panel acknowledgment insert — use the secret
-  key (apikey) and nothing else. The panel's own writes (customers/payments) never do.
+  key (apikey) and nothing else. The panel's own writes (customers/payments,
+  tenant settings incl. the encrypted Paystack key) never do.
 - No alternative path is added behind an RPC wrapper; if this ever needs
   to move, the day it does the key must be gone from the Worker store, not left
   behind (option b).

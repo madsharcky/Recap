@@ -8,14 +8,34 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import worker from "../src/index.js";
 
+// 32-byte master key (base64) — the Worker's encryption key for the tenant's
+// stored Paystack secret key. Test-only value; real value lives in the Worker
+// secret store.
+const MASTER_KEY = Buffer.alloc(32, 7).toString("base64");
+
 const ENV = {
   SUPABASE_URL: "https://test.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
   SUPABASE_SECRET_KEY: "test-secret-key",
   STRIPE_SECRET_KEY: "sk_test_fake",
   STRIPE_WEBHOOK_SECRET: "whsec_test_secret",
-  PAYSTACK_SECRET_KEY: "sk_test_fake_paystack",
+  PAYSTACK_SECRET_KEY: "sk_tes...tack",
+  PAYSTACK_KEY_MASTER_KEY: MASTER_KEY,
 };
+
+// The tenant key plaintext used throughout the tests (base64-free;
+// the fixture encrypts it with the same node:crypto helper the tests expect).
+const TENANT_PLAIN = "sk_tenant_key_123";
+
+// Encrypts a payload exactly the way the Worker decrypts it — node:crypto,
+// independently of the Worker's own webcrypto code — so the expected values
+// do not come from the implementation.
+function encryptKey(plaintext, masterKey = Buffer.alloc(32, 7)) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", masterKey, iv);
+  const ct = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  return Buffer.concat([iv, ct, cipher.getAuthTag()]).toString("base64");
+}
 
 const USER = { id: "11111111-1111-1111-1111-111111111111", email: "owner@example.com" };
 const TENANT = { tenant_id: "b77a4fe1-b429-4a03-b76a-bc2e9f502a5b", role: "owner" };
@@ -27,6 +47,7 @@ const PAYSTACK_TENANT_ROW = {
   stripe_account: null,
   application_fee_percent: null,
   payment_provider: "paystack",
+  paystack_secret_key: encryptKey(TENANT_PLAIN),
 };
 let tenantRow = PAYSTACK_TENANT_ROW;
 
@@ -161,6 +182,9 @@ test("POST /api/payment-links (paystack) — initializes a Paystack transaction,
   const paystackCall = calls.find((c) => c.url.endsWith("/transaction/initialize"));
   assert.ok(paystackCall, "expected a Paystack transaction initialize call");
   assert.equal(paystackCall.options.method, "POST");
+  // The tenant's stored (decrypted) key is used — never the shared env key.
+  assert.equal(paystackCall.options.headers.authorization, "Bearer " + TENANT_PLAIN);
+  assert.notEqual(paystackCall.options.headers.authorization, "Bearer " + ENV.PAYSTACK_SECRET_KEY);
   const sent = JSON.parse(paystackCall.options.body);
   assert.equal(sent.email, "jane@example.com");
   // Paystack KES subunit is the cent — multiply by 100 (500 KES -> 50000).
@@ -230,6 +254,58 @@ test("POST /api/payment-links (paystack) — Paystack failure — 502, payment r
   assert.match(failPatch.options.body, /"status":"failed"/);
 });
 
+test("POST /api/payment-links (paystack) — no usable key — 502, visible failure, no initialize call", async () => {
+  tenantRow = { ...PAYSTACK_TENANT_ROW, paystack_secret_key: null };
+  stubFetch(stubPaystackSession);
+  const cookie = await getSessionCookie();
+  const req = new Request("https://worker.example/api/payment-links", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ name: "Jane", email: "jane@example.com", amount: 300 }),
+  });
+  const res = await worker.fetch(req, ENV);
+  assert.equal(res.status, 502);
+  const body = await res.json();
+  assert.equal(body.error, "paystack_key_missing");
+  assert.equal(calls.find((c) => c.url.endsWith("/transaction/initialize")), undefined);
+  const failPatch = calls.find((c) => c.url.includes("/rest/v1/payments") && c.options.method === "PATCH");
+  assert.ok(failPatch, "expected the payment row to be marked failed");
+  assert.match(failPatch.options.body, /"status":"failed"/);
+});
+
+test("POST /api/payment-links (paystack) — undecryptable key — 502, never falls back to the shared env key", async () => {
+  tenantRow = { ...PAYSTACK_TENANT_ROW, paystack_secret_key: "***" };
+  stubFetch(stubPaystackSession);
+  const cookie = await getSessionCookie();
+  const req = new Request("https://worker.example/api/payment-links", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ name: "Jane", email: "jane@example.com", amount: 300 }),
+  });
+  const res = await worker.fetch(req, ENV);
+  assert.equal(res.status, 502);
+  const body = await res.json();
+  assert.equal(body.error, "paystack_key_missing");
+  assert.equal(calls.find((c) => c.url.endsWith("/transaction/initialize")), undefined);
+});
+
+test("POST /api/payment-links (paystack) — encryption key unavailable — 502, visible failure", async () => {
+  const envWithoutKey = { ...ENV };
+  delete envWithoutKey.PAYSTACK_KEY_MASTER_KEY;
+  stubFetch(stubPaystackSession);
+  const cookie = await getSessionCookie();
+  const req = new Request("https://worker.example/api/payment-links", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ name: "Jane", email: "jane@example.com", amount: 300 }),
+  });
+  const res = await worker.fetch(req, envWithoutKey);
+  assert.equal(res.status, 502);
+  const body = await res.json();
+  assert.equal(body.error, "paystack_key_missing");
+  assert.equal(calls.find((c) => c.url.endsWith("/transaction/initialize")), undefined);
+});
+
 test("GET /api/payment-links (paystack) — 200, lists the tenant's payments from the table", async () => {
   stubFetch(stubPaystackSession);
   const cookie = await getSessionCookie();
@@ -257,6 +333,9 @@ test("GET /api/stripe-status (paystack tenant) — 200, reports provider paystac
   const body = await res.json();
   assert.equal(body.provider, "paystack");
   assert.equal(body.connected, true);
+  // The stored key must never reach a panel surface.
+  assert.equal(body.paystack_secret_key, undefined);
+  assert.ok(!JSON.stringify(body).includes("sk_tenant_key"));
 });
 
 test("POST /api/webhooks/paystack — valid signature, charge.success marks the payment paid", async () => {

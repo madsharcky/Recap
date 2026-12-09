@@ -7,6 +7,10 @@ STRIPE_WEBHOOK_SECRET=
 
 PAYSTACK_SECRET_KEY=
 
+# Base64-encoded 32-byte master key — decrypts tenants.paystack_secret_key
+# in-Worker at charge time (issue #128). Generate with: openssl rand -base64 32
+PAYSTACK_KEY_MASTER_KEY=
+
 CF_API_TOKEN=
 CF_ACCOUNT_ID=
 CF_SITE_TAG=

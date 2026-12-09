@@ -12,6 +12,7 @@ import { login, logout, getSession } from "./auth.js";
 import { createPaymentLink, listPaymentLinks, getStripeStatus, webhookStripe, webhookPaystack } from "./payments.js";
 import { getAnalytics } from "./analytics.js";
 import { keepalivePing } from "./cron.js";
+import { getSettings, saveSettings } from "./settings.js";
 
 async function route(request, env) {
   const url = new URL(request.url);
@@ -49,6 +50,12 @@ async function route(request, env) {
   }
   if (url.pathname === "/api/stripe-status" && request.method === "GET") {
     return getStripeStatus(request, env);
+  }
+  if (url.pathname === "/api/settings" && request.method === "GET") {
+    return getSettings(request, env);
+  }
+  if (url.pathname === "/api/settings" && request.method === "POST") {
+    return saveSettings(request, env);
   }
   if (url.pathname === "/api/webhooks/stripe" && request.method === "POST") {
     return webhookStripe(request, env);
