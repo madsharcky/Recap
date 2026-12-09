@@ -571,3 +571,15 @@ main > section.testimonials > .wrap.grid > .testimonials__follow { align-self: s
    sizing to themselves, left after the statement section, not a second empty screen */
 footer.closing { height: auto; min-height: 0; }
 footer.closing > .wrap { display: block; height: auto; }
+
+/* compact footer + statement (issue #132): every spacing value is a kit variable,
+   never a px literal — the pure table behind this block lives in
+   scripts/footer-spacing.mjs and is asserted by scripts/footer-spacing.test.js.
+   The statement hugs its content: no full-screen dead band before the footer. */
+footer.closing { padding-block: var(--s-5); }
+footer.closing .grid { row-gap: var(--s-4); }
+footer.closing h3 { margin-bottom: var(--s-2); }
+footer.closing ul { gap: var(--s-2); }
+footer.closing .closing__links { gap: var(--s-5); }
+footer.closing .footer__legal { gap: var(--s-3) var(--s-4); padding-top: var(--s-4); }
+main > section.section.statement { height: auto; min-height: 0; padding-block: var(--s-8) var(--s-6); }

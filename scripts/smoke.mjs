@@ -10,7 +10,10 @@
  *   - a tour page whose dealt moment marker never renders (data-moment on the
  *     closing section), which silently breaks the word-highlight moment,
  *   - the Cloudflare Web Analytics beacon disappearing from the built home page
- *     (the token is hardcoded in app/layout.tsx — the built copy is what Cloudflare serves).
+ *     (the token is hardcoded in app/layout.tsx — the built copy is what Cloudflare serves),
+ *   - the statement section falling back to a full-screen dead band before the footer
+ *     (a statement rule with height: auto in the built stylesheet — the dead band is what
+ *     issue #132 removes) and the footer disappearing (every public route renders one).
  *
  * The route list is explicit on purpose: the site has eight routes and a URL added
  * by mistake should be caught here, not silently skipped.
@@ -66,7 +69,21 @@ function staleCssFailures() {
     : [];
 }
 
-const cssFailures = staleCssFailures();
+function statementDeadBandFailures() {
+  const chunksDir = ".next/static/chunks";
+  if (!existsSync(chunksDir)) return ["no build found at .next — run npm run build first"];
+  const built = readdirSync(chunksDir)
+    .filter((f) => f.endsWith(".css"))
+    .map((f) => readFileSync(`${chunksDir}/${f}`, "utf8"))
+    .join("\n");
+  if (!built.trim()) return ["no built CSS found in .next/static/chunks — run npm run build first"];
+  if (!/main>section\.section\.statement\{[^}]*height:\s*auto/.test(built.replace(/\s+/g, ""))) {
+    return ["statement section still takes a full screen before the footer — the built stylesheet carries no height:auto rule for main > section.section.statement"];
+  }
+  return [];
+}
+
+const cssFailures = [...staleCssFailures(), ...statementDeadBandFailures()];
 if (cssFailures.length) {
   console.error("smoke: FAIL");
   for (const f of cssFailures) console.error(`  - ${f}`);
@@ -118,6 +135,8 @@ try {
         for (const marker of route.must) {
           if (!body.includes(marker)) failures.push(`${route.path}: missing marker ${marker}`);
         }
+        // every public route closes on its own statement section and renders the footer
+        if (!route.admin && !body.includes('class="footer closing"')) failures.push(`${route.path}: missing marker class="footer closing"`);
         // Admin pages must serve with the security headers from _headers (the
         // same headers the Pages project serves in production).
         if (route.admin) {
