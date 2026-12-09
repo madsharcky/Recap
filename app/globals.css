@@ -530,12 +530,14 @@ main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) au
 .faq__q { font-size: var(--t-h3, 17px); font-weight: 600; letter-spacing: -0.01em; margin: 0 0 var(--s-1); }
 .faq__a { margin: 0; color: var(--muted); line-height: 1.5; font-size: var(--t-body, 15px); }
 
-/* on a phone the FAQ packs tighter: the section must fit two screens */
+/* on a phone the FAQ packs tighter: the section must fit two screens.
+   The selector carries the specificity to beat the kit's unlayered
+   'main > .section .section-head' rule (0,2,1) — a plain '.section-head' loses to it. */
 @media (max-width: 639px) {
   .faq__item { padding: 0; }
   .faq__q { margin-bottom: 0; }
   .faq__a { line-height: 1.45; }
-  .section-head { margin-bottom: var(--s-4); }
+  main > section#faq .section-head { margin-bottom: var(--s-4); }
 }
 
 @media (max-width: 900px) {
