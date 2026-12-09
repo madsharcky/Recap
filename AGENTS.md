@@ -48,6 +48,8 @@ After adding or deleting a route, run `npx next typegen` before relying on the `
 
 The kit is served as plain CSS from `public/assets/`, linked in `app/layout.tsx` (never imported through the bundler) — that file's ordered `<link>` notes are the index. `backgrounds.css` is linked but `backgrounds.js` is NOT loaded: ground tints (`--g-k`, `--g-kl`, `--g-kd`) keep the CSS default (`1`), so grounds render at full strength and no contrast-headroom detection runs. If a palette is ever swapped or a dark ground is used, check that before adding/editing one.
 
+A project rule that sets a property a kit rule sets must carry strictly higher specificity — `globals.css` loads BEFORE the kit, so an equal-or-lower-specificity override is silently inert. `npm run check:overrides` (also in `npm test` and the pre-commit hook) enforces this; see `docs/agents/design-gate.md` ("CSS overrides can fail SILENTLY") for the rule, why it matters, and the markup-tree requirement for the footer (a sibling of `<main>`).
+
 ### Design gate
 
 Visual quality gate for pages: see `docs/agents/design-gate.md` (workflow, verdict trust order, waivers).

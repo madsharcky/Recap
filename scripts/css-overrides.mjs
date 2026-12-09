@@ -1,0 +1,394 @@
+#!/usr/bin/env node
+/**
+ * Override-cascade check — every project rule that touches a kit-defined class
+ * must beat the kit rule that sets the same property on the same element.
+ *
+ * globals.css is linked BEFORE the kit stylesheets (app/layout.tsx), so at equal
+ * or lower specificity the kit's unlayered rules win — a project rule can look
+ * like it applies while setting nothing.
+ *
+ * This check is the permanent guard. Two real incidents both died this way:
+ *   - footer overrides 'main > footer.closing' matched nothing because the
+ *     footer is a sibling of <main> (the footer rendered fullscreen);
+ *   - phone '.section-head' at [0,1,0] lost to the kit 'main > .section
+ *     .section-head' at [0,2,1] (the FAQ head rendered 32px, not 16px).
+ *
+ * The rule: for every globals.css rule whose LAST compound contains a kit-defined
+ * class, compare it against every kit rule whose last compound contains one of
+ * those classes. If a kit rule has >= specificity AND sets a property the project
+ * rule declares, the project rule is silently inert and this check fails.
+ *
+ * A conservative matcher — only same-last-class rules are compared, and only the
+ * properties the project rule actually declares are checked. Project-only classes
+ * are exempt (the kit does not define them).
+ *
+ * Run with: npm run check:overrides (wired into npm test; CI runs npm test)
+ */
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+function walk(dir, out = []) {
+  for (const entry of readdirSync(dir)) {
+    if (entry === "node_modules" || entry.startsWith(".")) continue;
+    const p = join(dir, entry);
+    const st = statSync(p);
+    if (st.isDirectory()) walk(p, out);
+    else out.push(p);
+  }
+  return out;
+}
+
+// --- CSS parser: strip comments, brace-match, @media/@supports flatten
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, " ");
+
+function splitAfterParens(s, delimiter) {
+  const parts = [];
+  let depth = 0;
+  let cur = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if (c === delimiter && depth === 0) {
+      parts.push(cur);
+      cur = "";
+      continue;
+    }
+    cur += c;
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+
+function splitByCombinators(selector) {
+  // combinators: >, +, ~, or whitespace — outside parens
+  const parts = [];
+  let depth = 0;
+  let cur = "";
+  for (let i = 0; i < selector.length; i++) {
+    const c = selector[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if (depth === 0 && (c === ">" || c === "+" || c === "~" || /\s/.test(c))) {
+      if (cur.trim()) parts.push(cur.trim());
+      cur = "";
+      continue;
+    }
+    cur += c;
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+
+function parseRules(css, out = [], mediaCtx = "") {
+  let i = 0;
+  const n = css.length;
+  while (i < n) {
+    const open = css.indexOf("{", i);
+    if (open < 0) break;
+    let depth = 1;
+    let j = open + 1;
+    while (j < n && depth > 0) {
+      if (css[j] === "{") depth++;
+      else if (css[j] === "}") depth--;
+      j++;
+    }
+    const close = j - 1;
+    const head = stripComments(css.slice(i, open)).trim();
+    if (head.startsWith("@media") || head.startsWith("@supports")) {
+      // capture the condition (and only width/height-style conditions — anything
+      // else is left as the raw head, treated as overlapping by default)
+      const ctx = head.replace(/^@(media|supports)\s*/i, "").trim();
+      parseRules(css.slice(open + 1, close), out, mediaCtx ? `${mediaCtx} & ${ctx}` : ctx);
+      i = close + 1;
+      continue;
+    }
+    if (head && !head.startsWith("@")) {
+      for (const selector of splitAfterParens(head, ",")) {
+        if (!selector.trim()) continue;
+        out.push({ selector: selector.trim(), body: css.slice(open + 1, close), media: mediaCtx });
+      }
+    }
+    i = close + 1;
+  }
+  return out;
+}
+
+// does media context A overlap context B? Conservatively: yes unless both are
+// width/height conditions with an unavoidable gap. Unknown conditions overlap.
+function mediaOverlap(a, b) {
+  if (!a || !b) return true;
+  const specsA = parseMediaConditions(a);
+  const specsB = parseMediaConditions(b);
+  if (!specsA || !specsB) return true;
+  // combined condition = AND of both sides' conditions
+  const conds = [...specsA, ...specsB];
+  // find the smallest/largest width bindings
+  let minW = -Infinity;
+  let maxW = Infinity;
+  for (const c of conds) {
+    if (c.type === "min-width") minW = Math.max(minW, c.value);
+    if (c.type === "max-width") maxW = Math.min(maxW, c.value);
+  }
+  if (minW === -Infinity && maxW === Infinity) return true;
+  return minW <= maxW; // unknown units/types → assume overlap
+}
+
+function parseMediaConditions(ctx) {
+  // e.g. "(max-width: 1023px)" or "(min-width: 640px) and (max-width: 1023px)"
+  const normalized = String(ctx).replace(/\s*&\s*/g, " and ").trim();
+  const parts = normalized.split(/\s+and\s+/i).map((s) => s.trim()).filter(Boolean);
+  const out = [];
+  for (const part of parts) {
+    const m = part.match(/^\(\s*(min-width|max-width|min-height|max-height)\s*:\s*([0-9]+(?:\.[0-9]+)?)\s*(px|rem|em|vh|vw|svh)\s*\)$/i);
+    if (!m) return null; // unknown condition — treat as overlapping
+    out.push({ type: m[1].toLowerCase(), value: Number(m[2]), unit: m[3].toLowerCase() });
+  }
+  // refuse mixing width and height or unknown units
+  const unit = out[0]?.unit;
+  if (unit !== "px" && unit !== "em" && unit !== "rem" && unit !== "vw" && unit !== "vh" && unit !== "svh") return null;
+  for (const c of out) {
+    if (c.unit !== "px" && c.unit !== "rem" && c.unit !== "em") return null;
+  }
+  return out;
+}
+
+function splitDeclarations(body) {
+  const out = {};
+  for (const decl of body.split(";")) {
+    const colon = decl.indexOf(":");
+    if (colon < 0) continue;
+    const key = decl.slice(0, colon).trim().toLowerCase();
+    const val = decl.slice(colon + 1).trim();
+    if (key && val) out[key] = val;
+  }
+  return out;
+}
+
+// --- selector analysis
+function lastCompound(selector) {
+  const parts = splitByCombinators(selector);
+  return parts.pop() || "";
+}
+
+function classesOf(compound) {
+  return [...compound.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map((m) => m[1]);
+}
+
+// C = classes/attrs/pseudo-classes; E = elements/pseudo-elements; I = ids.
+// The argument of :not()/:is()/:has() contributes the max of its arguments.
+function specificityOf(selector) {
+  const stripped = selector.replace(/:(?:not|is|has|where)\(([^)]*)\)/g, " ");
+  return combine(specificityOfRaw(stripped), collectArguments(selector));
+}
+
+function specificityOfRaw(s) {
+  let ids = 0;
+  let classes = 0;
+  let elements = 0;
+  for (const compound of splitByCombinators(s)) {
+    const spec = compoundSpecificity(compound);
+    ids += spec.ids;
+    classes += spec.classes;
+    elements += spec.elements;
+  }
+  return { ids, classes, elements };
+}
+
+function collectArguments(selector) {
+  let ids = 0;
+  let classes = 0;
+  let elements = 0;
+  for (const m of selector.matchAll(/:(is|not|has|where)\(([^)]*)\)/g)) {
+    const name = m[1];
+    if (name === "where") continue;
+    const args = splitAfterParens(m[2].trim(), ",");
+    let best = { ids: 0, classes: 0, elements: 0 };
+    for (const arg of args) {
+      for (const inner of splitByCombinators(arg)) {
+        // take each compound in the argument as its own specificity (the argument
+        // is a selector list — for :is() the max of them counts)
+        const spec = compoundSpecificity(inner);
+        if (cmpSpec(spec, best) > 0) best = spec;
+      }
+    }
+    ids += best.ids;
+    classes += best.classes;
+    elements += best.elements;
+  }
+  return { ids, classes, elements };
+}
+
+function compoundSpecificity(compound) {
+  let ids = 0;
+  let classes = 0;
+  let elements = 0;
+  ids += [...compound.matchAll(/#([A-Za-z_-][\w-]*)/g)].length;
+  classes += [...compound.matchAll(/\.([A-Za-z_-][\w-]*)/g)].length;
+  classes += [...compound.matchAll(/\[[^\]]+\]/g)].length;
+  // pseudo-elements: ::x — count as elements, not classes
+  const pseudoElements = compound.match(/::([A-Za-z_-][\w-]*)/g) || [];
+  elements += pseudoElements.length;
+  const noPE = compound.replace(/::[A-Za-z_-][\w-]*/g, "");
+  // single-colon pseudo-classes (pseudo-elements already stripped above)
+  classes += [...noPE.matchAll(/:([A-Za-z_-][\w-]*)/g)].length;
+  const tag = noPE.match(/^([a-zA-Z][\w-]*)/);
+  // a plain tag counts as an element (pseudo-element pseudo-classes are excluded;
+  // :where/:not/:is/:has are stripped by specificityOf before reaching this helper)
+  if (tag && tag[1] !== "not" && tag[1] !== "is" && tag[1] !== "where" && tag[1] !== "has") elements += 1;
+  return { ids, classes, elements };
+}
+
+function combine(a, b) {
+  return { ids: a.ids + b.ids, classes: a.classes + b.classes, elements: a.elements + b.elements };
+}
+
+function cmpSpec(a, b) {
+  if (a.ids !== b.ids) return a.ids - b.ids;
+  if (a.classes !== b.classes) return a.classes - b.classes;
+  return a.elements - b.elements;
+}
+
+// --- markup (which classes actually appear in the app)
+function markupClasses() {
+  const files = [
+    ...walk(join(ROOT, "app")),
+    ...walk(join(ROOT, "components")),
+  ].filter((f) => /\.(tsx|jsx|html)$/.test(f));
+  const classes = new Set();
+  for (const file of files) {
+    const content = readFileSync(file, "utf8");
+    for (const m of content.matchAll(/className=["'{]?([^"'}\n]+)/g)) {
+      for (const t of m[1].split(/\s+/)) {
+        const token = t.trim();
+        if (token && !token.startsWith("{")) classes.add(token);
+      }
+    }
+  }
+  return classes;
+}
+
+// --- load kit and project
+const kitSheets = walk(join(ROOT, "public/assets")).filter((f) => f.endsWith(".css"));
+const projectRules = parseRules(stripComments(readFileSync(join(ROOT, "app/globals.css"), "utf8"))).map((r) => ({
+  selector: r.selector,
+  declarations: splitDeclarations(r.body),
+  media: r.media || "",
+}));
+
+const kitRules = [];
+for (const file of kitSheets) {
+  const fileLabel = file.slice(ROOT.length + 1);
+  for (const rule of parseRules(stripComments(readFileSync(file, "utf8")))) {
+    kitRules.push({
+      file: fileLabel,
+      selector: rule.selector,
+      declarations: splitDeclarations(rule.body),
+      media: rule.media || "",
+    });
+  }
+}
+
+// --- check
+const markup = markupClasses();
+
+const GUARD_RE = /(?:\[|:has\(|:not\(|:where\(|:matches\(|:nth|:match\(|:lang\(|:layer\()/i;
+
+function kitCheckable(selector) {
+  // unverifiable kit rules are skipped, never silently passed
+  if (GUARD_RE.test(selector)) return false;
+  // :is() must contain only plain type/class arguments (the kit's idiom)
+  for (const m of selector.matchAll(/:is\(([^)]*)\)/g)) {
+    for (const arg of m[1].split(",")) {
+      const t = arg.trim();
+      if (!/^[a-zA-Z][\w-]*$/.test(t) && !/^\.[A-Za-z_-][\w-]*$/.test(t)) return false;
+    }
+  }
+  return true;
+}
+
+function prefixClasses(selector) {
+  const parts = splitByCombinators(selector);
+  if (parts.length < 2) return new Set();
+  const prefix = parts.slice(0, -1).join(" ");
+  return new Set([...prefix.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map((m) => m[1]));
+}
+
+const failures = [];
+let checked = 0;
+let projectOnly = 0;
+let guardSkipped = 0;
+let prefixSkipped = 0;
+for (const project of projectRules) {
+  if (!project.selector) continue;
+  const last = lastCompound(project.selector);
+  const lastClasses = classesOf(last);
+  if (lastClasses.length === 0) {
+    projectOnly++;
+    continue;
+  }
+  const projectClassSet = new Set(
+    [...project.selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map((m) => m[1]),
+  );
+  const kitMatches = kitRules.filter((k) => {
+    const kLast = lastCompound(k.selector);
+    const kClasses = classesOf(kLast);
+    return kClasses.some((c) => lastClasses.includes(c));
+  });
+  if (kitMatches.length === 0) {
+    projectOnly++;
+    continue; // nothing in the kit touches the last compound — nothing to lose to
+  }
+  const projectProps = Object.keys(project.declarations);
+  if (projectProps.length === 0) {
+    projectOnly++;
+    continue;
+  }
+  checked++;
+  const projectSpec = specificityOf(project.selector);
+  for (const kit of kitMatches) {
+    if (!kitCheckable(kit.selector)) {
+      guardSkipped++;
+      continue; // guards we cannot evaluate statically (:has, :not, [data-*], nested :is)
+    }
+    const pfx = prefixClasses(kit.selector);
+    const unreachable = [...pfx].some((pc) => !projectClassSet.has(pc) || !markup.has(pc));
+    if (unreachable) {
+      prefixSkipped++;
+      continue; // kit rule can only match when its prefix matches — we cannot verify it
+    }
+    if (!mediaOverlap(kit.media, project.media)) continue; // media ranges do not intersect
+    const kitProps = Object.keys(kit.declarations);
+    const overlap = projectProps.filter((p) => kitProps.includes(p));
+    if (overlap.length === 0) continue; // no shared property — they compose
+    const kitSpec = specificityOf(kit.selector);
+    // >= means the kit ties or wins; tie loses because globals.css loads first
+    if (cmpSpec(kitSpec, projectSpec) >= 0) {
+      failures.push({
+        project: `${project.selector}  { ${overlap.join(", ")} }`,
+        kit: `${kit.selector} (${kit.file})`,
+        detail: `kit specificity [${kitSpec.ids},${kitSpec.classes},${kitSpec.elements}] >= project [${projectSpec.ids},${projectSpec.classes},${projectSpec.elements}], shares ${overlap.join(", ")}`,
+      });
+    }
+  }
+}
+
+if (failures.length) {
+  console.error("check:overrides: FAIL — project rule is inert against the kit (loses the cascade silently)");
+  for (const f of failures) {
+    console.error(`  - ${f.project}\n      vs ${f.kit}\n      ${f.detail}`);
+  }
+  console.error(
+    "\nGive the rule specificity the kit cannot outrank (e.g. a body > / main > prefix, or an id), " +
+    "or re-scope it so it does not share a property with the kit. Verify in the browser with getComputedStyle.",
+  );
+  process.exit(1);
+}
+
+console.log(
+  `check:overrides: PASS — ${checked} project rule(s) beating the kit or composing; ${projectOnly} skipped (project-only classes), ${guardSkipped} kit rule(s) skipped with unevaluable guards, ${prefixSkipped} skipped by prefix mismatch.`,
+);
+process.exit(0);

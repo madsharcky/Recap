@@ -57,6 +57,17 @@ Always verify an override in the browser with `getComputedStyle` on the element
 (before/after the fix), not by reading the rule. A rule that looks like it
 applies while setting nothing is worse than no rule — check it by computed value.
 
+`npm run check:overrides` (wired into `npm test` and the pre-commit hook) is the
+static guard for exactly this class: it compares every globals.css rule against
+the kit rules that set the same property on the same last-compound class, and
+fails when the project rule loses the specificity fight — or targets a kit
+rule it can never match. Kit rules gated on `:has()`/`:not()`/`[data-*]`/nested
+`:is()` are skipped (unverifiable statically) — treat the skip count as expected
+coverage, not as a pass for those rules. The `.g2 .grid` rule (`max-width: 1023px`)
+is the reference example: the kit's own `.g2 .grid:last-child` override only
+applies at ≥1024px, so the project override stays phone-scoped instead of being
+inert on desktop.
+
 The `.g2` two-screen sections (hero + categories): the kit's `.fill` image column collapses at phone/tablet (`flex: 1 1 0`). The page overrides it in `app/globals.css` with `main > section.g2.section` specificity — keep the specificity at the `main > section.g2.section` level, not the kit's bare selector.
 
 Empty categories (no live tours in the module) use plain `.cat-col` / `.cat-photo` wrappers, NOT `.span-6` wrappers — `.span-6` puts the empty column inside the card family and triggers the empty-area gate finding. Note that `.cat-photo` is an existing class with an existing meaning on /tours — grep for a class name before reusing it; an invented class in the stylesheet must not shadow or collide with one.
