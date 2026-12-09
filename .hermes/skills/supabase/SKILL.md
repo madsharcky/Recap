@@ -134,6 +134,9 @@ Use this when `supabase/schemas/` exists or `config.toml` sets `schema_paths`. E
 
 Use this when the project does not use declarative schemas.
 
+**Gotcha — ALTER COLUMN TYPE with a same-named type/column:**
+`alter column my_col type some_enum using my_col::some_enum` fails on a column whose name matches the type's — Postgres rejects it with a cryptic `operator does not exist: some_enum = text`. The working pattern: keep the values in a temp backup table, `drop column`, `add column` with the enum type, `update` from the backup, `drop table`. Same shape works for widening any column to a new type where the cast expression is tricky.
+
 **To make schema changes, use `execute_sql` (MCP) or `supabase db query` (CLI).** These run SQL directly on the database without creating migration history entries, so you can iterate freely and generate a clean migration when ready.
 
 Do NOT use `apply_migration` to change a local database schema — it writes a migration history entry on every call, which means you can't iterate, and `supabase db diff` / `supabase db pull` will produce empty or conflicting diffs. If you use it, you'll be stuck with whatever SQL you passed on the first try.

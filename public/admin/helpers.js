@@ -76,11 +76,33 @@
     return { className: "stripe-status", html: "Stripe not connected — payments settle on the platform account (Connect onboarding pending)." };
   }
 
+  // Settings status line (issue #129) — configured/not-configured only. The
+  // body never carries the key — the Worker never returns it. The own-account
+  // input only applies to a Paystack tenant: a stripe tenant sees a
+  // not-applicable line.
+  function buildSettingsStatusLine(body) {
+    var b = body && typeof body === "object" ? body : null;
+    if (!b) {
+      return { className: "stripe-status", html: "Settings unavailable — the Worker could not be reached." };
+    }
+    if (b.provider === "stripe") {
+      return { className: "stripe-status", html: "Not applicable — your provider is Stripe." };
+    }
+    if (b.paystack_key_configured === true) {
+      return { className: "stripe-status connected", html: "Paystack key configured — your own account, stored encrypted." };
+    }
+    if (b.paystack_key_configured === false) {
+      return { className: "stripe-status", html: "Paystack key not set — enter your key below." };
+    }
+    return { className: "stripe-status", html: "Settings unavailable — the Worker could not be reached." };
+  }
+
   // Error line for a failed link creation, keyed off the Worker's error code.
   // Unknown codes never reach the owner as raw internal strings.
   function buildPaymentLinkError(errorCode) {
     if (errorCode === "stripe_failed") return "Stripe could not create the link (check the Worker secret). The customer is saved with status failed.";
     if (errorCode === "paystack_failed") return "Paystack could not create the charge (check the Worker's Paystack secret). The customer is saved with status failed.";
+    if (errorCode === "paystack_key_missing") return "Paystack could not create the charge — your stored Paystack key is missing or invalid. The customer is saved with status failed.";
     if (errorCode === "paystack_email_required") return "Paystack requires an email address for the charge — add one and try again.";
     return "Could not create the link.";
   }
@@ -244,7 +266,7 @@
     return /\/login(\.html)?\/?$/.test(String(pathname == null ? "" : pathname));
   }
 
-  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildStatusLine: buildStatusLine, buildPaymentLinkError: buildPaymentLinkError, buildSourcesList: buildSourcesList, buildCountriesList: buildCountriesList, buildPagesList: buildPagesList, buildChartSvg: buildChartSvg, isLoginPath: isLoginPath, windowLabel: windowLabel };
+  var helpers = { escapeHtml: escapeHtml, formatAmount: formatAmount, formatDate: formatDate, buildLinkItem: buildLinkItem, buildStatusLine: buildStatusLine, buildSettingsStatusLine: buildSettingsStatusLine, buildPaymentLinkError: buildPaymentLinkError, buildSourcesList: buildSourcesList, buildCountriesList: buildCountriesList, buildPagesList: buildPagesList, buildChartSvg: buildChartSvg, isLoginPath: isLoginPath, windowLabel: windowLabel };
   global.AdminHelpers = helpers;
   if (typeof module !== "undefined" && module.exports) module.exports = helpers;
 })(typeof window !== "undefined" ? window : globalThis);
