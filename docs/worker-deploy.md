@@ -22,9 +22,10 @@ template for local dev secrets lives in `worker/.dev.vars.example`.
     + keep-alive cron ONLY (see "Webhook write path" below). Never used in any panel path.
   - `STRIPE_SECRET_KEY` — Payment Link generation (issue #56)
   - `STRIPE_WEBHOOK_SECRET` — verifies incoming webhook signatures (issue #56)
-  - `PAYSTACK_SECRET_KEY` — Paystack charges for Stripe-unsupported tenants
-    (issue #77). Used both for the API calls and to verify incoming Paystack webhook
-    signatures (HMAC-SHA512 of the raw body, `x-paystack-signature` header)
+  - `PAYSTACK_KEY_MASTER_KEY` — base64-encoded 32-byte AES-256-GCM key. Encrypts/decrypts
+    the tenant-owned Paystack secret key at rest in `tenants.paystack_secret_key`
+    (issue #128). The plaintext never leaves the Worker. Generate with:
+    `openssl rand -base64 32`
   - `CF_API_TOKEN` — Cloudflare API token for Web Analytics GraphQL (issue #54)
   - `CF_ACCOUNT_ID` — Cloudflare account id
   - `CF_SITE_TAG` — Cloudflare Web Analytics site tag (NOT the host-regex tag)
@@ -79,7 +80,7 @@ npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
 npx wrangler secret put SUPABASE_SECRET_KEY
 npx wrangler secret put STRIPE_SECRET_KEY
 npx wrangler secret put STRIPE_WEBHOOK_SECRET
-npx wrangler secret put PAYSTACK_SECRET_KEY
+npx wrangler secret put PAYSTACK_KEY_MASTER_KEY
 npx wrangler secret put CF_API_TOKEN
 npx wrangler secret put CF_ACCOUNT_ID
 npx wrangler secret put CF_SITE_TAG
@@ -116,8 +117,12 @@ instead (Stripe's extended-network channel for Kenya):
   (email required, KES amounts in cent subunits, metadata threaded through to
   the webhook). Stripe tenants take the #56/#73 path unchanged.
 - Paystack webhooks: `POST /api/webhooks/paystack`, verified with
-  `x-paystack-signature` (HMAC-SHA512 of the raw body, hex, signed with
-  `PAYSTACK_SECRET_KEY`). `charge.success` → payments row marked paid (same
+  `x-paystack-signature` (HMAC-SHA512 of the raw body, hex, signed with the
+  tenant's own stored key). The event metadata resolves the tenant; the Worker
+  loads the row (secret key, no user session), decrypts the stored key and
+  verifies against that — never a shared platform secret. A missing `tenant_id`
+  or an undecryptable row refuses the request (400, never a fallback).
+  `charge.success` → payments row marked paid (same
   shape as the Stripe path) or the outside-the-panel acknowledgment insert.
 - The Paystack checkout URL is stored on the payment row's `link_id` (there is
   no Paystack "list link" API — the table is the source of truth for the list).
@@ -125,9 +130,27 @@ instead (Stripe's extended-network channel for Kenya):
   (default KES for the Kenyan tenant; the Worker sends `currency: "KES"` on
   every charge). International cards and M-PESA + local bank transfers are
   both available on the Paystack channel.
-- Paystack account + keys per tenant are an ops step, the same pattern as the
-  Stripe keys (one account + key for the platform, per-tenant selection in the
-  tenant row — not a per-tenant key in the DB).
+- Paystack key storage is per-tenant, encrypted at rest (issue #128). The tenant
+  enters her own Paystack secret key in the panel's settings form (issue #129);
+  the Worker encrypts it in-Worker (AES-256-GCM, base64 of IV || ciphertext || tag,
+  random 12-byte IV per save) and stores the ciphertext in
+  `tenants.paystack_secret_key`. The plaintext never leaves the Worker, never
+  reaches a panel surface, and is never written by any other path.
+- Ops steps (done once per deployment):
+  1. Generate the master key: `openssl rand -base64 32` — put it in the Worker
+     secret store as `PAYSTACK_KEY_MASTER_KEY` (and in `worker/.dev.vars` for
+     local dev). It is the only encryption key — losing it means every stored
+     tenant key is unrecoverable.
+  2. The `tenants.paystack_secret_key` column must exist with the panel-JWT
+     column GRANT (column-level UPDATE grant on the key only) — see
+     docs/agents/supabase.md.
+  3. Judith enters her key through the panel (Settings); the Worker encrypts
+     and stores it. The settings status line shows configured/not-configured
+     only — never the key.
+- The shared `PAYSTACK_SECRET_KEY` is gone — no Worker code reads it. Removing
+  the secret from the Worker secret store is a one-time ops step:
+  `npx wrangler secret delete PAYSTACK_SECRET_KEY` (done once; do this after
+  verifying the new per-tenant path end-to-end).
 
 ## Shape today
 

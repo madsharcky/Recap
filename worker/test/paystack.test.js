@@ -19,7 +19,6 @@ const ENV = {
   SUPABASE_SECRET_KEY: "test-secret-key",
   STRIPE_SECRET_KEY: "sk_test_fake",
   STRIPE_WEBHOOK_SECRET: "whsec_test_secret",
-  PAYSTACK_SECRET_KEY: "sk_tes...tack",
   PAYSTACK_KEY_MASTER_KEY: MASTER_KEY,
 };
 
@@ -182,9 +181,8 @@ test("POST /api/payment-links (paystack) — initializes a Paystack transaction,
   const paystackCall = calls.find((c) => c.url.endsWith("/transaction/initialize"));
   assert.ok(paystackCall, "expected a Paystack transaction initialize call");
   assert.equal(paystackCall.options.method, "POST");
-  // The tenant's stored (decrypted) key is used — never the shared env key.
+  // The tenant's stored (decrypted) key is used — never the old shared env key.
   assert.equal(paystackCall.options.headers.authorization, "Bearer " + TENANT_PLAIN);
-  assert.notEqual(paystackCall.options.headers.authorization, "Bearer " + ENV.PAYSTACK_SECRET_KEY);
   const sent = JSON.parse(paystackCall.options.body);
   assert.equal(sent.email, "jane@example.com");
   // Paystack KES subunit is the cent — multiply by 100 (500 KES -> 50000).
@@ -333,6 +331,7 @@ test("GET /api/stripe-status (paystack tenant) — 200, reports provider paystac
   const body = await res.json();
   assert.equal(body.provider, "paystack");
   assert.equal(body.connected, true);
+  assert.equal(body.paystack_key_configured, true);
   // The stored key must never reach a panel surface.
   assert.equal(body.paystack_secret_key, undefined);
   assert.ok(!JSON.stringify(body).includes("sk_tenant_key"));
@@ -350,6 +349,7 @@ test("POST /api/webhooks/paystack — valid signature, charge.success marks the 
     },
   };
   stubFetch((url, options) => {
+    if (url.includes("/rest/v1/tenants")) return [200, [tenantRow]];
     if (url.includes("/rest/v1/payments") && options.method === "PATCH") {
       paymentUpdateBody = JSON.parse(options.body);
       return [200, [{ id: PAYMENT_ID, ...paymentUpdateBody }]];
@@ -358,7 +358,7 @@ test("POST /api/webhooks/paystack — valid signature, charge.success marks the 
   });
 
   const payload = JSON.stringify(event);
-  const sig = crypto.createHmac("sha512", ENV.PAYSTACK_SECRET_KEY).update(payload).digest("hex");
+  const sig = crypto.createHmac("sha512", TENANT_PLAIN).update(payload).digest("hex");
   const res = await worker.fetch(
     new Request("https://worker.example/api/webhooks/paystack", {
       method: "POST",
@@ -370,14 +370,26 @@ test("POST /api/webhooks/paystack — valid signature, charge.success marks the 
   assert.equal(res.status, 200);
   assert.equal(paymentUpdateBody.status, "paid");
   assert.ok(paymentUpdateBody.paid_at, "expected paid_at to be set");
-  // The PAYSTACK secret key, not the Stripe one, must be used.
+  // The tenant's own key, not a shared platform key, is used.
   const stripeCalls = calls.filter((c) => c.url.includes("api.stripe.com"));
   assert.equal(stripeCalls.length, 0);
 });
 
 test("POST /api/webhooks/paystack — bad signature — 400, no payment update", async () => {
-  const payload = JSON.stringify({ event: "charge.success", data: { metadata: { payment_id: PAYMENT_ID } } });
-  stubFetch(() => { throw new Error("no Supabase calls should happen"); });
+  const event = {
+    event: "charge.success",
+    data: {
+      reference: TX_REF,
+      amount: 50000,
+      currency: "KES",
+      metadata: { tenant_id: TENANT.tenant_id, payment_id: PAYMENT_ID },
+    },
+  };
+  const payload = JSON.stringify(event);
+  stubFetch((url, options) => {
+    if (url.includes("/rest/v1/tenants")) return [200, [tenantRow]];
+    throw new Error(`unexpected fetch: ${url} ${options.method}`);
+  });
   const res = await worker.fetch(
     new Request("https://worker.example/api/webhooks/paystack", {
       method: "POST",
@@ -387,6 +399,157 @@ test("POST /api/webhooks/paystack — bad signature — 400, no payment update",
     ENV
   );
   assert.equal(res.status, 400);
+});
+
+
+test("POST /api/webhooks/paystack — missing tenant_id — 400, no Supabase calls", async () => {
+  const event = {
+    event: "charge.success",
+    data: {
+      reference: TX_REF,
+      amount: 50000,
+      currency: "KES",
+      metadata: { payment_id: PAYMENT_ID },
+    },
+  };
+  const payload = JSON.stringify(event);
+  const sig = crypto.createHmac("sha512", TENANT_PLAIN).update(payload).digest("hex");
+  stubFetch(() => { throw new Error("no Supabase calls should happen"); });
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/webhooks/paystack", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-paystack-signature": sig },
+      body: payload,
+    }),
+    ENV
+  );
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.error, "tenant_id_missing");
+});
+
+test("POST /api/webhooks/paystack — shared-key signature — 400, refused (no fallback)", async () => {
+  const event = {
+    event: "charge.success",
+    data: {
+      reference: TX_REF,
+      amount: 50000,
+      currency: "KES",
+      metadata: { tenant_id: TENANT.tenant_id, payment_id: PAYMENT_ID },
+    },
+  };
+  const payload = JSON.stringify(event);
+  // A signature made with the old shared platform key must never verify.
+  const sig = crypto.createHmac("sha512", "sk_shared_platform_key").update(payload).digest("hex");
+  stubFetch((url, options) => {
+    if (url.includes("/rest/v1/tenants")) return [200, [tenantRow]];
+    throw new Error(`unexpected fetch: ${url} ${options.method}`);
+  });
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/webhooks/paystack", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-paystack-signature": sig },
+      body: payload,
+    }),
+    ENV
+  );
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.error, "bad_signature");
+  assert.equal(calls.find((c) => c.url.includes("/rest/v1/payments")), undefined);
+});
+
+test("POST /api/webhooks/paystack — missing tenant row — 400, no payment update", async () => {
+  const event = {
+    event: "charge.success",
+    data: {
+      reference: TX_REF,
+      amount: 50000,
+      currency: "KES",
+      metadata: { tenant_id: TENANT.tenant_id, payment_id: PAYMENT_ID },
+    },
+  };
+  const payload = JSON.stringify(event);
+  const sig = crypto.createHmac("sha512", TENANT_PLAIN).update(payload).digest("hex");
+  stubFetch((url, options) => {
+    if (url.includes("/rest/v1/tenants")) return [200, []];
+    throw new Error(`unexpected fetch: ${url} ${options.method}`);
+  });
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/webhooks/paystack", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-paystack-signature": sig },
+      body: payload,
+    }),
+    ENV
+  );
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.error, "tenant_key_unavailable");
+  assert.equal(calls.find((c) => c.url.includes("/rest/v1/payments")), undefined);
+});
+
+test("POST /api/webhooks/paystack — undecryptable stored key — 400, no payment update", async () => {
+  const badRow = { ...PAYSTACK_TENANT_ROW, paystack_secret_key: "not-a-valid-ciphertext" };
+  const event = {
+    event: "charge.success",
+    data: {
+      reference: TX_REF,
+      amount: 50000,
+      currency: "KES",
+      metadata: { tenant_id: TENANT.tenant_id, payment_id: PAYMENT_ID },
+    },
+  };
+  const payload = JSON.stringify(event);
+  const sig = crypto.createHmac("sha512", TENANT_PLAIN).update(payload).digest("hex");
+  stubFetch((url, options) => {
+    if (url.includes("/rest/v1/tenants")) return [200, [badRow]];
+    throw new Error(`unexpected fetch: ${url} ${options.method}`);
+  });
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/webhooks/paystack", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-paystack-signature": sig },
+      body: payload,
+    }),
+    ENV
+  );
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.error, "tenant_key_unavailable");
+  assert.equal(calls.find((c) => c.url.includes("/rest/v1/payments")), undefined);
+});
+
+test("POST /api/webhooks/paystack — master key missing — 400, no payment update", async () => {
+  const envNoMasterKey = { ...ENV };
+  delete envNoMasterKey.PAYSTACK_KEY_MASTER_KEY;
+  const event = {
+    event: "charge.success",
+    data: {
+      reference: TX_REF,
+      amount: 50000,
+      currency: "KES",
+      metadata: { tenant_id: TENANT.tenant_id, payment_id: PAYMENT_ID },
+    },
+  };
+  const payload = JSON.stringify(event);
+  const sig = crypto.createHmac("sha512", TENANT_PLAIN).update(payload).digest("hex");
+  stubFetch((url, options) => {
+    if (url.includes("/rest/v1/tenants")) return [200, [tenantRow]];
+    throw new Error(`unexpected fetch: ${url} ${options.method}`);
+  });
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/webhooks/paystack", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-paystack-signature": sig },
+      body: payload,
+    }),
+    envNoMasterKey
+  );
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.error, "tenant_key_unavailable");
+  assert.equal(calls.find((c) => c.url.includes("/rest/v1/payments")), undefined);
 });
 
 test("POST /api/webhooks/paystack — outside-the-panel acknowledgment insert (metadata only, no payment_id)", async () => {
@@ -401,6 +564,7 @@ test("POST /api/webhooks/paystack — outside-the-panel acknowledgment insert (m
     },
   };
   stubFetch((url, options) => {
+    if (url.includes("/rest/v1/tenants")) return [200, [tenantRow]];
     if (url.includes("/rest/v1/payments") && options.method === "POST") {
       insertedBody = JSON.parse(options.body);
       return [201, [{ id: "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee", ...insertedBody }]];
@@ -408,7 +572,7 @@ test("POST /api/webhooks/paystack — outside-the-panel acknowledgment insert (m
     throw new Error(`unexpected fetch: ${url} ${options.method}`);
   });
   const payload = JSON.stringify(event);
-  const sig = crypto.createHmac("sha512", ENV.PAYSTACK_SECRET_KEY).update(payload).digest("hex");
+  const sig = crypto.createHmac("sha512", TENANT_PLAIN).update(payload).digest("hex");
   const res = await worker.fetch(
     new Request("https://worker.example/api/webhooks/paystack", {
       method: "POST",
