@@ -41,6 +41,16 @@
     <h3 class="link-list-h">Links created</h3>
     <ul class="link-list" id="link-list"></ul>
   </section>
+  <section class="panel-section" id="paystack-settings" aria-labelledby="paystack-settings-h">
+    <h2 id="paystack-settings-h">Paystack key</h2>
+    <p class="stripe-status" id="settings-status">Checking…</p>
+    <form id="settings-form" class="link-form" novalidate>
+      <label class="field"><span>Paystack secret key</span>
+        <input type="password" name="paystack_secret_key" autocomplete="off" maxlength="256" placeholder="e.g. sk_live_…"></label>
+      <button type="submit" id="settings-submit">Save key</button>
+      <p class="error" id="settings-error" role="alert" hidden></p>
+    </form>
+  </section>
   <section class="panel-section" id="analytics" aria-labelledby="analytics-h">
     <h2 id="analytics-h">Analytics</h2>
     <div class="analytics-window-selector" id="analytics-window-selector" role="group" aria-label="Analytics time window">

@@ -90,6 +90,23 @@ async function getSessionCookie() {
   return loginRes.headers.get("set-cookie").split(";")[0];
 }
 
+// UTC timestamps computed relative to now so fixtures can't rot as the
+// analytics window moves past a hardcoded date.
+function utcDayStart(daysAgo) {
+  const d = new Date();
+  d.setUTCHours(0, 0, 0, 0);
+  d.setTime(d.getTime() - daysAgo * 24 * 60 * 60 * 1000);
+  return d.toISOString().slice(0, 10) + "T00:00:00Z";
+}
+
+function utcDayHour(daysAgo, hour) {
+  const d = new Date();
+  d.setUTCHours(0, 0, 0, 0);
+  d.setTime(d.getTime() - daysAgo * 24 * 60 * 60 * 1000);
+  d.setUTCHours(hour);
+  return d.toISOString();
+}
+
 
 test("GET /api/analytics without a session — 401", async () => {
   stubFetch(authHandler);
@@ -445,6 +462,8 @@ test("GET /api/analytics?window=7d — explicit default, windowDays 7", async ()
 });
 
 test("GET /api/analytics — response carries a normalized, sorted time series", async () => {
+  const dToday = utcDayStart(0);
+  const dYesterday = utcDayStart(1);
   stubFetch((url, options) => {
     if (url.includes("api.cloudflare.com")) {
       // Return only the bins inside the requested segment window; the empty-
@@ -453,8 +472,8 @@ test("GET /api/analytics — response carries a normalized, sorted time series",
       const rangeStart = new Date(sent.variables.datetimeStart).getTime();
       const rangeEnd = new Date(sent.variables.datetimeEnd).getTime();
       const rows = [
-        { dimensions: { metric: "2026-12-03T00:00:00Z" }, sum: { visits: 3 }, count: 5 },
-        { dimensions: { metric: "2026-12-02T00:00:00Z" }, sum: { visits: 7 }, count: 9 },
+        { dimensions: { metric: dToday }, sum: { visits: 3 }, count: 5 },
+        { dimensions: { metric: dYesterday }, sum: { visits: 7 }, count: 9 },
       ].filter((row) => {
         const t = new Date(row.dimensions.metric).getTime();
         return t >= rangeStart && t <= rangeEnd;
@@ -483,8 +502,8 @@ test("GET /api/analytics — response carries a normalized, sorted time series",
   assert.equal(body.series.length, 7); // one point per day in the window
   // the empty-timestamp row is dropped; the two dated bins are sorted oldest-first
   const byDay = new Map(body.series.map((p) => [p.t, p]));
-  assert.deepEqual(byDay.get("2026-12-02T00:00:00Z"), { t: "2026-12-02T00:00:00Z", visits: 7, pageViews: 9 });
-  assert.deepEqual(byDay.get("2026-12-03T00:00:00Z"), { t: "2026-12-03T00:00:00Z", visits: 3, pageViews: 5 });
+  assert.deepEqual(byDay.get(dYesterday), { t: dYesterday, visits: 7, pageViews: 9 });
+  assert.deepEqual(byDay.get(dToday), { t: dToday, visits: 3, pageViews: 5 });
   // days without data render as 0-visit points (chart spans the full window)
   assert.ok(body.series.every((p) => typeof p.visits === "number" && typeof p.pageViews === "number"));
 });
@@ -544,6 +563,11 @@ test("GET /api/analytics?window=30d — hourly query, response aggregated daily"
 });
 
 test("GET /api/analytics?window=7d — hourly bins merged into daily bins", async () => {
+  const dOld = utcDayStart(2);
+  const dNew = utcDayStart(1);
+  const rowOld2 = utcDayHour(2, 2);
+  const rowOld15 = utcDayHour(2, 15);
+  const rowNew22 = utcDayHour(1, 22);
   stubFetch((url, options) => {
     if (url.includes("api.cloudflare.com")) {
       // Return only the bins inside the queried segment window.
@@ -551,9 +575,9 @@ test("GET /api/analytics?window=7d — hourly bins merged into daily bins", asyn
       const rangeStart = new Date(sent.variables.datetimeStart).getTime();
       const rangeEnd = new Date(sent.variables.datetimeEnd).getTime();
       const rows = [
-        { dimensions: { metric: "2026-12-03T02:00:00Z" }, sum: { visits: 1 }, count: 2 },
-        { dimensions: { metric: "2026-12-03T15:00:00Z" }, sum: { visits: 2 }, count: 3 },
-        { dimensions: { metric: "2026-12-02T22:00:00Z" }, sum: { visits: 3 }, count: 4 },
+        { dimensions: { metric: rowOld2 }, sum: { visits: 1 }, count: 2 },
+        { dimensions: { metric: rowOld15 }, sum: { visits: 2 }, count: 3 },
+        { dimensions: { metric: rowNew22 }, sum: { visits: 3 }, count: 4 },
       ].filter((row) => {
         const t = new Date(row.dimensions.metric).getTime();
         return t >= rangeStart && t <= rangeEnd;
@@ -576,7 +600,7 @@ test("GET /api/analytics?window=7d — hourly bins merged into daily bins", asyn
   const body = await res.json();
   assert.equal(body.series.length, 7); // full-window daily bins (zeros for empty days)
   const byDay = new Map(body.series.map((p) => [p.t, p]));
-  assert.deepEqual(byDay.get("2026-12-02T00:00:00Z"), { t: "2026-12-02T00:00:00Z", visits: 3, pageViews: 4 });
-  assert.deepEqual(byDay.get("2026-12-03T00:00:00Z"), { t: "2026-12-03T00:00:00Z", visits: 3, pageViews: 5 });
+  assert.deepEqual(byDay.get(dNew), { t: dNew, visits: 3, pageViews: 4 });
+  assert.deepEqual(byDay.get(dOld), { t: dOld, visits: 3, pageViews: 5 });
   assert.ok(body.series.every((p) => typeof p.visits === "number" && typeof p.pageViews === "number"));
 });

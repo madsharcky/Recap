@@ -82,12 +82,28 @@ template: `.env.example`.
 Required secrets today: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (panel-path JWT
 path) and `SUPABASE_SECRET_KEY` (webhook acknowledgment + keep-alive cron
 only), plus `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (payment links
-slice, #56), plus `PAYSTACK_SECRET_KEY` (Paystack charges for Stripe-unsupported
-tenants, #77 — API calls + webhook signature verification), plus `CF_API_TOKEN`,
+slice, #56), plus `PAYSTACK_KEY_MASTER_KEY` (base64-encoded 32-byte AES key —
+encrypts/decrypts the tenant-owned Paystack key at rest, #128), plus `CF_API_TOKEN`,
 `CF_ACCOUNT_ID` and `CF_SITE_TAG` (Web Analytics slice, #54) — Worker only. See `docs/agents/web-analytics.md` for the
 GraphQL seam and the siteTag gotcha. Client-side (if the public site ever reads
 Supabase): `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` —
 the admin SPA never talks to Supabase directly; it talks to the Worker only.
+
+## Paystack per-tenant key (issues #128/#129/#130)
+
+The Paystack per-tenant key is stored encrypted at rest in
+`tenants.paystack_secret_key` (base64 of IV || ciphertext || tag, AES-256-GCM,
+random 12-byte IV per save; the master key comes from the Worker secret store
+as `PAYSTACK_KEY_MASTER_KEY`). The panel settings endpoint is the only writer
+(issue #129): it encrypts the tenant's key in-Worker and stores the ciphertext;
+neither the panel nor any Worker response ever returns the key. The charge path
+and the webhook both decrypt in-Worker — the charge uses the decrypted key for
+`transaction/initialize`, and `webhookPaystack` verifies the signature with it.
+The webhook resolves the tenant from the event metadata, loads the row
+(secret key, no user session) and refuses (400) on missing `tenant_id`, a
+missing/undecryptable row, or a failed signature — never a shared-secret
+fallback. There is no `PAYSTACK_SECRET_KEY` in the Worker or the secret store;
+the shared env key was removed (issue #130).
 
 ## Judith provisioning (manual)
 

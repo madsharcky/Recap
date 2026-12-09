@@ -139,6 +139,72 @@
     });
   }
 
+  // ── Paystack settings (issue #129) ────────────────────────────────────────
+  var settingsStatusEl = document.getElementById("settings-status");
+  var settingsForm = document.getElementById("settings-form");
+  var settingsErrorEl = document.getElementById("settings-error");
+
+  function renderSettingsStatus(res) {
+    if (!settingsStatusEl) return;
+    var body = res && res.ok && res.body ? res.body : null;
+    var status = window.AdminHelpers.buildSettingsStatusLine(body);
+    settingsStatusEl.className = status.className;
+    settingsStatusEl.innerHTML = status.html;
+    // The own-account input only applies to a Paystack tenant — hidden for a
+    // Stripe tenant (or any unreachable/unknown response).
+    if (settingsForm) {
+      settingsForm.hidden = !(body && body.provider === "paystack");
+    }
+  }
+
+  function refreshSettings() {
+    return window.AdminApi.api("/api/settings").then(function (res) {
+      renderSettingsStatus(res);
+    }).catch(function () {
+      renderSettingsStatus(null);
+    });
+  }
+
+  if (settingsForm) {
+    settingsForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      settingsErrorEl.hidden = true;
+      var submit = document.getElementById("settings-submit");
+      submit.disabled = true;
+      var input = settingsForm.querySelector('input[name="paystack_secret_key"]');
+      var key = (input.value || "").trim();
+      try {
+        if (!key) throw "Enter your Paystack secret key.";
+        var res = await window.AdminApi.api("/api/settings", {
+          method: "POST",
+          body: JSON.stringify({ paystack_secret_key: key }),
+        });
+        if (res && res.ok && res.body && res.body.paystack_key_configured) {
+          input.value = "";
+          await refreshSettings();
+          return;
+        }
+        var msg = "Could not save the key.";
+        if (res && res.body && typeof res.body.error === "string") {
+          if (res.body.error === "invalid_key") msg = "Enter a valid Paystack secret key.";
+          else if (res.body.error === "key_unavailable") msg = "The Worker could not encrypt the key — check the master key.";
+          else if (res.body.error === "storage_unavailable") msg = "The key could not be stored — try again.";
+        }
+        throw msg;
+      } catch (msg) {
+        if (typeof msg === "string") {
+          settingsErrorEl.textContent = msg;
+          settingsErrorEl.hidden = false;
+        }
+        await refreshSettings();
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+
+  refreshSettings();
+
   // ── Analytics (issue #54, window selector issue #89) ───────────────────
   var analyticsVisits = document.getElementById("analytics-visits");
   var analyticsPageviews = document.getElementById("analytics-pageviews");

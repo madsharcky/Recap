@@ -9,6 +9,7 @@ import { hmacSha256Hex, hmacSha512Hex } from "./util.js";
 import { jsonResponse } from "./http.js";
 import { resolveSession } from "./auth.js";
 import { supabaseFetch, insertSupabase, patchSupabase, loadTenantRow } from "./supabase.js";
+import { decryptPaystackKey } from "./crypto.js";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const PAYSTACK_API = "https://api.paystack.co";
@@ -56,10 +57,15 @@ async function createStripePaymentLink(env, params) {
 // payments row can be marked paid. KES has a cent subunit (Paystack multiplies
 // by 100), and Paystack requires an email on the transaction.
 async function createPaystackTransaction(env, { email, amount, tenant, paymentId, customerId }) {
+  // The charge runs through the tenant's own Paystack account: decrypt the
+  // tenant's stored key in-Worker. A missing/undecryptable key throws
+  // PaystackKeyError — the caller fails the charge visibly (never falls back
+  // to a shared key).
+  const secretKey = await decryptPaystackKey(env.PAYSTACK_KEY_MASTER_KEY, tenant.paystack_secret_key);
   const res = await fetch(`${PAYSTACK_API}/transaction/initialize`, {
     method: "POST",
     headers: {
-      authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
+      authorization: `Bearer ${secretKey}`,
       "content-type": "application/json",
     },
     body: JSON.stringify({
@@ -159,8 +165,9 @@ export async function createPaymentLink(request, env) {
     // The provider could not create the link — mark the payment failed so the
     // panel does not pretend it is pending, and surface the failure to the owner.
     await patchSupabase(env, "payments", payment.id, { status: "failed" }, userAuth).catch(() => {});
+    const isKeyError = err?.name === "PaystackKeyError";
     return jsonResponse(request, 502, {
-      error: provider === "paystack" ? "paystack_failed" : "stripe_failed",
+      error: isKeyError ? "paystack_key_missing" : provider === "paystack" ? "paystack_failed" : "stripe_failed",
       detail: String(err.message || err).slice(0, 200),
     });
   }
@@ -267,6 +274,8 @@ export async function getStripeStatus(request, env) {
     return jsonResponse(request, 200, {
       provider: "paystack",
       connected: true,
+      // Key-configured state only — the key itself must never leave the Worker.
+      paystack_key_configured: Boolean(tenant.paystack_secret_key),
       stripe_account: null,
       application_fee_percent: null,
       currency: "KES",
@@ -341,9 +350,11 @@ export async function webhookStripe(request, env) {
   return jsonResponse(request, 200, { ok: true });
 }
 
-// Paystack webhooks are verified with the Paystack secret key (HMAC-SHA512 of
-// the raw body, hex — same signing model as Stripe's but no timestamp tolerance
-// window). charge.success carries the transaction with metadata threaded from
+// Paystack webhooks are verified with the tenant's own key: the event metadata
+// resolves the tenant, the row is loaded (secret key, no user session) and the
+// stored key decrypted in-Worker — the signature is checked with that, never a
+// shared platform secret. A missing tenant or an undecryptable row refuses the
+// request. charge.success carries the transaction with metadata threaded from
 // transaction/initialize; the payments table gets the same acknowledgment
 // write as the Stripe path.
 async function verifyPaystackSignature(rawBody, header, secret) {
@@ -357,8 +368,6 @@ async function verifyPaystackSignature(rawBody, header, secret) {
 
 export async function webhookPaystack(request, env) {
   const raw = await request.text();
-  const ok = await verifyPaystackSignature(raw, request.headers.get("x-paystack-signature"), env.PAYSTACK_SECRET_KEY);
-  if (!ok) return jsonResponse(request, 400, { error: "bad_signature" });
 
   let event;
   try {
@@ -367,12 +376,34 @@ export async function webhookPaystack(request, env) {
     return jsonResponse(request, 400, { error: "invalid_body" });
   }
 
+  // The tenant resolves from the event metadata — the signature is verified
+  // with the tenant's own stored key, never a shared platform secret. Missing
+  // tenant_id or an undecryptable row refuses the request.
+  let meta = event?.data?.metadata;
+  if (typeof meta === "string") {
+    try { meta = JSON.parse(meta); } catch { meta = null; }
+  }
+  const tenantId = typeof meta?.tenant_id === "string" && meta.tenant_id ? meta.tenant_id : null;
+  if (!tenantId) return jsonResponse(request, 400, { error: "tenant_id_missing" });
+
+  // Secret key, apikey-only — the webhook has no user session. Contained to
+  // the tenant-row lookup; the row's encrypted key never leaves the Worker.
+  const tenant = await loadTenantRow(env, tenantId, { secretKey: true });
+  if (!tenant || !tenant.paystack_secret_key) {
+    return jsonResponse(request, 400, { error: "tenant_key_unavailable" });
+  }
+  let tenantKey;
+  try {
+    tenantKey = await decryptPaystackKey(env.PAYSTACK_KEY_MASTER_KEY, tenant.paystack_secret_key);
+  } catch {
+    return jsonResponse(request, 400, { error: "tenant_key_unavailable" });
+  }
+
+  const ok = await verifyPaystackSignature(raw, request.headers.get("x-paystack-signature"), tenantKey);
+  if (!ok) return jsonResponse(request, 400, { error: "bad_signature" });
+
   if (event?.event === "charge.success") {
     const data = event?.data ?? {};
-    let meta = data.metadata;
-    if (typeof meta === "string") {
-      try { meta = JSON.parse(meta); } catch { meta = null; }
-    }
     const paymentId = meta?.payment_id;
     // Secret key bypasses RLS — same contained secret-key-only write path as
     // the Stripe webhook (docs/worker-deploy.md).
