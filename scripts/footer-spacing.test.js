@@ -48,6 +48,6 @@ test("the override block contains both the footer and the statement rules", () =
 
 test("the shipped globals.css carries exactly the generated override block (no drift)", () => {
   const globals = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
-  assert.match(globals, /footer\.closing\s*\{[^}]*padding-block:\s*var\(--s-5\)/);
+  assert.match(globals, /body > footer\.closing\s*\{[^}]*padding-block:\s*var\(--s-5\)/);
   assert.match(globals, /main > section\.section\.statement\s*\{[^}]*height:\s*auto[^}]*min-height:\s*0/);
 });

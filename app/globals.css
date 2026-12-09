@@ -569,17 +569,19 @@ main > section.testimonials > .wrap.grid > .testimonials__follow { align-self: s
 /* the footer carries no closing call on any page (every page closes on its own
    statement section): keep the footer compact — the directory and the legal row
    sizing to themselves, left after the statement section, not a second empty screen */
-footer.closing { height: auto; min-height: 0; }
-footer.closing > .wrap { display: block; height: auto; }
-
 /* compact footer + statement (issue #132): every spacing value is a kit variable,
    never a px literal — the pure table behind this block lives in
    scripts/footer-spacing.mjs and is asserted by scripts/footer-spacing.test.js.
-   The statement hugs its content: no full-screen dead band before the footer. */
-footer.closing { padding-block: var(--s-5); }
-footer.closing .grid { row-gap: var(--s-4); }
-footer.closing h3 { margin-bottom: var(--s-2); }
-footer.closing ul { gap: var(--s-2); }
-footer.closing .closing__links { gap: var(--s-5); }
-footer.closing .footer__legal { gap: var(--s-3) var(--s-4); padding-top: var(--s-4); }
+   The selector prefix (body > footer.closing) carries the specificity to beat
+   the kit's unlayered rules: globals.css is linked before the kit stylesheets, so
+   specificity is the only lever, the same pattern the statement override uses
+   (main > section.section.statement — the statement lives inside <main>, the
+   footer is a sibling of it). */
+body > footer.closing { height: auto; min-height: 0; padding-block: var(--s-5); }
+body > footer.closing > .wrap { display: block; height: auto; }
+body > footer.closing .grid { row-gap: var(--s-4); }
+body > footer.closing .footer__col h3 { margin-bottom: var(--s-2); }
+body > footer.closing .footer__col ul { gap: var(--s-2); }
+body > footer.closing .closing__links { gap: var(--s-5); }
+body > footer.closing .footer__legal { gap: var(--s-3) var(--s-4); padding-top: var(--s-4); }
 main > section.section.statement { height: auto; min-height: 0; padding-block: var(--s-8) var(--s-6); }

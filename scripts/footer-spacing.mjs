@@ -51,15 +51,19 @@ export function validateFooterSpacing() {
 }
 
 // The exact CSS app/globals.css carries. Generated here so the table and the
-// shipped rules cannot drift apart.
+// shipped rules cannot drift apart. The selector prefix (body > footer.closing)
+// carries the specificity to beat the kit's unlayered rules — globals.css is
+// linked before the kit stylesheets, so specificity is the only lever. (The
+// footer is a sibling of <main>, not a child of it.)
 export function footerCss(tokens = FOOTER_SPACING) {
   return [
-    `footer.closing { padding-block: var(${tokens.paddingBlock}); }`,
-    `footer.closing .grid { row-gap: var(${tokens.gridRowGap}); }`,
-    `footer.closing h3 { margin-bottom: var(${tokens.columnTitleMargin}); }`,
-    `footer.closing ul { gap: var(${tokens.columnLinkGap}); }`,
-    `footer.closing .closing__links { gap: var(${tokens.linksGap}); }`,
-    `footer.closing .footer__legal { gap: var(${tokens.legalGap}) var(${tokens.legalColumnGap}); padding-top: var(${tokens.legalPaddingTop}); }`,
+    `body > footer.closing { height: auto; min-height: 0; padding-block: var(${tokens.paddingBlock}); }`,
+    `body > footer.closing > .wrap { display: block; height: auto; }`,
+    `body > footer.closing .grid { row-gap: var(${tokens.gridRowGap}); }`,
+    `body > footer.closing .footer__col h3 { margin-bottom: var(${tokens.columnTitleMargin}); }`,
+    `body > footer.closing .footer__col ul { gap: var(${tokens.columnLinkGap}); }`,
+    `body > footer.closing .closing__links { gap: var(${tokens.linksGap}); }`,
+    `body > footer.closing .footer__legal { gap: var(${tokens.legalGap}) var(${tokens.legalColumnGap}); padding-top: var(${tokens.legalPaddingTop}); }`,
   ].join("\n");
 }
 
