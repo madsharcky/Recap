@@ -356,6 +356,7 @@ test("buildStatusLine renders the fallback (not connected) stripe line", () => {
 test("buildPaymentLinkError maps known error codes", () => {
   assert.match(helpers.buildPaymentLinkError("stripe_failed"), /Stripe could not create the link/);
   assert.match(helpers.buildPaymentLinkError("paystack_failed"), /Paystack could not create the charge/);
+  assert.match(helpers.buildPaymentLinkError("paystack_key_missing"), /key is missing or invalid/);
   assert.match(helpers.buildPaymentLinkError("paystack_email_required"), /requires an email address/);
 });
 

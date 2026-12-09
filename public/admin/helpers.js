@@ -81,6 +81,7 @@
   function buildPaymentLinkError(errorCode) {
     if (errorCode === "stripe_failed") return "Stripe could not create the link (check the Worker secret). The customer is saved with status failed.";
     if (errorCode === "paystack_failed") return "Paystack could not create the charge (check the Worker's Paystack secret). The customer is saved with status failed.";
+    if (errorCode === "paystack_key_missing") return "Paystack could not create the charge — your stored Paystack key is missing or invalid. The customer is saved with status failed.";
     if (errorCode === "paystack_email_required") return "Paystack requires an email address for the charge — add one and try again.";
     return "Could not create the link.";
   }

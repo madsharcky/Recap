@@ -9,6 +9,7 @@ import { hmacSha256Hex, hmacSha512Hex } from "./util.js";
 import { jsonResponse } from "./http.js";
 import { resolveSession } from "./auth.js";
 import { supabaseFetch, insertSupabase, patchSupabase, loadTenantRow } from "./supabase.js";
+import { decryptPaystackKey } from "./crypto.js";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const PAYSTACK_API = "https://api.paystack.co";
@@ -56,10 +57,15 @@ async function createStripePaymentLink(env, params) {
 // payments row can be marked paid. KES has a cent subunit (Paystack multiplies
 // by 100), and Paystack requires an email on the transaction.
 async function createPaystackTransaction(env, { email, amount, tenant, paymentId, customerId }) {
+  // The charge runs through the tenant's own Paystack account: decrypt the
+  // tenant's stored key in-Worker. A missing/undecryptable key throws
+  // PaystackKeyError — the caller fails the charge visibly (never falls back
+  // to a shared key).
+  const secretKey = await decryptPaystackKey(env.PAYSTACK_KEY_MASTER_KEY, tenant.paystack_secret_key);
   const res = await fetch(`${PAYSTACK_API}/transaction/initialize`, {
     method: "POST",
     headers: {
-      authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
+      authorization: `Bearer ${secretKey}`,
       "content-type": "application/json",
     },
     body: JSON.stringify({
@@ -159,8 +165,9 @@ export async function createPaymentLink(request, env) {
     // The provider could not create the link — mark the payment failed so the
     // panel does not pretend it is pending, and surface the failure to the owner.
     await patchSupabase(env, "payments", payment.id, { status: "failed" }, userAuth).catch(() => {});
+    const isKeyError = err?.name === "PaystackKeyError";
     return jsonResponse(request, 502, {
-      error: provider === "paystack" ? "paystack_failed" : "stripe_failed",
+      error: isKeyError ? "paystack_key_missing" : provider === "paystack" ? "paystack_failed" : "stripe_failed",
       detail: String(err.message || err).slice(0, 200),
     });
   }
