@@ -364,3 +364,32 @@ test("buildPaymentLinkError falls back to a generic message for unknown codes", 
   assert.equal(helpers.buildPaymentLinkError(null), "Could not create the link.");
   assert.equal(helpers.buildPaymentLinkError("some_unknown_error"), "Could not create the link.");
 });
+
+test("buildSettingsStatusLine renders the configured state", () => {
+  const s = helpers.buildSettingsStatusLine({ paystack_key_configured: true });
+  assert.equal(s.className, "stripe-status connected");
+  assert.match(s.html, /configured/);
+});
+
+test("buildSettingsStatusLine renders the not-configured state", () => {
+  const s = helpers.buildSettingsStatusLine({ paystack_key_configured: false });
+  assert.equal(s.className, "stripe-status");
+  assert.match(s.html, /not set/);
+});
+
+test("buildSettingsStatusLine renders the unavailable state for a missing body", () => {
+  const s = helpers.buildSettingsStatusLine(null);
+  assert.equal(s.className, "stripe-status");
+  assert.match(s.html, /unavailable/);
+});
+
+test("buildSettingsStatusLine never echoes a key", () => {
+  const s = helpers.buildSettingsStatusLine({ paystack_key_configured: true, paystack_secret_key: "sk_live_abc" });
+  assert.ok(!JSON.stringify(s).includes("sk_live_abc"));
+});
+
+test("buildSettingsStatusLine renders the not-applicable line for a stripe tenant", () => {
+  const s = helpers.buildSettingsStatusLine({ provider: "stripe", paystack_key_configured: false });
+  assert.equal(s.className, "stripe-status");
+  assert.match(s.html, /Not applicable/);
+});
