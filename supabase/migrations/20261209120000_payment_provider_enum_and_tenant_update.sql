@@ -3,8 +3,10 @@
 -- Two changes in one migration, both about the tenants table:
 --
 -- 1. payment_provider was a text column with a CHECK constraint ("'stripe'
---    or 'paystack'"). It is now a proper enum type — the type enforces the
---    domain; the CHECK constraint goes away with it.
+--    or 'paystack'"). The column is dropped (CHECK constraint goes with it)
+--    and re-added as a proper enum type — the type enforces the domain.
+--    Existing values are preserved via a temp-table backup rather than
+--    silently resetting to the default.
 --
 -- 2. The tenants table had no authenticated UPDATE policy — writes went
 --    through the secret key (see docs/worker-deploy.md). Panel paths
@@ -17,18 +19,26 @@ create type public.payment_provider as enum ('stripe', 'paystack');
 
 grant usage on type public.payment_provider to authenticated;
 
-alter table public.tenants
-  alter column payment_provider drop default;
+-- Preserve existing values before the column goes away.
+create temp table payment_provider_backup as
+  select id, payment_provider from public.tenants;
 
 alter table public.tenants
-  alter column payment_provider type public.payment_provider
-  using payment_provider::public.payment_provider;
+  drop column payment_provider;
 
 alter table public.tenants
-  alter column payment_provider set default 'stripe'::public.payment_provider;
+  add column payment_provider public.payment_provider not null
+  default 'stripe'::public.payment_provider;
 
-alter table public.tenants
-  drop constraint if exists tenants_payment_provider_check;
+comment on column public.tenants.payment_provider is
+  'Payment provider used for this tenant''s payment links: ''stripe'' (default) or ''paystack'' (Stripe-unsupported countries, e.g. Kenya).';
+
+update public.tenants t
+  set payment_provider = b.payment_provider::public.payment_provider
+  from payment_provider_backup b
+  where b.id = t.id;
+
+drop table payment_provider_backup;
 
 -- Row-level ownership: the tenant's own row is the only writable tenant.
 create policy "tenants_update_own_tenant" on public.tenants
