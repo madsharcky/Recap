@@ -77,11 +77,16 @@
   }
 
   // Settings status line (issue #129) — configured/not-configured only. The
-  // body never carries the key — the Worker never returns it.
+  // body never carries the key — the Worker never returns it. The own-account
+  // input only applies to a Paystack tenant: a stripe tenant sees a
+  // not-applicable line.
   function buildSettingsStatusLine(body) {
     var b = body && typeof body === "object" ? body : null;
     if (!b) {
       return { className: "stripe-status", html: "Settings unavailable — the Worker could not be reached." };
+    }
+    if (b.provider === "stripe") {
+      return { className: "stripe-status", html: "Not applicable — your provider is Stripe." };
     }
     if (b.paystack_key_configured === true) {
       return { className: "stripe-status connected", html: "Paystack key configured — your own account, stored encrypted." };

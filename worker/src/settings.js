@@ -3,10 +3,9 @@
 // ciphertext in the tenant row; the plaintext never leaves the Worker, and no
 // response ever returns the key or the ciphertext — only configured/not-configured.
 //
-// The write is a contained secret-key-only path (option a): the tenants table
-// carries no authenticated UPDATE policy (panel paths use the user JWT), so the
-// PATCH runs with the secret key — the tenant id comes from the authenticated
-// session, never from the request body.
+// Writes go through the caller's own JWT (tenant UPDATE policy + column-level
+// GRANT on paystack_secret_key) — the tenant row's other columns stay read-only
+// for the authenticated role.
 
 import { jsonResponse } from "./http.js";
 import { resolveSession } from "./auth.js";
@@ -21,7 +20,10 @@ export async function getSettings(request, env) {
   const tenantId = resolved.tenant.tenant_id;
   const tenant = await loadTenantRow(env, tenantId, { token: resolved.session.access_token });
   if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" });
-  return jsonResponse(request, 200, { paystack_key_configured: Boolean(tenant.paystack_secret_key) });
+  return jsonResponse(request, 200, {
+    provider: tenant.payment_provider,
+    paystack_key_configured: Boolean(tenant.paystack_secret_key),
+  });
 }
 
 export async function saveSettings(request, env) {
@@ -51,9 +53,9 @@ export async function saveSettings(request, env) {
   }
 
   try {
-    // Contained secret-key path (tenants has no authenticated UPDATE policy):
-    // the tenant id is the resolved session tenant — never the request body.
-    await patchSupabase(env, "tenants", tenantId, { paystack_secret_key: encrypted }, { secretKey: true });
+    // Contained to the caller's own JWT — RLS (tenants_update_own_tenant)
+    // scopes the tenant and the column GRANT confines the write to the key.
+    await patchSupabase(env, "tenants", tenantId, { paystack_secret_key: encrypted }, { token: resolved.session.access_token });
   } catch {
     return jsonResponse(request, 502, { error: "storage_unavailable" });
   }

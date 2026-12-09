@@ -16,7 +16,6 @@ const TENANT_ID = "b77a4fe1-b429-4a03-b76a-bc2e9f502a5b";
 const ENV = {
   SUPABASE_URL: "https://test.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
-  SUPABASE_SECRET_KEY: "test-secret-key",
   PAYSTACK_KEY_MASTER_KEY: MASTER_KEY,
 };
 
@@ -133,11 +132,10 @@ test("POST /api/settings — valid key: encrypts and stores the ciphertext, neve
   assert.ok(stored.paystack_secret_key, "expected a stored ciphertext");
   assert.notEqual(stored.paystack_secret_key, TENANT_PLAIN);
   assert.equal(decryptKey(stored.paystack_secret_key), TENANT_PLAIN);
-  // The Worker must use the contained secret-key path (tenants have no
-  // authenticated UPDATE policy) — and must never put the secret key on
-  // the Authorization header.
-  assert.equal(patch.options.headers.apikey, "test-secret-key");
-  assert.equal(patch.options.headers.authorization, undefined);
+  // The Worker writes through the caller's own JWT — RLS (tenants_update_own_tenant)
+  // scopes the tenant, never the secret key.
+  assert.equal(patch.options.headers.apikey, "test-publishable-key");
+  assert.equal(patch.options.headers.authorization, "Bearer test-access-token");
 });
 
 test("POST /api/settings — missing/empty key — 400, no write", async () => {
@@ -186,10 +184,24 @@ test("GET /api/settings — 200, key configured: reports true, never the key or 
   );
   assert.equal(res.status, 200);
   const body = await res.json();
+  assert.equal(body.provider, "paystack");
   assert.equal(body.paystack_key_configured, true);
   assert.equal(body.paystack_secret_key, undefined);
   const raw = JSON.stringify(body);
   assert.ok(!raw.includes("gAAAAAAAAAAAAA="));
+});
+
+test("GET /api/settings — stripe tenant reports the stripe provider", async () => {
+  tenantRow = { ...tenantRow, payment_provider: "stripe", stripe_account: "acct_test_123" };
+  stubFetch(stubSession());
+  const cookie = await getSessionCookie();
+  const res = await worker.fetch(
+    new Request("https://worker.example/api/settings", { headers: { cookie } }),
+    ENV
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.provider, "stripe");
 });
 
 test("GET /api/settings — 200, key not set: reports false", async () => {

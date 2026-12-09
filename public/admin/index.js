@@ -146,9 +146,15 @@
 
   function renderSettingsStatus(res) {
     if (!settingsStatusEl) return;
-    var status = window.AdminHelpers.buildSettingsStatusLine(res && res.ok && res.body ? res.body : null);
+    var body = res && res.ok && res.body ? res.body : null;
+    var status = window.AdminHelpers.buildSettingsStatusLine(body);
     settingsStatusEl.className = status.className;
     settingsStatusEl.innerHTML = status.html;
+    // The own-account input only applies to a Paystack tenant — hidden for a
+    // Stripe tenant (or any unreachable/unknown response).
+    if (settingsForm) {
+      settingsForm.hidden = !(body && body.provider === "paystack");
+    }
   }
 
   function refreshSettings() {

@@ -387,3 +387,9 @@ test("buildSettingsStatusLine never echoes a key", () => {
   const s = helpers.buildSettingsStatusLine({ paystack_key_configured: true, paystack_secret_key: "sk_live_abc" });
   assert.ok(!JSON.stringify(s).includes("sk_live_abc"));
 });
+
+test("buildSettingsStatusLine renders the not-applicable line for a stripe tenant", () => {
+  const s = helpers.buildSettingsStatusLine({ provider: "stripe", paystack_key_configured: false });
+  assert.equal(s.className, "stripe-status");
+  assert.match(s.html, /Not applicable/);
+});
