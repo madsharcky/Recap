@@ -223,7 +223,9 @@ main > :is(section, .section) > :is(.wrap, .container):not(.grid) { display: fle
 main > :is(section, .section) > :is(.wrap, .container).grid { align-content: start; }
 /* .fill: the block that takes what is left under the heading (a photograph, a frame) */
 main > :is(section, .section) > .wrap > .fill { flex: 1 1 0; min-height: 0; }
-/* two groups of content in one section: row 1 the h2 and the first group, row 2 the rest (no second h2) */
+/* two groups of content in one section: row 1 the h2 and the first group, row 2 the rest (no second h2).
+   No height is forced: the section is content-sized, so the fr rows resolve to each group's content —
+   they exist so both groups align, not to fill a screen */
 main > :is(section, .section).g2 > :is(.wrap, .container), footer.closing.g2 > .wrap { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); row-gap: calc(var(--padt) + var(--padb) + var(--bar)); }
 main > :is(section, .section).g2 > :is(.wrap, .container) > *, footer.closing.g2 > .wrap > * { min-height: 0; align-self: start; }
 main > :is(section, .section).g2 > :is(.wrap, .container) > :is(.group, .fill) { align-self: stretch; }
