@@ -19,23 +19,19 @@
 import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+// The shared pass/fail contract (issue #150) — one fail/exit strategy. The
+// body below keeps only the check-specific logic.
+import { checkGate } from "./check-gate.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-let failures = 0;
-
-function fail(msg) {
-  failures += 1;
-  console.error(`✗ ${msg}`);
-}
-function ok(msg) {
-  console.log(`✓ ${msg}`);
-}
+const gate = checkGate("check-hooks");
+const { ok, fail } = gate;
 
 const generator = await readFile(join(ROOT, "scripts", "pre-commit.mjs"), "utf8");
 const bodyMatch = /const BODY = `([\s\S]*?)`;/.exec(generator);
 if (!bodyMatch) {
   fail("scripts/pre-commit.mjs: could not extract the BODY template literal");
-  process.exit(1);
+  gate.finish();
 }
 const body = bodyMatch[1];
 
@@ -43,7 +39,7 @@ const bodyLines = body.split("\n").filter((l) => l.trim().startsWith("npm run"))
 const names = [...new Set(bodyLines.flatMap((l) => [...l.matchAll(/npm run ([\w:-]+)/g)].map((m) => m[1])))];
 if (names.length === 0) {
   fail("scripts/pre-commit.mjs: no `npm run <name>` commands found in the BODY");
-  process.exit(1);
+  gate.finish();
 }
 
 let pkg;
@@ -51,7 +47,7 @@ try {
   pkg = JSON.parse(await readFile(join(ROOT, "package.json"), "utf8"));
 } catch (err) {
   fail(`package.json: does not parse — ${err?.message || err}`);
-  process.exit(1);
+  gate.finish();
 }
 
 for (const name of names) {
@@ -62,8 +58,4 @@ for (const name of names) {
   }
 }
 
-if (failures > 0) {
-  console.error(`\ncheck-hooks: ${failures} check(s) failed`);
-  process.exit(1);
-}
-console.log(`\ncheck-hooks: OK (${names.length} hook steps)`);
+gate.finish(`\ncheck-hooks: OK (${names.length} hook steps)`);

@@ -16,16 +16,10 @@
 import { readFile, readdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+import { checkGate } from "./check-gate.mjs";
 
-let failures = 0;
-
-function fail(msg) {
-  failures += 1;
-  console.error(`✗ ${msg}`);
-}
-function ok(msg) {
-  console.log(`✓ ${msg}`);
-}
+const gate = checkGate("admin-export");
+const { ok, fail } = gate;
 
 function sha256(buf) {
   return createHash("sha256").update(buf).digest("hex");
@@ -141,8 +135,4 @@ if (html) {
   }
 }
 
-if (failures > 0) {
-  console.error(`\nadmin-export: ${failures} check(s) failed`);
-  process.exit(1);
-}
-console.log("\nadmin-export: OK");
+gate.finish("\nadmin-export: OK");

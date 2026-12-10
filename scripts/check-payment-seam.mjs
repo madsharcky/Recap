@@ -28,14 +28,13 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { checkGate } from "./check-gate.mjs";
+
+const gate = checkGate("check:payment-seam");
+const { fail } = gate;
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FILE = join(ROOT, "worker", "src", "payments.js");
-
-let failures = 0;
-function fail(msg) {
-  failures += 1;
-  console.error(`✗ ${msg}`);
-}
 
 const src = readFileSync(FILE, "utf8");
 
@@ -85,8 +84,4 @@ for (const line of src.split("\n")) {
 // 5. The route must actually cross the seam.
 if (!/\bgetProvider\(/.test(src)) fail("payments.js never calls getProvider — the routes must cross the seam");
 
-if (failures > 0) {
-  console.error(`check:payment-seam FAILED — ${failures} problem(s) in ${FILE}`);
-  process.exit(1);
-}
-console.log("check:payment-seam: PASS — payments.js stays provider-agnostic");
+gate.finish("check:payment-seam: PASS — payments.js stays provider-agnostic");

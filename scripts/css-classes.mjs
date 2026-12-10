@@ -18,6 +18,10 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkGate } from "./check-gate.mjs";
+
+const gate = checkGate("css-classes");
+const { ok, fail } = gate;
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -81,16 +85,14 @@ for (const [cls, uses] of used) {
 const hooks = [...used.keys()].filter((cls) => !defined.has(cls) && HOOKS.has(cls));
 for (const cls of hooks) {
   const where = used.get(cls).map((u) => `${u.file}:${u.line}`).join(", ");
-  console.log(`  HOOK .${cls} — deliberate audit/agent hook, not styled: ${HOOKS.get(cls)} (${where})`);
+  ok(`  HOOK .${cls} — deliberate audit/agent hook, not styled: ${HOOKS.get(cls)} (${where})`);
 }
 
 const missing = problems.length;
-console.log(
-  `css-classes: ${used.size} classes used in markup, ${defined.size} selectors in the stylesheet chain; ${missing} missing`,
-);
+ok(`css-classes: ${used.size} classes used in markup, ${defined.size} selectors in the stylesheet chain; ${missing} missing`);
 for (const { cls, uses } of problems) {
   const where = uses.map((u) => `${u.file}:${u.line}`).join(", ");
-  console.log(`  MISSING .${cls} — used at ${where}`);
+  fail(`MISSING .${cls} — used at ${where}`);
 }
 
 // informational: rules in the project stylesheet nobody references
@@ -102,12 +104,7 @@ for (const f of ownSheets) {
 }
 const ownDead = [...ownClasses].filter((cls) => !used.has(cls) && !RUNTIME_CLASSES.has(cls) && !HOOKS.has(cls));
 if (ownDead.length) {
-  console.log(
-    `css-classes: ${ownDead.length} rule(s) in app/globals.css no markup references: ${JSON.stringify(ownDead)}`,
-  );
+  ok(`css-classes: ${ownDead.length} rule(s) in app/globals.css no markup references: ${JSON.stringify(ownDead)}`);
 }
 
-if (missing) {
-  console.error(`css-classes: FAIL — ${missing} class(es) used in markup are not defined in any stylesheet`);
-  process.exit(1);
-}
+gate.finish();
