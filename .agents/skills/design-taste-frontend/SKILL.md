@@ -34,9 +34,10 @@ These nine win over everything else in this skill.
 1. **No caption or description under any image, render or visual.** Licence credits go in one
    footer line.
 2. **Every visual renders, never an empty ground,** at 1440, 1024, 768 and 390.
-3. **One section per screen:** the hero alone on the first screen, every section exactly one or
-   two screens tall at 1440x900, no second section heading peeking in. The one exception is a
-   live `photo-chapters` section, three or four screens, set by the moment.
+3. **Sections size to their content:** no fixed screen, no minimum height, no screen grid. The
+   hero is sized to its content too, with the fixed header over its top; the close and the footer
+   are one `footer.closing` section. Exception: a live `photo-chapters` section, three or four
+   screens, set by the moment.
 4. **Equal left and right content edges.**
 5. **Hover micro-animations:** a linked card lifts 2px, a photo zooms 1.02-1.03 inside its frame,
    buttons step on hover and press on click, underlines draw, card loops cycle in 2.5-4 s, repeat
@@ -234,7 +235,7 @@ Read `copy.md`, `copy-voice.md`, `system.md`, `layout-v4.md` and `sections.md` i
    `assets/layout/hero-<id>.html` (never its nav, other sections, footer or credit line; every word
    and picture becomes the client's); move the dealt close and footer out of their `<template>`s
    and delete the rest. Every section is `main > section` with
-   one `.wrap`, its h2 first, `--h: 1` or `2`. Build each to its recipe with the system's classes
+   one `.wrap`, its h2 first. Build each to its recipe with the system's classes
    and tokens; write page CSS only where a reference says page CSS (inside a visual, `--p-h`,
    `.wall`, `.rail`, `.device`). Paste UI from `assets/ui/<name>/fragment.html` and rewrite every
    name, number and logo to the client's (kit icons become `data-icon`, `cards.md`); a diagram card is `data-diagram="<preset>"`
@@ -315,12 +316,9 @@ Each line names its checks: `consistency.mjs` ids in brackets, `check.mjs` findi
 `perf.mjs` rows. The last line is for your eyes.
 
 - **First screen:** says what is sold, for whom or where, with one hard fact [copy-headline,
-  copy-fact]; the hero fills it alone at every width, its main button inside it [hero-screen,
-  hero-fill, fold-action, fold-cut] {hero-fold}.
-- **One section per screen:** every section 1 or 2 screens, its h2 first and top-aligned, no
-  neighbour's heading or picture in its tile, nothing sparse, no section half empty [section-height, one-section,
-  one-heading, section-air, one-screen, section-gaps, empty-area] {screen-short, screen-height, sparse,
-  neighbour, neighbour-ground}.
+  copy-fact]; the hero sizes to its content, its main button inside it [hero-screen, fold-cut].
+- **Sections size to their content,** its h2 first and top-aligned
+  [one-section, one-heading, section-air, empty-area].
 - **Equal edges:** every block on the `.wrap` lines or the grid's columns, nothing out to one side,
   no sideways scroll [container-edges, row-lines, split-pair, off-grid, right-edge, col-edge,
   spill, off-viewport, stagger, top-stagger] {edge-left, edge-right, spill, bleed-one-side,

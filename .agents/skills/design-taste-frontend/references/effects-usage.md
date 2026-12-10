@@ -130,8 +130,8 @@ a scene with a moment its `avoidMoments` (in `index.json`) lists, or with its tw
 as `--scene <id>` to the moments deal, and `pick` leaves out its avoidMoments and twins itself.
 Markup and checks: `scenes.md`.
 
-**Its height (rule 3):** `{"hold": 1}` and `--h` = the scene's `restH`, as `scenes.md` (Its
-height) says; no page CSS; the scene's section stays one or two screens like every other.
+**Its height (rule 3):** `{"hold": 1}` and `--h` = the scene's `restH` (the deliberate
+full-screen exception to content-sizing), as `scenes.md` (Its height) says; no page CSS.
 
 ## Where things sit
 

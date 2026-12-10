@@ -59,7 +59,7 @@ export default function About() {
       </section>
 
       {/* the story and the differentiators, with the credentials strip — the words on the left, the photograph on the right */}
-      <section className="section split split--story" style={{ "--hm": 2 } as CSSProperties} aria-labelledby="story-h">
+      <section className="section split split--story" aria-labelledby="story-h">
         <div className="wrap grid">
           <div className="split__text">
             <div className="section-head">

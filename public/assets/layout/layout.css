@@ -1,12 +1,12 @@
 /*
-  taste-skill layout.css - layout v4 (references/layout-v4.md): one section per screen, equal left and
+  taste-skill layout.css - layout v4 (references/layout-v4.md): sections sized to their content, equal left and
   right edges, the ten hero types (heroes.json) and the display tokens a font pairing sets (fonts.json).
   Link it after system.css, ui/cards.css and backgrounds/backgrounds.css; load layout.js after system.js.
 
-  Section   system.css sets the rhythm: every main > section exactly one or two screens (--h), its h2
+  Section   system.css sets the rhythm: every main > section sized to its own content, its h2
             first, --padt under its top; this file adds the heroes and the display tokens.
   Hero      <section class="hero hero--<type>"><div class="wrap"><div class="hero-text ..">..</div></div>
-            first in main: exactly the first screen, the fixed header over its top.
+            first in main: sized to its content, the fixed header over its top.
   Edges     one container; no one-sided bleed (a block stands on the lines or runs edge to edge).
   Type      start.mjs deals the pairing (VI-02) and prints --font-*, --display-weight (400; 400 to 500
             on tech) and --display-tracking; a page may add --display-stretch, --display-axes and
@@ -21,11 +21,11 @@
 /* ---------------------------------------------------------------- tokens */
 :root {
   --ly-nav: var(--nav, 72px);
-  --ly-screen: calc(100svh - var(--ly-nav));      /* one screen under the fixed header: 828 at 1440x900, 788 at 390x844 */
+  --ly-screen: calc(100svh - var(--ly-nav));      /* the viewport under the fixed header: 828 at 1440x900, 788 at 390x844 */
   --ly-pad: var(--padt, 120px);
   --ly-hero-pad: var(--hgap, 48px);
   --ly-head-gap: var(--head-gap, 48px);            /* a section's heading block to its visual (system.css) */
-  /* the content box of one screen (708 at 1440x900) and of the hero (716 = 900 - 72 - 48 - 64) */
+  /* the content box of the viewport (708 at 1440x900) and of the hero (716 = 900 - 72 - 48 - 64) */
   --ly-fit: calc(100svh - var(--padt, 120px) - var(--padb, 72px) - var(--bar, 0px));
   --ly-hero-h: calc(100svh - var(--nav, 72px) - var(--hgap, 48px) - var(--hpadb, 64px) - var(--bar, 0px));
   --ly-scale: 1;
@@ -44,11 +44,11 @@
 h1, h2, h3, .ly-display { font-stretch: var(--display-stretch, 100%); font-variation-settings: var(--display-axes, normal); }
 .card h3, .card h4, .tile h3 { font-stretch: 100%; font-variation-settings: normal; }
 
-/* ---------------------------------------------------------------- one section per screen
-   system.css makes every main > section exactly one or two screens (--h) with its h2 first; nothing
-   here centres a section's content (a short block centred in a tall screen hides that it is short) */
+/* ---------------------------------------------------------------- sections sized to their content
+   system.css sizes every main > section to its own content with its h2 first; nothing
+   here centres a section's content (a short block centred in a tall box hides that it is short) */
 main > .section .section-head { margin-bottom: var(--ly-head-gap); }
-/* a visual sized to what one screen leaves after its heading (--ly-head, about 160px for a two-line
+/* a visual sized to a share of the viewport after its heading (--ly-head, about 160px for a two-line
    h2 and a sub-line): or put .fill on it inside the section's .wrap */
 .fit-screen { height: clamp(280px, calc(var(--ly-fit) - var(--ly-head, 160px) - var(--ly-head-gap)), 720px); }
 @media (max-width: 1023px) { .fit-screen { height: auto; } }
@@ -117,9 +117,8 @@ main > .section .section-head { margin-bottom: var(--ly-head-gap); }
 :root:is([data-type="place"], :has(meta[name="site-kind"][content="other"])) .ly-live::before { animation: none; }
 
 /* 1. hero--split: text on span-5, the picture on span-6 start-7, ending on the right line (never out
-      to the viewport edge: the page's two edges stay equal), as tall as the screen less the hero's
-      padding: 628 x 740 at 1440x900. A phone stacks text then picture, and the picture takes what the
-      first screen leaves (at least 240px), so the hero is still one screen */
+      to the viewport edge: the page's two edges stay equal): 628 x 740 at 1440x900. A phone stacks
+      text then picture, and the picture keeps its own height, so the hero is sized to its content */
 .hero--split .hero__media { height: 100%; min-height: 0; }
 .hero--split .hero__grid { align-items: stretch; }
 .hero--split .hero__text { align-self: start; }
@@ -458,8 +457,7 @@ h1.ly-locked { white-space: nowrap; text-wrap: nowrap; }
 .hero--statement .hero__lead { margin-top: var(--s-5); }
 .hero--statement .btn-row { margin-top: var(--s-6); }
 .hero--statement .hero__facts { margin-top: var(--s-8); }
-/* on a phone the facts of a photo or statement hero are a desktop line: the hero stays one screen and the
-   ground's foot (a horizon's rim, the photograph) stays clear; the next section carries them */
+/* on a phone the facts of a photo or statement hero are a desktop line; the next section carries them */
 @media (max-width: 639px) { .hero--statement .hero__facts { display: none; } }
 
 /* 9. hero--triptych: the headline on span-3, a collage of three to five pieces on span-6 start-4

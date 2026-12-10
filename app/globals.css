@@ -245,13 +245,17 @@ section.split > .wrap.grid > .split-photo { height: 100%; }
   color: var(--ink);
 }
 
-/* the .g2 category section (two screens): row 1 is the head and the photograph,
+/* the .g2 category section (two groups): row 1 is the head and the photograph,
    the photograph fills the row; row 2 is the tour cards, stretched to the row so
    both rows end on the same line */
 main > section.g2.section > .wrap > .group { align-self: stretch; display: flex; flex-direction: column; gap: var(--head-gap); min-height: 0; }
 main > section.g2.section > .wrap > .group > .fill { flex: 1 1 0; min-height: 0; }
 main > section.g2.section > .wrap > .group > .fill > .split-photo { display: block; width: 100%; height: 100%; }
-main > section.g2.section > .wrap > .group > .grid { flex: 1 1 auto; align-self: stretch; min-height: 0; }
+/* the card row stretches to the row's foot on phones, where the kit's own
+   ≥1024px rule for the same declaration does not apply (the kit wins there) */
+@media (max-width: 1023px) {
+  main > section.g2.section > .wrap > .group > .grid { flex: 1 1 auto; align-self: stretch; min-height: 0; }
+}
 main > section.g2.section > .wrap > .group > .grid > .span-6 { display: flex; min-height: 0; }
 main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex: 1 1 auto; }
 
@@ -262,7 +266,7 @@ main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex
 @media (max-width: 639px) {
   .split > .wrap.grid > .cat-col,
   .split > .wrap.grid > .cat-photo { grid-column: 1 / -1; }
-  /* give the two-screen section's photograph a defined height on a phone, so
+  /* give the two-group section's photograph a defined height on a phone, so
      its band covers the first part of the section instead of pinching to a sliver */
   main > section.g2.section > .wrap > .group > .fill > .split-photo { height: 320px; max-height: none; }
 }
@@ -277,6 +281,8 @@ main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex
    line in the legal row, never a caption under a photograph */
 .footer__legal .credits { font-size: var(--t-small, 13px); color: var(--muted); text-decoration: none; }
 .footer__legal .credits:hover { color: var(--ink); text-decoration: underline; }
+.footer__legal .legal { font-size: var(--t-small, 13px); color: var(--muted); text-decoration: none; }
+.footer__legal .legal:hover { color: var(--ink); text-decoration: underline; }
 
 /* the small admin entry in the legal row: same quiet treatment as the credit line */
 .footer__legal .admin-link { font-size: var(--t-small, 13px); color: var(--muted); text-decoration: none; }
@@ -362,6 +368,33 @@ main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex
 }
 .credential--future .credential__name { color: var(--muted); font-weight: 500; }
 .credential--future .credential__state { color: var(--muted); line-height: 1.5; }
+
+/* the legal page — the terms on the left, the builder credit on the right */
+main > section#legal > .wrap.grid > .legal__main { grid-column: 1 / span 7; }
+main > section#legal > .wrap.grid > .legal__builder { grid-column: 8 / -1; align-self: start; }
+.legal-list { margin: 0; display: grid; gap: 0; }
+.legal-item { border-bottom: 1px solid var(--line); padding: var(--s-2) 0; }
+.legal-item:first-child { border-top: 1px solid var(--line); }
+.legal-q { font-size: var(--t-h3, 17px); font-weight: 600; letter-spacing: -0.01em; margin: 0 0 var(--s-1); }
+.legal-a { margin: 0; color: var(--muted); line-height: 1.5; font-size: var(--t-body, 17px); }
+.legal__builder { display: grid; gap: var(--s-2); }
+.legal-builder__credit { margin: 0; font-size: var(--t-lead, 18px); font-weight: 600; }
+.legal-builder__contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.legal-builder__contacts a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 2px;
+  font-size: var(--t-small);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.legal-builder__contacts a:hover { text-decoration-color: var(--accent); }
+@media (max-width: 1023px) {
+  main > section#legal > .wrap.grid > .legal__main { grid-column: 1 / -1; }
+  main > section#legal > .wrap.grid > .legal__builder { grid-column: 1 / -1; align-self: auto; margin-top: var(--s-4); }
+}
 
 /* the testimonials empty state: the honest words on the left, the follow-along card on the right */
 main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) auto; align-content: start; }
@@ -530,12 +563,14 @@ main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) au
 .faq__q { font-size: var(--t-h3, 17px); font-weight: 600; letter-spacing: -0.01em; margin: 0 0 var(--s-1); }
 .faq__a { margin: 0; color: var(--muted); line-height: 1.5; font-size: var(--t-body, 15px); }
 
-/* on a phone the FAQ packs tighter: the section must fit two screens */
+/* on a phone the FAQ packs tighter: the section must fit two screens.
+   The selector carries the specificity to beat the kit's unlayered
+   'main > .section .section-head' rule (0,2,1) — a plain '.section-head' loses to it. */
 @media (max-width: 639px) {
   .faq__item { padding: 0; }
   .faq__q { margin-bottom: 0; }
   .faq__a { line-height: 1.45; }
-  .section-head { margin-bottom: var(--s-4); }
+  main > section#faq .section-head { margin-bottom: var(--s-4); }
 }
 
 @media (max-width: 900px) {
@@ -569,5 +604,51 @@ main > section.testimonials > .wrap.grid > .testimonials__follow { align-self: s
 /* the footer carries no closing call on any page (every page closes on its own
    statement section): keep the footer compact — the directory and the legal row
    sizing to themselves, left after the statement section, not a second empty screen */
-footer.closing { height: auto; min-height: 0; }
-footer.closing > .wrap { display: block; height: auto; }
+/* compact footer + statement (issue #132): every spacing value is a kit variable,
+   never a px literal — the pure table behind this block lives in
+   scripts/footer-spacing.mjs and is asserted by scripts/footer-spacing.test.js.
+   The selector prefix (body > footer.closing) carries the specificity to beat
+   the kit's unlayered rules: globals.css is linked before the kit stylesheets, so
+   specificity is the only lever, the same pattern the statement override uses
+   (main > section.section.statement — the statement lives inside <main>, the
+   footer is a sibling of it). */
+body > footer.closing { height: auto; min-height: 0; padding-block: var(--s-5); }
+body > footer.closing > .wrap { display: block; height: auto; }
+body > footer.closing .grid { row-gap: var(--s-4); }
+body > footer.closing .footer__col h3 { margin-bottom: var(--s-2); }
+body > footer.closing .footer__col ul { gap: var(--s-2); }
+body > footer.closing .closing__links { gap: var(--s-5); }
+body > footer.closing .footer__legal { gap: var(--s-3) var(--s-4); padding-top: var(--s-4); }
+main > section.section.statement { height: auto; min-height: 0; padding-block: var(--s-8) var(--s-6); }
+
+/* the homepage cookie/usage banner (issue #134): a quiet floating pill bottom-centre,
+   spacing in kit variables — no px/rem spacing literals.
+   Positioned only on the homepage; the component is rendered there alone. */
+.cookie-banner {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s-4);
+  transform: translateX(-50%);
+  z-index: 40;
+  max-width: 90vw;
+  background: var(--p-surface, #f2f2f2);
+  border: 1px solid var(--line);
+  border-radius: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.12);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.cookie-banner[data-visible="false"] {
+  opacity: 0;
+  transform: translateX(-50%) translateY(var(--s-2));
+  pointer-events: none;
+}
+.cookie-banner__text {
+  margin: 0;
+  font-size: var(--t-small, 13px);
+  color: var(--muted);
+  line-height: 1.45;
+  text-align: center;
+}
+.cookie-banner__text a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
+.cookie-banner__text a:hover { text-decoration-color: var(--p-accent); }
