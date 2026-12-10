@@ -181,3 +181,17 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .analytics-chart-spinner { animation: none; border-top-color: #e2e2dd; }
 }
+
+/* Retry affordance — shared by every panel section's failure path */
+.retry-btn {
+  background: #fff;
+  border: 1px solid #d9c9a0;
+  color: #a95300;
+  border-radius: 6px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 0.6rem;
+}
+.retry-btn:hover { background: #fdf3e3; }
