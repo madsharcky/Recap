@@ -5,16 +5,16 @@
    finished composition. */
 .sc { position: relative; }
 .sc > * { position: relative; }
-/* the page rhythm (system.css) holds at rest: the section keeps its --h screens (the page writes style="--h: 1", or 2
-   when the finished composition needs it) and its --padt / --padb, like every other section; the stage adds no
-   block padding or minimum height of its own, so the composition sits where any section's words sit. Live, the
+/* the page rhythm (system.css) holds at rest: a scene is the one deliberate full-screen exception to
+   content-sizing. The section keeps its --h screens (the page writes style="--h: 1", or 2 when the
+   finished composition needs it) and its --padt / --padb; the stage adds no block padding or minimum
+   height of its own, so the composition sits where any section's words sit. Live, the
    section is (hold + 1) screens with no padding, so the stage sticks flush; hold 1 makes it exactly two. */
 main > .sc:not(.is-live) > .sc__stage { padding-block: 0; min-height: 0; }
-/* a finished composition taller than its screens grows its section instead of running over the next one (the page
-   rhythm still sets the least: --h screens), so a too-tall rest is a screen-height finding, never an overlap */
-@media (max-width: 639px) { main > .sc:not(.is-live) { height: auto; min-height: calc(var(--hm, var(--h, 1)) * 100lvh); } }
+/* a finished composition taller than its screens grows its section instead of running over the next one */
+@media (max-width: 639px) { main > .sc:not(.is-live) { height: auto; min-height: calc(var(--h, 1) * 100lvh); } }
 main > .sc:not(.is-live) { height: auto; min-height: calc(var(--h, 1) * 100vh); min-height: calc(var(--h, 1) * 100svh); }
-/* the hold is whole screens, so the sections after the scene still start on a screen's edge (the page rhythm) */
+/* the hold is whole screens, so the sections after the scene still start on a screen's edge (the scene's own sizing) */
 /* a hero scene at rest (a phone, reduced motion) is the first section, under the fixed header: its words start
    --hgap under it and its content ends --hpadb above the fold, as the hero rule does */
 main > .sc[data-big-scene]:first-child:not(.is-live) { padding-top: calc(var(--nav, var(--nav-h, 72px)) + var(--hgap, 40px)); padding-bottom: calc(var(--hpadb, 64px) + var(--bar, 0px)); }

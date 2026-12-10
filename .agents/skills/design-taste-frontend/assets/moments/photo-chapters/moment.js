@@ -25,9 +25,8 @@
 
   Its height is its own: live the section is (hold + 1) screens, the hold growing with the chapters
   (three chapters hold two screens, four or five hold three: about two thirds of a screen each), and
-  at rest it is as tall as its chapters, one screen at least. Write no --h and no data-screen on it:
-  the checker and the layout check read a live photo-chapters section (.is-live) as whole screens, four
-  at most, and still hold it to that.
+  at rest it is as tall as its chapters, one screen at least. Write no --h on it: the live section
+  is a whole number of screens (four at most), as the moments check reads it.
   At rest (reduced motion, no script, a failed module, a screen under 600px tall such as a phone
   turned sideways) the chapters stand side by side, each photograph over its title and lines (a phone
   stacks them): the same words and pictures, nothing hidden. Live at every width from 600px of

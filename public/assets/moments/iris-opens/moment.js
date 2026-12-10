@@ -1,6 +1,6 @@
 /*
   iris-opens - the page's ground changes through a circle. The host is the section that sits on the
-  new ground (a whole section, one or two screens, as every section is: references/layout-v4.md). The
+  new ground (a whole section sized to its content: references/layout-v4.md). The
   section keeps its own ground edge to edge the whole time, so its top and bottom always meet its
   neighbours on a clear edge. Inside it, a stage inset by an even gutter on all four sides (a panel
   with the corners of a card) holds the ground of the section before it, and a disc opens in the

@@ -30,6 +30,7 @@ const ROUTES = [
   { path: "/contact", must: ["<html", 'data-enquiry-form=""', 'data-contact-block=""', 'data-faq=""'] },
   { path: "/tours", must: ["<html"] },
   { path: "/credits", must: ["<html"] },
+  { path: "/legal", must: ["<html", "Made by Hailight", "info@hailight.ch", "www.hailight.ch", "not responsible", 'data-moment="word-highlight"', 'href="/legal"'] },
   { path: "/admin/login", must: ["<html"], admin: true },
   { path: "/admin/", must: ["<html"], admin: true },
   { path: "/tours/3-day-masai-mara-safari", must: ['data-moment="word-highlight"'] },
