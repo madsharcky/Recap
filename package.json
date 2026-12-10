@@ -9,7 +9,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint --max-warnings 0",
     "smoke": "node scripts/smoke.mjs",
-    "test": "npm run check:classes && npm run check:overrides && npm run check:hooks && npm run check:workflows && npm run check:migrations && npm run check:admin && npm run check:kit && npm run check:payment-seam && node --test \"worker/test/*.test.js\" \"scripts/admin-helpers.test.js\" \"scripts/footer-spacing.test.js\" \"scripts/banner.test.js\" && node scripts/smoke.mjs",
+    "test": "npm run check:classes && npm run check:overrides && npm run check:hooks && npm run check:workflows && npm run check:migrations && npm run check:admin && npm run check:kit && npm run check:payment-seam && node --test \"worker/test/*.test.js\" \"scripts/admin-helpers.test.js\" \"scripts/admin-section.test.js\" \"scripts/admin-views.test.js\" \"scripts/footer-spacing.test.js\" \"scripts/banner.test.js\" && node scripts/smoke.mjs",
     "test:worker": "node --test \"worker/test/*.test.js\"",
     "check:admin": "node scripts/admin-export.mjs",
     "check:workflows": "node scripts/check-workflows.mjs",
