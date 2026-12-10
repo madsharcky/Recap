@@ -136,6 +136,12 @@ try {
         for (const marker of route.must) {
           if (!body.includes(marker)) failures.push(`${route.path}: missing marker ${marker}`);
         }
+        // the informational cookie/usage banner renders on the homepage only (issue #134)
+        if (route.path === "/") {
+          if (!body.includes('data-cookie-banner')) failures.push(`${route.path}: cookie/usage banner missing`);
+        } else if (!route.admin && body.includes('data-cookie-banner')) {
+          failures.push(`${route.path}: cookie/usage banner must not render outside the homepage`);
+        }
         // every public route closes on its own statement section and renders the footer
         if (!route.admin && !body.includes('class="footer closing"')) failures.push(`${route.path}: missing marker class="footer closing"`);
         // Admin pages must serve with the security headers from _headers (the

@@ -620,3 +620,35 @@ body > footer.closing .footer__col ul { gap: var(--s-2); }
 body > footer.closing .closing__links { gap: var(--s-5); }
 body > footer.closing .footer__legal { gap: var(--s-3) var(--s-4); padding-top: var(--s-4); }
 main > section.section.statement { height: auto; min-height: 0; padding-block: var(--s-8) var(--s-6); }
+
+/* the homepage cookie/usage banner (issue #134): a quiet floating pill bottom-centre,
+   spacing in kit variables — no px/rem spacing literals.
+   Positioned only on the homepage; the component is rendered there alone. */
+.cookie-banner {
+  position: fixed;
+  left: 50%;
+  bottom: var(--s-4);
+  transform: translateX(-50%);
+  z-index: 40;
+  max-width: 90vw;
+  background: var(--p-surface, #f2f2f2);
+  border: 1px solid var(--line);
+  border-radius: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.12);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.cookie-banner[data-visible="false"] {
+  opacity: 0;
+  transform: translateX(-50%) translateY(var(--s-2));
+  pointer-events: none;
+}
+.cookie-banner__text {
+  margin: 0;
+  font-size: var(--t-small, 13px);
+  color: var(--muted);
+  line-height: 1.45;
+  text-align: center;
+}
+.cookie-banner__text a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
+.cookie-banner__text a:hover { text-decoration-color: var(--p-accent); }

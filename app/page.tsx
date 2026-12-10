@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import Moments from "@/components/moments";
 import TourCard from "@/components/tour-card";
+import CookieBanner from "@/components/cookie-banner";
 import {
   CATEGORIES,
   TOURS,
@@ -308,6 +309,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* the informational cookie/usage banner — homepage only */}
+      <CookieBanner />
     </>
   );
 }
