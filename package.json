@@ -2,6 +2,7 @@
   "name": "judithskenya",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "build": "next build && cp worker/_worker.js out/_worker.js",
@@ -9,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint --max-warnings 0",
     "smoke": "node scripts/smoke.mjs",
-    "test": "npm run check:classes && npm run check:overrides && npm run check:hooks && npm run check:workflows && npm run check:migrations && npm run check:admin && npm run check:kit && node --test \"worker/test/*.test.js\" \"scripts/admin-helpers.test.js\" \"scripts/footer-spacing.test.js\" \"scripts/banner.test.js\" && node scripts/smoke.mjs",
+    "test": "npm run check:classes && npm run check:overrides && npm run check:hooks && npm run check:workflows && npm run check:migrations && npm run check:admin && npm run check:kit && npm run check:payment-seam && node --test \"worker/test/*.test.js\" \"scripts/*.test.js\" && node scripts/smoke.mjs",
     "test:worker": "node --test \"worker/test/*.test.js\"",
     "check:admin": "node scripts/admin-export.mjs",
     "check:workflows": "node scripts/check-workflows.mjs",
@@ -19,7 +20,8 @@
     "check:migrations": "node scripts/check-migrations.mjs",
     "setup:hooks": "node scripts/pre-commit.mjs",
     "harness": "node harness/run.mjs",
-    "check:kit": "node scripts/check-kit.mjs"
+    "check:kit": "node scripts/check-kit.mjs",
+    "check:payment-seam": "node scripts/check-payment-seam.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

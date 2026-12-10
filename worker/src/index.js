@@ -3,8 +3,10 @@
 // webhooks; Analytics (#54); the weekly keep-alive cron (#57). Content save is a future slice.
 //
 // Layout: util.js (low-level helpers) · http.js (CORS + JSON responses) ·
-// supabase.js (panel-JWT + secret-key data access) · auth.js (session) ·
-// payments.js (Payment Links + Connect status + Stripe webhooks) ·
+// supabase.js (panel-JWT + secret-key data access) · panel-context.js
+// (session + tenant + failure policy, issue #148) · auth.js (login/logout/
+// session response) · payments.js (Payment Links + Connect status +
+// webhook routes — provider logic crosses the payment-provider.js seam) ·
 // analytics.js · cron.js
 
 import { corsHeaders, jsonResponse } from "./http.js";

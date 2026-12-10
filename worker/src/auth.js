@@ -1,65 +1,15 @@
 // Auth (issue #53, brute-force protection #66, cookie hardening #67, CORS #65):
 // httpOnly session cookie validated through this Worker — the SPA never talks
 // to Supabase directly.
+//
+// Session resolution, tenant lookup and the failure policy live in
+// panel-context.js (issue #148) — this module keeps the login grant (no session
+// yet), the logout/revocation path and the getSession response.
 
-import { base64UrlEncode, base64UrlDecode, DependencyError, isDependencyFailure } from "./util.js";
+import { base64UrlDecode, DependencyError, isDependencyFailure } from "./util.js";
 import { jsonResponse } from "./http.js";
 import { supabaseFetch, resolveOwnerTenant } from "./supabase.js";
-
-const SESSION_COOKIE = "recap_session";
-const SESSION_COOKIE_HOST_PREFIX = "__Host-recap_session";
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days (shorter than the previous 30-day default)
-
-function cookieNameFor(secure) {
-  return secure ? SESSION_COOKIE_HOST_PREFIX : SESSION_COOKIE;
-}
-
-function readCookie(request, name) {
-  const header = request.headers.get("cookie") || "";
-  // Prefer the current __Host- cookie; fall back to the legacy base-name
-  // cookie (set before the __Host- hardening). The browser can carry BOTH
-  // cookies at once — the stale legacy one must never win.
-  for (const want of [SESSION_COOKIE_HOST_PREFIX, SESSION_COOKIE, name]) {
-    for (const part of header.split(";")) {
-      const idx = part.indexOf("=");
-      if (idx === -1) continue;
-      if (part.slice(0, idx).trim() !== want) continue;
-      return part.slice(idx + 1).trim();
-    }
-  }
-  return null;
-}
-
-// In the secure/production case, the __Host- cookie is the session and the
-// legacy base-name cookie is obsolete — clear it so it cannot linger in the
-// browser (and win the next cookie read). In the base-name/localhost case the
-// base name IS the current session — do not clear it.
-function legacyBaseCookieClear(secure) {
-  if (!secure) return null;
-  return [SESSION_COOKIE + "=", "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=0", "Secure"].join("; ");
-}
-
-// All Set-Cookie headers the login/refresh/logout responses carry: the current
-// session cookie (new or cleared) plus the obsolete legacy cookie.
-function sessionCookieHeaders(session, { secure, clear }) {
-  const cookies = [sessionCookie(session, { secure, clear })];
-  const legacy = legacyBaseCookieClear(secure);
-  if (legacy) cookies.push(legacy);
-  return cookies;
-}
-
-function sessionCookie(session, { secure, clear }) {
-  const value = clear ? "" : base64UrlEncode(JSON.stringify(session));
-  const parts = [
-    `${cookieNameFor(secure)}=${value}`,
-    "Path=/",
-    "HttpOnly",
-    "SameSite=Lax",
-    `Max-Age=${clear ? 0 : SESSION_MAX_AGE_SECONDS}`,
-  ];
-  if (secure) parts.push("Secure");
-  return parts.join("; ");
-}
+import { panelContext, readCookie, revokeSession, sessionCookieHeaders } from "./panel-context.js";
 
 // Brute-force protection (issue #66): fixed-window per-email and per-IP failed-attempt
 // counters live in the Worker isolate. Best-effort across isolates (no KV binding yet) —
@@ -200,114 +150,27 @@ export async function login(request, env) {
   );
 }
 
-async function getUser(env, accessToken) {
-  const res = await supabaseFetch(env, "/auth/v1/user", {}, { token: accessToken });
-  if (!res.ok) {
-    if (isDependencyFailure(res)) throw new DependencyError(`user lookup failed: ${res.status}`);
-    return null; // 4xx — token expired/invalid → caller may refresh.
-  }
-  try {
-    return await res.json();
-  } catch (err) {
-    throw new DependencyError(`user lookup returned invalid JSON: ${err?.message || err}`);
-  }
-}
-
-// Resolve the session behind the request cookie. Returns null when the cookie is
-// absent or unusable. When the stored access token is rejected (expired), the
-// refresh token is tried once; if that works, a fresh session is returned marked
-// `refreshed: true` so the caller can hand a fresh cookie to the SPA.
-export async function resolveSession(request, env) {
-  const raw = readCookie(request, SESSION_COOKIE);
-  if (!raw) return null;
-  let session;
-  try {
-    session = JSON.parse(base64UrlDecode(raw));
-  } catch {
-    return null;
-  }
-  if (!session || typeof session.access_token !== "string" || typeof session.refresh_token !== "string") {
-    return null;
-  }
-
-  let user = await getUser(env, session.access_token);
-  let refreshed = false;
-  if (!user) {
-    const refreshRes = await supabaseFetch(env, "/auth/v1/token?grant_type=refresh_token", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ refresh_token: session.refresh_token }),
-    });
-    if (!refreshRes.ok) return null;
-    const newSession = await refreshRes.json();
-    if (!newSession?.access_token || !newSession?.refresh_token) return null;
-    user = await getUser(env, newSession.access_token);
-    if (!user) return null;
-    session = { access_token: newSession.access_token, refresh_token: newSession.refresh_token };
-    refreshed = true;
-  }
-
-  const tenant = await resolveOwnerTenant(env, user.id, session.access_token);
-  if (!tenant) {
-    // Deactivated or unprovisioned — revoke the session server-side so the stale
-    // tokens cannot be reused.
-    await revokeSession(env, session);
-    return null;
-  }
-  return { user, tenant, session, refreshed };
-}
-
 export async function getSession(request, env) {
-  const resolved = await resolveSession(request, env);
-  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
-  const { user, tenant, session, refreshed } = resolved;
+  const ctx = await panelContext(request, env);
+  if (!ctx) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const { user } = ctx.resolved;
   const extra = {};
-  if (refreshed) {
-    const secure = new URL(request.url).protocol === "https:";
-    extra["set-cookie"] = sessionCookieHeaders(session, { secure, clear: false });
-  }
+  if (ctx.resolved.setCookie) extra["set-cookie"] = ctx.resolved.setCookie;
   return jsonResponse(
     request,
     200,
     {
       authenticated: true,
-      tenant_id: tenant.tenant_id,
+      tenant_id: ctx.tenant.tenant_id,
       user: { id: user.id, email: user.email },
     },
     extra
   );
 }
 
-// Revoke the session server-side via Supabase (POST /auth/v1/logout with the
-// access token — the API reference's UserAuth). Best-effort: any failure is
-// swallowed so the cookie is always cleared. If the access token is already
-// rejected (e.g. expired), refresh once and retry with the fresh token.
-async function revokeSession(env, session) {
-  if (!session?.access_token) return;
-  try {
-    const res = await supabaseFetch(env, "/auth/v1/logout", { method: "POST" }, { token: session.access_token });
-    if (res.ok) return;
-    if (session.refresh_token) {
-      const refreshRes = await supabaseFetch(env, "/auth/v1/token?grant_type=refresh_token", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ refresh_token: session.refresh_token }),
-      });
-      if (refreshRes.ok) {
-        const fresh = await refreshRes.json().catch(() => null);
-        if (fresh?.access_token) {
-          await supabaseFetch(env, "/auth/v1/logout", { method: "POST" }, { token: fresh.access_token });
-        }
-      }
-    }
-  } catch {
-    // Revocation is best-effort — the cookie clear must still happen.
-  }
-}
-
 export async function logout(request, env) {
   const secure = new URL(request.url).protocol === "https:";
-  const raw = readCookie(request, SESSION_COOKIE);
+  const raw = readCookie(request);
   if (raw) {
     let session = null;
     try {

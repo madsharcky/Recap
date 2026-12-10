@@ -27,6 +27,10 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkGate } from "./check-gate.mjs";
+
+const gate = checkGate("check:overrides");
+const { fail } = gate;
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -377,18 +381,16 @@ for (const project of projectRules) {
 }
 
 if (failures.length) {
-  console.error("check:overrides: FAIL — project rule is inert against the kit (loses the cascade silently)");
   for (const f of failures) {
-    console.error(`  - ${f.project}\n      vs ${f.kit}\n      ${f.detail}`);
+    fail(`${f.project}\n      vs ${f.kit}\n      ${f.detail}`);
   }
-  console.error(
+  console.log(
     "\nGive the rule specificity the kit cannot outrank (e.g. a body > / main > prefix, or an id), " +
     "or re-scope it so it does not share a property with the kit. Verify in the browser with getComputedStyle.",
   );
-  process.exit(1);
+  gate.finish();
 }
 
-console.log(
+gate.finish(
   `check:overrides: PASS — ${checked} project rule(s) beating the kit or composing; ${projectOnly} skipped (project-only classes), ${guardSkipped} kit rule(s) skipped with unevaluable guards, ${prefixSkipped} skipped by prefix mismatch.`,
 );
-process.exit(0);

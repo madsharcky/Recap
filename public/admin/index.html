@@ -40,10 +40,13 @@
     </form>
     <h3 class="link-list-h">Links created</h3>
     <ul class="link-list" id="link-list"></ul>
+    <p class="error" id="link-list-error" role="alert" hidden></p>
+    <button type="button" class="retry-btn" id="link-retry" hidden>Retry</button>
   </section>
   <section class="panel-section" id="paystack-settings" aria-labelledby="paystack-settings-h">
     <h2 id="paystack-settings-h">Paystack key</h2>
     <p class="stripe-status" id="settings-status">Checking…</p>
+    <button type="button" class="retry-btn" id="settings-retry" hidden>Retry</button>
     <form id="settings-form" class="link-form" novalidate>
       <label class="field"><span>Paystack secret key</span>
         <input type="password" name="paystack_secret_key" autocomplete="off" maxlength="256" placeholder="e.g. sk_live_…"></label>
@@ -72,12 +75,17 @@
     <h3 class="analytics-sources-h">Top pages</h3>
     <ul class="analytics-sources" id="analytics-pages"></ul>
     <p class="analytics-note" id="analytics-note" hidden></p>
+    <button type="button" class="retry-btn" id="analytics-retry" hidden>Retry</button>
   </section>
 </main>
 <noscript><p class="error">This panel needs JavaScript.</p></noscript>
 <script src="config.js"></script>
 <script src="helpers.js"></script>
 <script src="app.js"></script>
+<script src="section.js"></script>
+<script src="links.js"></script>
+<script src="settings.js"></script>
+<script src="analytics.js"></script>
 <script src="index.js"></script>
 </body>
 </html>

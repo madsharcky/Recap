@@ -13,19 +13,13 @@
  * Both fail loudly with a rebuild hint. Fail = non-zero exit.
  */
 
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+import { checkGate } from "./check-gate.mjs";
 
-let failures = 0;
-
-function fail(msg) {
-  failures += 1;
-  console.error(`✗ ${msg}`);
-}
-function ok(msg) {
-  console.log(`✓ ${msg}`);
-}
+const gate = checkGate("admin-export");
+const { ok, fail } = gate;
 
 function sha256(buf) {
   return createHash("sha256").update(buf).digest("hex");
@@ -34,7 +28,12 @@ function sha256(buf) {
 const ROOT = new URL("../", import.meta.url).pathname;
 
 // --- Check 1: fresh export ---
-for (const file of ["index.html", "login.html", "style.css", "app.js", "helpers.js", "config.js", "index.js", "login.js"]) {
+// Enumerated from public/admin/, so a new file added to the SPA is automatically
+// freshness-checked — no hand-maintained list to drift out of sync.
+const adminFiles = (await readdir(join(ROOT, "public", "admin")))
+  .filter((f) => /\.(html|css|js)$/.test(f))
+  .sort();
+for (const file of adminFiles) {
   const srcPath = join(ROOT, "public", "admin", file);
   const outPath = join(ROOT, "out", "admin", file);
   let srcBuf, outBuf;
@@ -130,14 +129,10 @@ for (const [name, page] of Object.entries(pages)) {
 const html = pages["index.html"];
 if (html) {
   // Required SPA elements — without these the panel renders nothing useful.
-  for (const needle of ["id=\"link-form\"", "id=\"link-list\"", "id=\"panel-meta\"", "id=\"logout-button\"", "id=\"analytics-visits\"", "id=\"analytics-sources\"", "id=\"analytics-countries\"", "id=\"analytics-pages\"", "id=\"analytics-window-selector\"", "id=\"analytics-chart\"", "id=\"settings-form\"", "id=\"settings-status\""]) {
+  for (const needle of ["id=\"link-form\"", "id=\"link-list\"", "id=\"panel-meta\"", "id=\"logout-button\"", "id=\"analytics-visits\"", "id=\"analytics-sources\"", "id=\"analytics-countries\"", "id=\"analytics-pages\"", "id=\"analytics-window-selector\"", "id=\"analytics-chart\"", "id=\"settings-form\"", "id=\"settings-status\"", "id=\"link-list-error\"", "id=\"link-retry\"", "id=\"settings-retry\"", "id=\"analytics-retry\""]) {
     if (html.includes(needle)) ok(`has ${needle}`);
     else fail(`missing element: ${needle}`);
   }
 }
 
-if (failures > 0) {
-  console.error(`\nadmin-export: ${failures} check(s) failed`);
-  process.exit(1);
-}
-console.log("\nadmin-export: OK");
+gate.finish("\nadmin-export: OK");
