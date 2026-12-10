@@ -75,9 +75,6 @@ in `docs/worker-deploy.md`.
 - `docs/adr/` — architecture decision records
 - `docs/worker-deploy.md` — Worker deployment path
 
-Note: `docs/customer-local/` (client brief and photos) is gitignored and must
-never be committed.
-
 ## License
 
 MIT — see [LICENSE](LICENSE).
