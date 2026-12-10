@@ -13,7 +13,7 @@
  * Both fail loudly with a rebuild hint. Fail = non-zero exit.
  */
 
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 
@@ -34,7 +34,12 @@ function sha256(buf) {
 const ROOT = new URL("../", import.meta.url).pathname;
 
 // --- Check 1: fresh export ---
-for (const file of ["index.html", "login.html", "style.css", "app.js", "helpers.js", "config.js", "index.js", "login.js", "section.js", "links.js", "settings.js", "analytics.js"]) {
+// Enumerated from public/admin/, so a new file added to the SPA is automatically
+// freshness-checked — no hand-maintained list to drift out of sync.
+const adminFiles = (await readdir(join(ROOT, "public", "admin")))
+  .filter((f) => /\.(html|css|js)$/.test(f))
+  .sort();
+for (const file of adminFiles) {
   const srcPath = join(ROOT, "public", "admin", file);
   const outPath = join(ROOT, "out", "admin", file);
   let srcBuf, outBuf;
