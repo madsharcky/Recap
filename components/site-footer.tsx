@@ -3,9 +3,9 @@ import { CONTACTS } from "@/lib/content";
 
 /*
   The kit's closing footer (assets/system.css .footer.closing): the directory and
-  the legal row, which carries the footer's one credit line: a single link to
+  the legal row, which carries the footer's credit line: a single link to
   /credits, the full credit list (the report lands once the photographs land —
-  docs/content-module-report.md).
+  docs/content-module-report.md), plus a /legal link ahead of the admin entry.
 
   There is no closing call here on purpose: every page closes on its own
   statement section (Tell us your dates...), and a second wide "Get a quote"
@@ -16,7 +16,7 @@ import { CONTACTS } from "@/lib/content";
   the social links and the WhatsApp element are stand-ins, marked data-placeholder,
   never a real-format number or address (CODING_STANDARDS). The values come from
   the content module. The legal row carries the brand, the year, the credit
-  line, the small admin entry and the social links — no line about the placeholder state.
+  line, the /legal link, the small admin entry and the social links — no line about the placeholder state.
   The admin entry is the owner's tool, same quiet treatment as the credit line.
 */
 
@@ -96,6 +96,7 @@ export default function SiteFooter() {
           <div className="footer__legal">
             <span>&copy; {YEAR} RECAP Tours and Travel</span>
             <Link className="credits" href="/credits">Photographs via Wikimedia Commons</Link>
+            <Link className="legal" href="/legal">Legal</Link>
             <Link className="admin-link" href="/admin/">Admin</Link>
             <div className="socials">
               <a
