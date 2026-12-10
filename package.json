@@ -2,6 +2,7 @@
   "name": "judithskenya",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "build": "next build && cp worker/_worker.js out/_worker.js",
