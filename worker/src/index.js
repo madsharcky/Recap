@@ -5,8 +5,9 @@
 // Layout: util.js (low-level helpers) · http.js (CORS + JSON responses) ·
 // supabase.js (panel-JWT + secret-key data access) · panel-context.js
 // (session + tenant + failure policy, issue #148) · auth.js (login/logout/
-// session response) · payments.js (Payment Links + Connect status + Stripe
-// webhooks) · analytics.js · cron.js
+// session response) · payments.js (Payment Links + Connect status +
+// webhook routes — provider logic crosses the payment-provider.js seam) ·
+// analytics.js · cron.js
 
 import { corsHeaders, jsonResponse } from "./http.js";
 import { login, logout, getSession } from "./auth.js";

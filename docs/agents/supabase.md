@@ -17,8 +17,8 @@ deploy the site; this doc is the database side.
   write and the tenant-less keep-alive cron. Layout: `worker/src/index.js`
   (thin router) plus one module per concern — `util.js` (low-level helpers),
   `http.js` (CORS + JSON responses), `supabase.js` (data access), `auth.js`
-  (session), `payments.js` (Payment Links + Connect status + Stripe webhooks),
-  `analytics.js` and `cron.js`.
+  (session), `payments.js` (Payment Links + Connect status + webhook routes —
+  provider logic crosses the `payment-provider.js` seam), `analytics.js` and `cron.js`.
 
 ## Admin SPA + Worker auth (issue #53)
 
