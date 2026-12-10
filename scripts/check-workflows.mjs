@@ -16,19 +16,13 @@ import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { load } from "js-yaml";
+import { checkGate } from "./check-gate.mjs";
+
+const gate = checkGate("check-workflows");
+const { ok, fail } = gate;
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const WORKFLOWS = join(ROOT, ".github", "workflows");
-
-let failures = 0;
-
-function fail(msg) {
-  failures += 1;
-  console.error(`✗ ${msg}`);
-}
-function ok(msg) {
-  console.log(`✓ ${msg}`);
-}
 
 // Collect every run: block from every job step in a parsed workflow file.
 function collectRunBlocks(doc, fileLabel) {
@@ -53,7 +47,7 @@ function collectRunBlocks(doc, fileLabel) {
 const files = (await readdir(WORKFLOWS)).filter((f) => f.endsWith(".yml") || f.endsWith(".yaml"));
 if (files.length === 0) {
   fail(`no workflow files in .github/workflows/`);
-  process.exit(1);
+  gate.finish();
 }
 
 const tmp = await mkdtemp(join(tmpdir(), "check-workflows-"));
@@ -91,8 +85,4 @@ try {
   await rm(tmp, { recursive: true, force: true }).catch(() => {});
 }
 
-if (failures > 0) {
-  console.error(`\n${failures} workflow check failure(s)`);
-  process.exit(1);
-}
-console.log(`\nAll workflow files parse and their bash blocks are syntactically valid.`);
+gate.finish(`\nAll workflow files parse and their bash blocks are syntactically valid.`);

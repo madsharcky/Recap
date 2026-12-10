@@ -23,17 +23,14 @@ import { join, relative, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { checkGate } from "./check-gate.mjs";
+
+const gate = checkGate("check:kit");
+const { ok, fail } = gate;
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const KIT = join(ROOT, ".agents", "skills", "design-taste-frontend");
 const SERVED = join(ROOT, "public", "assets");
-
-let failures = 0;
-
-function fail(msg) {
-  failures += 1;
-  console.error(`✗ ${msg}`);
-}
 
 function sha256(buf) {
   return createHash("sha256").update(buf).digest("hex");
@@ -61,7 +58,7 @@ for (const file of js) {
     fail(`${relative(ROOT, file)}: ${out}`);
   }
 }
-console.log(`✓ ${js.length} kit JS/MJS files parse`);
+ok(`${js.length} kit JS/MJS files parse`);
 
 // --- Check 2: every kit asset is byte-identical in the served copy ---
 const kitFiles = walk(join(KIT, "assets"));
@@ -79,10 +76,6 @@ for (const file of kitFiles) {
   }
   mirrored += 1;
 }
-console.log(`✓ ${mirrored}/${kitFiles.length} kit asset files byte-identical in public/assets/`);
+gate.ok(`${mirrored}/${kitFiles.length} kit asset files byte-identical in public/assets/`);
 
-if (failures) {
-  console.error(`check:kit: ${failures} failure(s)`);
-  process.exit(1);
-}
-console.log("check:kit: PASS — the kit parses and the served copy is byte-identical");
+gate.finish("check:kit: PASS — the kit parses and the served copy is byte-identical");

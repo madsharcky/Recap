@@ -22,24 +22,18 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadModule, parseSync } from "libpg-query";
+import { checkGate } from "./check-gate.mjs";
+
+const gate = checkGate("check-migrations");
+const { ok, fail } = gate;
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MIGRATIONS = join(ROOT, "supabase", "migrations");
 
-let failures = 0;
-
-function fail(msg) {
-  failures += 1;
-  console.error(`✗ ${msg}`);
-}
-function ok(msg) {
-  console.log(`✓ ${msg}`);
-}
-
 const files = (await readdir(MIGRATIONS)).filter((f) => f.endsWith(".sql")).sort();
 if (files.length === 0) {
   fail(`no migration files in supabase/migrations/`);
-  process.exit(1);
+  gate.finish();
 }
 
 for (const file of files) {
@@ -75,8 +69,4 @@ for (const file of files) {
   }
 }
 
-if (failures > 0) {
-  console.error(`\ncheck-migrations: ${failures} check(s) failed`);
-  process.exit(1);
-}
-console.log(`\ncheck-migrations: OK (${files.length} files)`);
+gate.finish(`\ncheck-migrations: OK (${files.length} files)`);
