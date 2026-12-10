@@ -1,5 +1,13 @@
 # Section library
 
+> **Layout doctrine (changed 2026-12): sections size to their content.** No section is required
+> to fill the screen, no section is required to be exactly one or two screens, and `--h` / `--hm`
+> no longer exist. Where this document still says a section is one or two screens, or carries
+> `--h: 1`/`--h: 2`, or shows a `.g2` wrapper for two screens, treat that sentence as historical and
+> take the content, copy and visual as given; the two-group `.g2` layout remains for a section
+> that wants its parts split in two. The gate no longer fails a section for its height.
+
+
 The recipe of every section id in `sections.md`. Read only the recipes you use. Each gives the job,
 the numbers at 1440 and 390, the copy with an example, the visual, the motion and the mistakes the
 checker or a reviewer catches. A place page follows `sections.md` section 4 wherever it differs.

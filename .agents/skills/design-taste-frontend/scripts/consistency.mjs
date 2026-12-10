@@ -5,9 +5,9 @@
 //   node consistency.mjs <url or file> [--widths 1440,1024,820,768,390] --profile <dir>
 //     [--category "kettle"] [--audience "small offices"] [--place "Porto,Ribeira"]
 //     [--products "Kettle One,Kettle Two"] [--primary "Order a kettle"] [--known-brand] [--page tech|gaming|software|product|place|service]
-//     [--tech-subject] [--address-allow "Weserstraße 58|+354 555 0142"] [--rhythm-widths 1440,768,390] [--tiles-tol 24]
+//     [--tech-subject] [--address-allow "Weserstraße 58|+354 555 0142"] [--rhythm-widths 1440,768,390]
 //     [--out dir] [--root dir] [--port 5200] [--json] [--quick] [--stops] [--no-sweep] [--no-slow] [--no-reduced] [--no-hidden] [--no-gl-fallback]
-//     [--no-visuals] [--no-address] [--no-rhythm] [--no-rhythm-expand] [--no-motion-hooks] [--no-tiles]
+//     [--no-visuals] [--no-address] [--no-rhythm] [--no-motion-hooks]
 // --profile: the Chrome profile, a folder of its own in the OS temp folder or the project's .taste-skill folder, never
 // outside the project; a relative one that leads out of the current folder (../prof) is replaced, with a warning, by
 // .taste-skill/chrome-consistency.
@@ -78,7 +78,7 @@
 //              gl-fallback (the page again with every shader made to fail: each WebGL piece must show its still
 //              fallback, never its bare ground), effects-fit (WebGL on a place, service or plain product page, FAIL; a
 //              product with a technical subject, --tech-subject or a tech site-kind, is judged as tech; see v4 below)
-//   screens    hero-fill (the next section shows on the first screen; a tablet is 820x1180 and 768x1024), flush (content on an edge
+//   screens    empty-area and flush (the section whose content leaves its own area empty; content on an edge
 //              where the ground changes: the closing call on the footer, a section's last line on the next band)
 //   leftovers  credit-wall (photo credits in more than one footer line), sample-label also FAILs a note that names and
 //              figures are examples, caption FAILs a line explaining a picture ("this photo shows", "made in code",
@@ -107,7 +107,7 @@
 //              ring of ground round it, WARN), progress-bar (a drag, progress or meter bar: the house rules have none, WARN)
 //   copy       copy-length (a headline or section heading of 22+ words or 4+ lines at a desktop width, WARN)
 //   spacing    section-gaps also WARNs a band whose padding inside differs from the space outside its edge
-//   also       hero-fill is read at every sweep width too (768x1024 is the tablet width); a width the browser cannot
+//   also       the page-wide reads are read at every sweep width too (768x1024 is the tablet width); a width the browser cannot
 //              walk is tried again, then printed as NOT CHECKED (exit 2), never as a column of PASS; shader-lint knows
 //              the GLSL ES 3.00 image and multisample types and, without #version 300 es, switch, default, sampler3D
 //   added in v4 (what readers still counted that a script can decide, and two of the house rules)
@@ -117,8 +117,7 @@
 //   layout     split-align (the splits set their text against their visual two ways, top and middle; a picture centred
 //              on a text column 120px+ taller, its edges lining up with nothing: WARN), grounds (more than three flat
 //              grounds across the page: base, surface, inverse; a lit ground or a photograph is no ground: WARN)
-//   screens    fold-action (the hero's main button below the first screen FAILs, a second one WARNs), one-screen (house rule,
-//              at a desktop width a section shorter than the screen shows its neighbour's heading or picture, WARN)
+//   screens    (sections size to their content: no fixed screen, no minimum height, no screen grid; no per-section split between a screen's parts)
 //   copy       fact-agree (one day given two opening hours: two ranges FAIL, a range against "from 8 every morning" WARNs; it reads opening
 //              hours ONLY, never a product's figures: a unit alone (kg, km/h) is stated for several things on a product page, so two values
 //              of it are no disagreement, and no rule may cite fact-agree for a product figure),
@@ -143,8 +142,7 @@
 //              that starts with pause, play or stop. reduced-motion (new): the page again under prefers-reduced-motion:
 //              reduce at the first width; anything that animates in on scroll or still moves 1.5 s after it came on screen
 //              FAILs (a film with controls WARNs; --no-reduced skips it)
-//   screens    hero-fill skips the site's bar before the hero (a sticky <div class="nav">, any block under 200px with a nav
-//              or two links); flush measures a section's last item to a rule (a 1px border) between it and the next band
+//   screens    flush measures a section's last item to a rule (a 1px border) between it and the next band
 //   leftovers  credit-wall at 1000px and wider FAILs more than one line or block, however many credits the line holds
 //              (narrower: a second block, over 220 characters or five lines); placeholder FAILs a printed example.com
 //              address and a phone number of zeros, one repeated digit, 555-01xx or 1234567; caption FAILs a line that
@@ -168,10 +166,9 @@
 //              its town, map coordinates, a register, VAT or tax number, a real-format phone or a tel: link in the
 //              text, links or JSON-LD, FAIL; --address-allow passes what the brief gives)
 //   rhythm     at 1440x900, 768x1024 and 390x844 in its own tab (one screen is exactly 900, 1024 and 844 px, the height shoot.mjs cuts its tiles at: k x 900,
-//              the fixed header over the section's top): hero-screen (SR-1: the hero alone on the first screen),
-//              section-height (SR-2: one screen or two, 2px either way, also with every answer and tab open),
-//              section-air (SR-3), one-section (SR-4: no second section peeking in), one-heading (SR-5: one heading
-//              per screen), container-edges (SR-6: equal left and right margins), row-lines (SR-7: card rows on the
+//              the fixed header over the section's top): hero-screen (SR-1: the hero holds its content), section-air (SR-3),
+//              one-heading (SR-5: one h2 per section), one-section (SR-4: every block in a section, no bands),
+//              container-edges (SR-6: equal left and right margins), row-lines (SR-7: card rows on the
 //              container lines), split-pair (SR-8: splits top-aligned, text left, one right line), each FAIL
 //   motion     motion-layer, count-text, loop-cycle (the motion layer's marks: data-motion without motion.css, a count
 //              of no number, a year or a price, a card loop outside 2.5-4 s), hidden-content (text in view that stays
@@ -214,15 +211,9 @@
 //              and a bare number in a mock or a stat or spec row, a round figure (4000 Bookings) or a year-led serial
 //              (2026-041) is a postcode only beside an address; a mailto: on .example is no stand-in; --no-hidden is
 //              shown as not checked; a page with no kind WARNs (effects-fit)
-//   added      section-height T-snap (scroll-snap-type anywhere FAILs, ST-02); a scene's section keeps its 1H/2H FAIL
-//              with the hold fix, and section-air leaves its held stage out of the gap and the fill; loop-cycle reads
+//   added      section-height T-snap (scroll-snap-type anywhere FAILs, ST-02); loop-cycle reads
 //              [data-ui-loop] fragments and [data-diagram] pulses (CSS, Web Animations and SVG <animate>); effect-kind
 //              FAILs a second [data-big-scene] and a data-fx ground beside the big scene (MO-16, MO-23)
-//   added later (the tiles block: section-tile)
-//   screens    section-tile (a section tile showing two sections: at 1440x900 a section not one or two screens tall,
-//              24px either way, whose tile or the screen a whole screen on from its top shows another section's
-//              heading, text or picture, FAIL; only its ground, 24px or more, WARN; at 390x844 only a section
-//              shorter than the screen; not told again when hero-screen, section-height or one-section tells it)
 //   added later (a font the page asks for that never loads)
 //   type       font-load (the first family of each stack the type tokens, the h1, the h2s and the body text ask for: a web
 //              font no loaded face answers once the fonts are ready, a missing or misspelt font link or a family nothing
@@ -1751,18 +1742,14 @@ async function run(ctx) {
 
 // ---------------------------------------------------------------- rhythm: kept as one block
 const rhythmMod = (() => {
-// rhythm.mjs: one section per screen and the same left and right edges all the way down (house rule), as the
+// rhythm.mjs: sections sized to their content and the same left and right edges all the way down (house rule), as the
 // section-rhythm rules SR-1 to SR-8 read them (references/layout-v4.md and SKILL.md, house rules CK-15 to CK-33): every rule,
 // threshold and exemption of the original rhythm check is kept, with the departures listed at the end of this comment.
-//   screens    hero-screen (SR-1: the hero ends at the fold, 1px either way, its content between the nav and 24px above
-//              the fold, nothing of the next section on the first screen, FAIL), section-height (SR-2: every other
-//              section one screen or two, 2px, 3-8px WARN; tops on the screen grid; content above the bottom padding,
-//              again with every answer and tab open; a place page 3 to 6 screens, FAIL), section-air (SR-3: 128-480px
-//              between the content of two sections, 112-420 on a phone, 64-600 and 56-560 WARN; fill 55%, 40% WARN; no
-//              divider rules, FAIL), one-section (SR-4: at every stride and section top another section peeks 8px at
-//              most, 24px WARN, no whole heading of it; only sections in <main>, no bands, FAIL), one-heading (SR-5:
-//              one h2 per section, none in the hero; two sections' headings whole on one screen at 3% of positions,
-//              5% on a phone, FAIL); at 1440x900, 768x1024 and 390x844 (--rhythm-widths), --no-rhythm-expand
+//   screens    hero-screen (SR-1: the hero holds its content (no inner scroll, no part outside its box) and starts below
+//              the fixed header, FAIL), section-air (SR-3: 128-480px between the content of two sections, 112-420 on a
+//              phone, 64-600 and 56-560 WARN; no divider rules, FAIL), one-heading (SR-5: one h2 per section, none in the
+//              hero, FAIL); sections size to their content: no fixed screen, no minimum height, no screen grid (SR-2 was
+//              removed: sections are no longer one or two screens tall), at 1440x900, 768x1024 and 390x844 (--rhythm-widths)
 //   layout     container-edges (SR-6: one container, equal margins 64-120px, 16-24px on a phone, the page's own --gut up to 120px on a tablet under 1024px; the page shell;
 //              nothing past its lines; text on its left line or one split line; no sideways scroll; wide pictures edge
 //              to edge; a page with no viewport meta tag, FAIL), row-lines (SR-7: card rows on the container lines at
@@ -1779,16 +1766,17 @@ const rhythmMod = (() => {
 // Row and card status is decided at the widest desktop width and kept by DOM node on the phone. That needs the desktop
 // width before the phone in the same run (1440 before 390, as the default runs them); a phone read with no desktop read
 // before it decides the status at its own width and says so as a probe error.
-// Then, when the page has something to open, the expansion pass: SR-2 read again at the top as the baseline, every details
-// opened and every [aria-expanded=false] and [role=tab] in main clicked once (element.click(), links and submits held),
-// SR-2's fit and grid read again, and every height a click changed against that baseline told (CK-06). Each finding is
+// Then, when the page has something to open, the expansion pass: the top as the baseline, every details opened and
+// every [aria-expanded=false] and [role=tab] in main clicked once (element.click(), links and submits held), and every
+// height a click changed against that baseline told (CK-06). Each finding is
 // cropped from a screen the module shoots itself (red: the element; dashed blue: the line or box it is measured against).
 // What is told: a test's offenders worst first (furthest outside the band), three a test with the others named; a check's
 // 8 places a width go round its failing tests (FAIL tests first, one each, then a second each), and a test left out is
 // named with its count. A part that moves as it is measured (a running finite animation, a [data-scene], a sticky held
-// stage) is told as a WARN only where the test reads a position (SR-1 T2 and T4, SR-4's screens, SR-5 T2, SR-6 T2, T3, T4
+// stage) is told as a WARN only where the test reads a position (SR-1 T4, SR-6 T2, T3, T4
 // and T6, SR-7's rows and right line, SR-8); a section's height, its grid top, the page shell, sideways scroll and a
-// place page's length stay FAIL. A finding carries rule (its SR test, as 'SR-2 T-fit'); its msg ends in the SR number.
+// sideways scroll and a
+// finding carries rule (its SR test, as 'SR-3 T-gap'); its msg ends in the SR number.
 // Not measured: a width that cannot be read (the page did not load, the read failed or ran out of time, a rule broke)
 // gives one WARN a check it could not read, on body: 'not measured at <w>px: <why>', and calls ctx.notChecked(ids, why)
 // when the host gives one (the hook the pass block adds: each id pushed onto report.notChecked with its why). A page
@@ -1797,8 +1785,7 @@ const rhythmMod = (() => {
 // Under --quick: the first width of --rhythm-widths only, no animation wait, no expansion pass, one crop a check.
 // CC_TIMING=1 logs the time of each phase (load, measure, crops, expansion).
 //
-// Flags: --rhythm-widths 1440,768,390 (the widths it runs at: 1440-like, 768-like or 390-like; 768 is a tablet held upright, 768x1024), --no-rhythm-expand (no expansion pass;
-// --quick skips it too), --no-rhythm (skip the module).
+// Flags: --rhythm-widths 1440,768,390 (the widths it runs at: 1440-like, 768-like or 390-like; 768 is a tablet held upright, 768x1024), --no-rhythm (skip the module).
 // Departures from rhythm-check.mjs, deliberate (from the first runs): near-full-bleed boxes are skipped
 // under 12px on a phone (40px on a desktop, as the original); the rows and columns of a drawn mock ([data-ui], .ui,
 // [data-ui-loop], [data-m-loop], [data-diagram]) are no card rows or splits, and its words keep their own lines; two
@@ -1813,35 +1800,30 @@ const rhythmMod = (() => {
 const id = 'rhythm';
 const phase = 'pass';
 const checks = [
-  { id: 'hero-screen', sev: 'FAIL', what: 'SR-1: the hero ends at the fold (1px either way), its content between the nav and 24px above the fold, nothing below it on the first screen' },
-  { id: 'section-height', sev: 'FAIL', what: 'SR-2: every other section one screen or two (2px; 3-8px WARN), tops on the screen grid, content above the bottom padding, also with every answer and tab open' },
-  { id: 'section-air', sev: 'FAIL', what: 'SR-3: 128-480px between the content of two sections (112-420 on a phone; WARN 64-600, 56-560), content filling 55% (40% WARN), no divider rules' },
-  { id: 'one-section', sev: 'FAIL', what: 'SR-4: a screen shows one section: another peeks 8px at most (24px WARN) and shows no whole heading; only sections in <main>, no bands' },
-  { id: 'one-heading', sev: 'FAIL', what: "SR-5: one h2 per section, none in the hero; two sections' headings whole on one screen at 3% of scroll positions at most (5% on a phone)" },
+  { id: 'hero-screen', sev: 'FAIL', what: "SR-1: the hero holds its content (no inner scroll, no part outside its box) and starts below the fixed header" },
+  { id: 'section-height', sev: 'FAIL', what: 'SR-2: no scroll-snap: sections size to their content and padding, the scroll is the browser\'s own' },
+  { id: 'section-air', sev: 'FAIL', what: 'SR-3: 128-480px between the content of two sections (112-420 on a phone; WARN 64-600, 56-560), no divider rules' },
+  { id: 'one-section', sev: 'FAIL', what: 'SR-4: every block of <main> a <section>, no bands inside one' },
+  { id: 'one-heading', sev: 'FAIL', what: "SR-5: one h2 per section, none in the hero" },
   { id: 'container-edges', sev: 'FAIL', what: 'SR-6: one container, equal margins (64-120px, 16-24px on a phone), the page shell, nothing past its lines, one or two left lines, no sideways scroll, wide pictures edge to edge; a viewport meta tag' },
   { id: 'row-lines', sev: 'FAIL', what: 'SR-7: card rows on the container lines at one height, no sideways scroller or cut carousel, no cut row item, nothing past the right line' },
   { id: 'split-pair', sev: 'FAIL', what: 'SR-8: splits top-aligned, text left, every right column on one line (k 5, 6 or 7; 6 on a place page), edge to edge' },
 ];
 const fixes = {
-  'hero-screen': 'make the hero exactly one screen (height: 100svh) with its content between the nav and 24px above the fold',
-  'section-height': 'set every section after the hero to one screen or two (height: calc(var(--h,1) * 100vh)) and fit its content above --padb',
-  'section-air': 'keep 128-480px of air between sections (--padt, --padb), fill each section to 55% or merge it into the one above, and drop divider rules',
-  'one-section': 'make each section exactly one or two screens so a screen shows one section; every block of <main> a <section>, no bands inside one',
-  'one-heading': 'give each section one h2, first in its .wrap, and the hero only its h1, so headings sit a screen apart',
+  'hero-screen': 'fit the hero\'s content inside the hero (shorter text or picture), keep every layer inside it, and let its words start below the fixed header',
+  'section-height': 'take scroll-snap-type off (html, body and every scroller): sections size to their content and padding',
+  'section-air': 'keep 128-480px of air between sections (--padt, --padb) and drop divider rules',
+  'one-section': 'put every block of <main> in a <section>, no bands inside one',
+  'one-heading': 'give each section one h2, first in its .wrap, and the hero only its h1',
   'container-edges': 'put everything on one .wrap: the same margin left and right (64-120px, 16-24px on a phone), text on its left line or the one split line',
   'row-lines': "start a row's first item on the container's left line and end its last on the right line, all one height, nothing scrolling sideways",
   'split-pair': 'top-align every split, text left and visual right, the right column on one shared line, edge to edge on the container',
 };
 const summary = [
-  '  screens    hero-screen (SR-1: the hero ends at the fold, 1px either way, its content between the nav and 24px above',
-  '             the fold, nothing of the next section on the first screen, FAIL), section-height (SR-2: every other',
-  '             section one screen or two, 2px, 3-8px WARN; tops on the screen grid; content above the bottom padding,',
-  '             again with every answer and tab open; a place page 3 to 6 screens, FAIL), section-air (SR-3: 128-480px',
-  '             between the content of two sections, 112-420 on a phone, 64-600 and 56-560 WARN; fill 55%, 40% WARN; no',
-  '             divider rules, FAIL), one-section (SR-4: at every stride and section top another section peeks 8px at',
-  '             most, 24px WARN, no whole heading of it; only sections in <main>, no bands, FAIL), one-heading (SR-5:',
-  '             one h2 per section, none in the hero; two sections\' headings whole on one screen at 3% of positions,',
-  '             5% on a phone, FAIL); at 1440x900, 768x1024 and 390x844 (--rhythm-widths), --no-rhythm-expand',
+  '  screens    hero-screen (SR-1: the hero holds its content, starts below the fixed header, FAIL), section-air (SR-3:',
+  '             128-480px between the content of two sections, 112-420 on a phone, 64-600 and 56-560 WARN; no divider',
+  '             rules, FAIL), one-heading (SR-5: one h2 per section, none in the hero, FAIL); sections size to their',
+  '             content (no fixed screen, no minimum height, no screen grid); at 1440x900, 768x1024 and 390x844 (--rhythm-widths)',
   '  layout     container-edges (SR-6: one container, equal margins 64-120px, 16-24px on a phone, the own --gut up to 120px under 1024px; the page shell;',
   '             nothing past its lines; text on its left line or one split line; no sideways scroll; wide pictures edge',
   '             to edge; a page with no viewport meta tag, FAIL), row-lines (SR-7: card rows on the container lines at',
@@ -1850,7 +1832,6 @@ const summary = [
 ].join('\n');
 const flags = [
   { name: 'rhythm-widths', kind: 'value', default: '1440,768,390', help: 'the widths the section-rhythm rules run at (written for 1440x900 and 390x844; 768x1024 is the tablet width, run by default)' },
-  { name: 'no-rhythm-expand', kind: 'bool', default: false, help: 'skip the expansion pass (every answer and tab opened, SR-2 read again)' },
 ];
 const quick = true;
 
@@ -2348,42 +2329,22 @@ function measure(opt) {
   };
   const andBar = barH ? ` and the ${px(barH)}px action bar` : '';
 
-  // ---- SR-1 the hero is exactly one screen and nothing below it shows
+  // ---- SR-1 the hero holds its content (no screen-height rule: the hero sizes to its content)
   run('SR-1', () => {
     const hero = S[0], T = [], heroR = secR(hero);
-    const b = hero.bottom - SY;
-    // T1: the hero's bottom at scroll 0 within H +/- 1 (the crop sits between the fold and the hero's bottom)
-    T.push(test('T1', Math.abs(b - H) <= 1 ? 'PASS' : 'FAIL', Math.abs(b - H) <= 1 ? [] : [off(hero.el, heroR, `the hero ends at ${px(b)}px on a ${H}px screen, ${px(Math.abs(b - H))}px ${b > H ? 'below' : 'above'} the fold: it ends at the fold, 1px either way`, { d: Math.abs(b - H), ref: [lineY(SY + H)], at: b > H ? Math.round(SY + b / 2) : 0 })]));
-    // T2: nothing of the second section (its own box or any part of it) on the first screen, 1px allowed
-    let peek = 0; const off2 = [];
-    if (S[1]) {
-      let top = S[1].top;
-      for (const it of rendered) if (it.z === 1) top = Math.min(top, it.r.t);
-      peek = Math.max(0, H - (top - SY));
-      if (peek > 1) off2.push(off(S[1].el, { l: S[1].l, r: S[1].r, t: top, b: Math.max(top + 2, Math.min(S[1].bottom, SY + H)) }, `${px(peek)}px of the next section shows on the first screen (from ${px(top - SY)}px on a ${H}px screen): nothing below the hero shows at load`, { d: peek, ref: [box(heroR)], at: 0 }));
-    }
-    T.push(test('T2', peek <= 1 ? 'PASS' : 'FAIL', off2));
     // T3: the hero holds its content: no inner scroll, no clip-aware part beyond its box
     // (a hero set to overflow: clip neither scrolls nor spills: what overhangs it is its ground's own drawing, cut at its
     // foot (the dome of .bg-horizon); a real part outside it is still read by outside() here)
     const sc = cs(hero.el).overflowY === 'clip' ? hero.el.clientHeight : hero.el.scrollHeight, ch = hero.el.clientHeight, out = outside(0), off3 = [];
     if (sc > ch + 1) off3.push(off(hero.el, heroR, `the hero's content is ${sc - ch}px taller than the hero (scrollHeight ${sc}, clientHeight ${ch}): it spills out or scrolls inside it`, { at: 0 }));
-    for (const it of out) off3.push(off(it.el, it.r, `${q(it.el)} lies outside the hero's box (${px(it.r.t - SY)}-${px(it.r.b - SY)}px, the hero ${px(hero.top - SY)}-${px(b)}px)`, { ref: [box(heroR)] }));
+    for (const it of out) off3.push(off(it.el, it.r, `${q(it.el)} lies outside the hero's box (${px(it.r.t - SY)}-${px(it.r.b - SY)}px, the hero ${px(hero.top - SY)}-${px(hero.bottom - SY)}px)`, { ref: [box(heroR)] }));
     T.push(test('T3', sc <= ch + 1 && !out.length ? 'PASS' : 'FAIL', off3));
-    // T4: hero content boxes (layers aside, CSS background photos count) between navH and H - 24 - barH; a docked
-    // strip at most 96px on a desktop
-    const hb = boxesBySec[0], limit = H - 24 - barH, off4 = [];
+    // T4: the hero's content starts below the fixed header (the nav)
+    const hb = boxesBySec[0], off4 = [];
     for (const x of hb) {
-      if (bleedPic(x.el, x.r)) continue; // the product stage's photograph runs edge to edge down to the fold (heroes.json)
-      if (x.r.b - SY > limit + 0.5) off4.push(off(x.el, x.r, `${q(x.el)} ends at ${px(x.r.b - SY)}px, below the hero's content line at ${px(limit)}px (the ${H}px screen less 24px${andBar})`, { d: x.r.b - SY - limit, ref: [lineY(SY + limit)] }));
-      else if (x.r.t - SY < navH - 0.5) off4.push(off(x.el, x.r, `${q(x.el)} starts at ${px(x.r.t - SY)}px, under the ${px(navH)}px nav`, { d: navH - (x.r.t - SY), ref: [lineY(SY + navH)], at: 0 }));
+      if (bleedPic(x.el, x.r)) continue; // the product stage's photograph is a full bleed
+      if (x.r.t - SY < navH - 0.5) off4.push(off(x.el, x.r, `${q(x.el)} starts at ${px(x.r.t - SY)}px, under the ${px(navH)}px nav`, { d: navH - (x.r.t - SY), ref: [lineY(SY + navH)], at: 0 }));
     }
-    const strips = [];
-    if (hero.wrap) {
-      const kids = [...hero.wrap.children].filter((k) => visible(k) && !/absolute|fixed/.test(cs(k).position) && ht(rectOf(k)) >= 2);
-      if (kids.some((k) => k.classList.contains('hero-text'))) for (const k of kids) if (!k.classList.contains('hero-text')) strips.push(k);
-    }
-    for (const k of phone ? [] : strips.filter((k) => ht(rectOf(k)) > 96)) off4.push(off(k, null, `a strip docked in the hero is ${px(ht(rectOf(k)))}px tall: at most 96px on a desktop`, { d: ht(rectOf(k)) - 96, at: 0 }));
     T.push(test('T4', off4.length ? 'FAIL' : 'PASS', off4));
     // T5: every layer inside the hero's box
     const off5 = rendered.filter((it) => it.z === 0 && it.layer && (it.raw.t < hero.top - 1 || it.raw.b > hero.bottom + 1 || it.raw.l < hero.l - 1 || it.raw.r > hero.r + 1))
@@ -2392,70 +2353,12 @@ function measure(opt) {
     return T;
   });
 
-  // ---- SR-2 every other section is exactly 1H or 2H, on the H grid, its content fits
+  // ---- SR-2 no scroll-snap (sections size to their content, never snapped)
   run('SR-2', () => {
-    const T = [], hOff = [], gOff = [], fOff = [];
-    let hv = 'PASS', gv = 'PASS';
-    // T-height: within 2px of H or 2H PASS, 3-8px WARN, else FAIL (the hero aside, the closing counted)
-    for (const s of S) {
-      if (s.isHero) continue;
-      // photo-chapters is (hold + 1) screens live: three for three chapters, four for four or five (moments.md)
-      const ks = s.el.matches('[data-moment="photo-chapters"][data-moment-mounted]') || s.el.querySelector('[data-moment="photo-chapters"][data-moment-mounted]') ? [1, 2, 3, 4] : [1, 2];
-      const k0 = ks.reduce((a, k) => (Math.abs(s.h - k * H) < Math.abs(s.h - a * H) ? k : a), ks[0]);
-      const d = Math.abs(s.h - k0 * H);
-      const v = d <= 2 ? 'PASS' : d <= 8 ? 'WARN' : 'FAIL';
-      const target = k0 * H, end = s.top + target;
-      // a scene's section is held to 1H or 2H too (ST-02, MO-10): its height is the fault, so it stays a FAIL with the
-      // scene's own fix, never softened as a moving part
-      const sc = sceneSec(s);
-      if (v !== 'PASS') hOff.push(off(s.el, { l: SX, r: SX + W, t: Math.min(s.bottom, end), b: Math.max(s.bottom, end) }, `the ${sc ? 'scene\'s ' : ''}section is ${px(s.h)}px tall (${rnd(s.h / H)} screens), ${px(d)}px ${s.h > target ? 'over' : 'short of'} ${['one screen', 'two screens', 'three screens', 'four screens'][k0 - 1]} (${target}px): every section after the hero is one screen or two, 2px either way${sc ? '; a pinned scene is (hold + 1) screens tall, so write data-big-scene-opts=\'{"hold": 1}\' (two screens) and keep --h on the section' : ''}`, { sev: v, d, ref: [lineY(end)], at: Math.round((s.bottom + end) / 2 - H / 2), ...(sc ? { moving: null } : {}) }));
-      hv = worst([hv, v]);
-    }
-    T.push(test('T-height', hv, hOff));
-    // T-grid: each section's page top within 2px of k*H PASS, 3-8px WARN, else FAIL
-    for (const s of S) {
-      const g = Math.round(s.top / H) * H, dt = s.top - g;
-      const v = Math.abs(dt) <= 2 ? 'PASS' : Math.abs(dt) <= 8 ? 'WARN' : 'FAIL';
-      if (v !== 'PASS') gOff.push(off(s.el, { l: SX, r: SX + W, t: Math.min(s.top, g), b: Math.max(s.top, g) }, `the section starts at ${px(s.top)}px, ${px(Math.abs(dt))}px ${dt > 0 ? 'below' : 'above'} the screen grid (${Math.round(s.top / H)} x ${H}px): sections start on whole screens`, { sev: v, d: Math.abs(dt), ref: [lineY(g)], at: Math.round(s.top - H / 2) }));
-      gv = worst([gv, v]);
-    }
-    T.push(test('T-grid', gv, gOff));
-    // T-fit: no inner scroll, the lowest content box at or above bottom - padb - barH, nothing outside the box; a .g2
-    // section's first screen group ends by H - padb - barH
-    for (const s of S) {
-      if (s.isHero) continue;
-      const sc = cs(s.el).overflowY === 'clip' ? s.el.clientHeight : s.el.scrollHeight, ch = s.el.clientHeight; // (overflow: clip as in SR-1 T3)
-      const bx = boxesBySec[s.i];
-      const low = bx.length ? Math.max(...bx.map((x) => x.r.b)) : null;
-      const limit = s.bottom - padbTok - barH;
-      const probs = [];
-      if (sc > ch + 1) probs.push(`its content is ${sc - ch}px taller than the section (scrollHeight ${sc}, clientHeight ${ch})`);
-      const lowOver = low != null && low > limit + 0.5;
-      if (lowOver) probs.push(`its lowest content ends ${px(low - s.top)}px below its top, past ${px(limit - s.top)}px (the section less ${px(padbTok)}px of bottom padding${andBar})`);
-      // (a dealt moment's parts at their start state, letters waiting to fly into the line, are the moment's own)
-      const out = outside(s.i).filter((it) => !it.el.closest('[data-moment][data-moment-mounted]'));
-      if (out.length) probs.push(`${out.length} part${out.length > 1 ? 's lie' : ' lies'} outside the section's box`);
-      if (isG2(s)) {
-        const g1 = bx.filter((x) => x.r.t < s.top + H);
-        const g1b = g1.length ? Math.max(...g1.map((x) => x.r.b)) : null;
-        if (g1b != null && g1b > s.top + H - padbTok - barH + 0.5) probs.push(`its first screen group ends ${px(g1b - s.top)}px below its top, past ${px(H - padbTok - barH)}px`);
-      }
-      if (!probs.length) continue;
-      const c = C(s.i);
-      fOff.push(off(s.el, lowOver ? { l: c.l, r: c.r, t: limit, b: low } : secR(s), `the section's content does not fit it: ${probs.join('; ')}`, lowOver ? { d: low - limit, ref: [lineY(limit)], at: Math.round(Math.max(low, limit) - H + 80) } : {}));
-      for (const it of out.slice(0, 3)) fOff.push(off(it.el, it.r, `${q(it.el)} lies outside section ${s.i + 1} (${px(it.r.t - s.top)} to ${px(it.r.b - s.top)}px from its top; the section is ${px(s.h)}px tall)`, { ref: [box(secR(s))] }));
-    }
-    T.push(test('T-fit', fOff.length ? 'FAIL' : 'PASS', fOff));
-    // T-total, place pages (merged CK-18): 3.0-6.05 screens PASS, 6.05-7 WARN, under 3 WARN unless
-    // data-page-mode="short" (CK-56), over 7 FAIL
-    if (pageKind === 'place') {
-      const ratio = sh / H, short = !!document.querySelector('[data-page-mode="short"]');
-      const tv = ratio > 7 ? 'FAIL' : ratio > 6.05 ? 'WARN' : (ratio < 3 && !short) ? 'WARN' : 'PASS';
-      T.push(test('T-total', tv, tv === 'PASS' ? [] : [off(main || body, null, `the page is ${rnd(ratio)} screens long (${sh}px on a ${H}px screen): a place page runs 3 to 6 screens (over 7 FAIL)`, { sev: tv, doc: null, text: '' })]));
-    }
-    // T-snap (ST-02, SR-9 T1): the one-section look comes from heights and padding only, never from scroll-snap
+    const T = [];
+    // T-snap (ST-02, SR-9 T1): sections size to content and padding only, never to scroll-snap
     { const sn = [de, body, ...allEls].filter((e) => { const v = cs(e).scrollSnapType; return v && v !== 'none'; });
-      T.push(test('T-snap', sn.length ? 'FAIL' : 'PASS', sn.slice(0, 3).map((e) => off(e === de || e === body ? null : e, null, `scroll-snap-type: ${cs(e).scrollSnapType} on ${e === de ? 'the html element' : e === body ? 'the body' : q(e)}: sections are one or two screens by their height and padding, the scroll is the browser's own`, { moving: null, doc: null })))); }
+      T.push(test('T-snap', sn.length ? 'FAIL' : 'PASS', sn.slice(0, 3).map((e) => off(e === de || e === body ? null : e, null, `scroll-snap-type: ${cs(e).scrollSnapType} on ${e === de ? 'the html element' : e === body ? 'the body' : q(e)}: sections size to content and padding, the scroll is the browser's own`, { moving: null, doc: null })))); }
     return T;
   });
 
@@ -2479,41 +2382,6 @@ function measure(opt) {
       gv = worst([gv, v]);
     }
     T.push(test('T-gap', gv, gOff));
-    // T-fill: content height over section height, PASS 0.55, WARN 0.40-0.55; a .g2 section per group over H, PASS
-    // 0.40, WARN 0.25-0.40; a section whose layer passes SR-6 T1 fills 1.0
-    const fOff = [];
-    let fv = 'PASS';
-    for (const s of S) {
-      if (s.isHero || s.isClosing || sceneSec(s)) continue; // (a big scene or a scroll moment fills its held screen itself)
-      const lay = [...s.el.children].some((k) => !SKIPTAG.test(TU(k)) && visible(k) && !srOnly(k) && layerOf(TU(k) === 'PICTURE' && k.querySelector('img') ? k.querySelector('img') : k) && !layerProblems(k, s).length);
-      const A = block(s), c = C(s.i);
-      if (isG2(s) && A) {
-        for (const [gi, pick] of [[1, (x) => x.r.t < s.top + H], [2, (x) => x.r.t >= s.top + H]]) {
-          const g = A.bx.filter(pick); const gt = g.length ? Math.min(...g.map((x) => x.r.t)) : null, gb = g.length ? Math.max(...g.map((x) => x.r.b)) : null;
-          const f = g.length ? (gb - gt) / H : 0;
-          const v = lay ? 'PASS' : f >= 0.4 ? 'PASS' : f >= 0.25 ? 'WARN' : 'FAIL';
-          if (v !== 'PASS') fOff.push(off(s.el, { l: s.l, r: s.r, t: s.top + (gi - 1) * H, b: s.top + gi * H }, `screen group ${gi} of this two-screen section fills ${pct(f)}% of a screen: 40% or more (25% WARN)`, { sev: v, d: (0.4 - f) * 100, ref: g.length ? [cbox(c, gt, gb)] : [] }));
-          fv = worst([fv, v]);
-        }
-        continue;
-      }
-      // a frame with its own fill round content (a tinted panel holding a card or a mock) shows to its edges, as
-      // empty-area reads it: it stretches the content's extent; a frame with nothing inside, a border alone, or one over
-      // 60% of the section's area (a stretched ground) does not
-      const E = A ? { t: A.t, b: A.b } : null;
-      if (E) for (const d of decoBySec[s.i]) {
-        if (d.el === s.el || d.el === s.wrap || (s.wrap && !s.wrap.contains(d.el))) continue;
-        const ds = cs(d.el);
-        if (!(alpha(ds.backgroundColor) > 0.03 || (ds.backgroundImage && ds.backgroundImage !== 'none') || (ds.boxShadow && ds.boxShadow !== 'none'))) continue;
-        if ((d.r.b - d.r.t) * (d.r.r - d.r.l) > 0.6 * s.h * (s.r - s.l) || !A.bx.some((x) => d.el.contains(x.el))) continue;
-        E.t = Math.min(E.t, d.r.t); E.b = Math.max(E.b, d.r.b);
-      }
-      const f = lay ? 1 : E ? (E.b - E.t) / s.h : 0;
-      const v = f >= 0.55 ? 'PASS' : f >= 0.4 ? 'WARN' : 'FAIL';
-      if (v !== 'PASS') fOff.push(off(s.el, secR(s), E ? `the content fills ${pct(f)}% of the section's height (${px(E.b - E.t)} of ${px(s.h)}px): 55% or more (40% WARN)` : `the section shows no content: its content fills 0% of its ${px(s.h)}px (55% or more)`, { sev: v, d: (0.55 - f) * 100, ref: E ? [cbox(c, E.t, E.b)] : [] }));
-      fv = worst([fv, v]);
-    }
-    T.push(test('T-fill', fv, fOff));
     // T-dividers, over every element (a 1px rule is under 2x2 and never reaches the rendered list): no <hr>, and no
     // border-top or border-bottom of 1px or more on an element 90% of the container wide with content boxes above and
     // below it in its section; repeated same-tag-and-class siblings are exempt, and so is the one rule above
@@ -2556,52 +2424,9 @@ function measure(opt) {
     return T;
   });
 
-  // ---- SR-4 the views test: a screen shows one section
+  // ---- SR-4 the views test: every block of main a <section>, no bands inside one
   run('SR-4', () => {
     const T = [];
-    const peekIv = S.map((s) => [[s.top, s.bottom]]), contIv = S.map(() => []);
-    for (const b of boxes) if (typeof b.z === 'number') { peekIv[b.z].push([b.r.t, b.r.b]); contIv[b.z].push([b.r.t, b.r.b]); }
-    for (const d of decorated) if (typeof d.z === 'number') peekIv[d.z].push([d.r.t, d.r.b]);
-    for (const it of rendered) if (typeof it.z === 'number' && it.layer) peekIv[it.z].push([it.r.t, it.r.b]);
-    const peekM = peekIv.map(merge), contM = contIv.map(merge);
-    // the part of section i's peek intervals inside [a, b], as a full-width band
-    const bandIn = (i, a, b) => { const iv = peekM[i].filter(([p, q2]) => q2 > a && p < b); if (!iv.length) return null; return { l: SX, r: SX + W, t: Math.max(a, Math.min(...iv.map((x) => x[0]))), b: Math.min(b, Math.max(...iv.map((x) => x[1]))) }; };
-    const views = new Map();
-    const addView = (y, kind) => { y = Math.round(Math.min(maxY, Math.max(0, y))); const v = views.get(y); if (v) v.kinds.push(kind); else views.set(y, { y, kinds: [kind] }); };
-    for (let k = 0; k <= Math.max(0, Math.floor((sh - H) / H)); k++) addView(k * H, 'stride ' + k);
-    S.forEach((s, i) => { addView(s.top, 'the top of section ' + (i + 1)); if (s.h > H + 8) addView(s.bottom - H + barH, 'the bottom of section ' + (i + 1)); });
-    const vOff = [];
-    let nWarn = 0, nFail = 0, nViews = 0;
-    for (const v of [...views.values()].sort((a, b) => a.y - b.y)) {
-      nViews++;
-      const a = v.y + V[0], b = v.y + V[1];
-      const peeks = peekM.map((m) => lenIn(m, a, b));
-      let owner = 0; peeks.forEach((p, i) => { if (p > peeks[owner]) owner = i; });
-      let maxOther = 0, maxSec = -1;
-      peeks.forEach((p, i) => { if (i !== owner && p > maxOther) { maxOther = p; maxSec = i; } });
-      const headIn = heads.filter((h) => h.z !== owner && h.r.t >= a - 0.5 && h.r.b <= b + 0.5);
-      const contShow = contM.map((m, i) => ({ i, px: lenIn(m, a, b) })).filter((x) => x.px > 24);
-      // other sections peek 8px at most PASS, 9-24 WARN, over 24 FAIL; another section's heading whole inside V, or
-      // the content of two sections over 24px each, FAIL
-      let verdict = maxOther <= 8 ? 'PASS' : maxOther <= 24 ? 'WARN' : 'FAIL';
-      const why = [];
-      if (maxOther > 8) why.push(`${px(maxOther)}px of section ${maxSec + 1}`);
-      if (headIn.length) { verdict = 'FAIL'; why.push(`the heading of section ${headIn[0].z + 1} whole`); }
-      if (contShow.length >= 2) { verdict = 'FAIL'; why.push(`the content of ${contShow.length} sections, over 24px each`); }
-      if (verdict === 'WARN') nWarn++;
-      if (verdict === 'FAIL') nFail++;
-      if (verdict === 'PASS') continue;
-      const who = headIn.length ? headIn[0].z : maxSec >= 0 ? maxSec : contShow.find((x) => x.i !== owner)?.i ?? owner;
-      const red = headIn.length ? headIn[0].r : (bandIn(who, a, b) || { l: SX, r: SX + W, t: a, b });
-      const mine = bandIn(owner, a, b);
-      vOff.push(off(headIn.length ? headIn[0].el : S[who].el, red, `the screen at scroll ${v.y}px (${v.kinds[0]}) shows ${why.join(' and ')} beside section ${owner + 1}: a screen shows one section (another may peek 8px, 24px WARN)`, { sev: verdict, d: maxOther, at: v.y, ref: mine ? [box(mine)] : [], name: `scroll ${v.y}px` }));
-    }
-    // a page of 8 sections or fewer counts its WARN screens: two or more FAIL; a longer page FAILs over 10% of them
-    let pv = 'PASS';
-    if (nFail) pv = 'FAIL';
-    else if (nWarn) pv = S.length <= 8 ? (nWarn >= 2 ? 'FAIL' : 'WARN') : (nWarn / nViews <= 0.1 ? 'WARN' : 'FAIL');
-    if (pv === 'FAIL') for (const o of vOff) if (o.sev === 'WARN') { o.sev = 'FAIL'; o.msg += ` (${nWarn} of ${nViews} screens show a peek: ${S.length <= 8 ? 'two or more on a page of 8 sections or fewer' : 'over 10% of them'} FAIL)`; }
-    T.push(test('T-views', pv, vOff));
     // T-dom: no non-section in <main>; no band (80% of the section wide or more, 48px tall, a ground of its own,
     // holding the h2 or intro, or at a desktop width only text and controls); pre, .frame and [data-visual] never are
     const dOff = [];
@@ -2640,19 +2465,6 @@ function measure(opt) {
       if ((s.isHero && h2s.length) || h2s.length > 1) off1.push(off(s.isHero ? h2s[0] : h2s[1], null, s.isHero ? `the hero holds an h2 (${h2s.length}): its heading is the h1, and an h2 opens the next section` : `the section holds ${h2s.length} h2 headings: one per section, first in its .wrap`, { ref: s.isHero ? [] : [box(rectOf(h2s[0]))] }));
     }
     T.push(test('T1', off1.length ? 'FAIL' : 'PASS', off1));
-    // T2: the share of 50px scroll positions with section headings of two sections whole inside V; the hero's h1 aside
-    const counted = heads.filter((h) => !(h.z === 0 && h.tag === 'h1'));
-    let n = 0, hits = 0, first = null;
-    const at = [];
-    for (let y = 0; y <= maxY + 0.01; y += 50) {
-      n++;
-      const a = y + V[0], b = y + V[1];
-      const inV = counted.filter((h) => h.r.t >= a - 0.5 && h.r.b <= b + 0.5);
-      const secs = [...new Set(inV.map((h) => h.z))];
-      if (secs.length >= 2) { hits++; if (at.length < 4) at.push(y); if (!first) { const h1 = inV[0], h2 = inV.find((h) => h.z !== h1.z); first = { y, h1, h2 }; } }
-    }
-    const share = n ? hits / n : 0, lim = phone ? 0.05 : 0.03;
-    T.push(test('T2', share <= lim + 1e-9 ? 'PASS' : 'FAIL', share <= lim + 1e-9 || !first ? [] : [off(first.h2.el, first.h2.r, `headings of two sections show whole on one screen at ${hits} of ${n} scroll positions (${rnd(share * 100)}%; at scroll ${at.join(', ')}px), here with ${q(first.h1.el)}: at most ${lim * 100}% on a ${phone ? 'phone' : 'desktop'}`, { ref: [box(first.h1.r)], at: first.y })]));
     return T;
   });
 
@@ -3048,26 +2860,14 @@ async function expandAll() {
 const CHECK_OF = { 'SR-1': 'hero-screen', 'SR-2': 'section-height', 'SR-3': 'section-air', 'SR-4': 'one-section', 'SR-5': 'one-heading', 'SR-6': 'container-edges', 'SR-7': 'row-lines', 'SR-8': 'split-pair' };
 // one line of fix per SR test (the check's own fix stands for a test without one)
 const TEST_FIX = {
-  'SR-1 T1': 'make the hero exactly one screen (height: 100svh, its content fitted inside), never taller or shorter',
-  'SR-1 T2': 'end the hero at the fold so nothing of the next section shows at load (hero height: 100svh)',
-  'SR-1 T3': "fit the hero's content inside the hero's box: shorten the text or the picture, never let it spill",
-  'SR-1 T4': "keep the hero's content between the nav and 24px above the fold (and the action bar): shorten the picture or the text; a docked strip 96px at most",
+  'SR-1 T3': "fit the hero's content inside the hero (shorten the text or the picture), never let it spill",
+  'SR-1 T4': 'keep the hero\'s content below the fixed header: shorten the text or the picture',
   'SR-1 T5': "keep the hero's background layer inside the hero (position: absolute; inset: 0 in the section)",
-  'SR-2 T-height': 'set the section to one screen or two (height: calc(var(--h,1) * 100vh), --h 1 or 2) and cut or split its content to fit',
-  'SR-2 T-grid': 'make every section above it exactly one or two screens tall, so this one starts on a whole screen',
-  'SR-2 T-fit': "fit the content above the section's bottom padding (--padb), or make it two screens (.g2) in two groups",
-  'SR-2 T-total': 'keep a place page at 3 to 6 screens: merge a short block into the section above, or cut a section',
-  'SR-2 T-fit-expanded': 'show answers and panels open and size the section for its open content, or make it two screens (.g2)',
-  'SR-2 T-grid-expanded': 'size each section for its content with every answer and tab open, so the tops below stay on whole screens',
-  'SR-2 T-snap': 'take scroll-snap-type off (html, body and every scroller): sections are one or two screens by height and padding, never snapped',
-  'SR-2 T-height-change': "show every answer and panel open from the start (no accordion, no tabs that resize), so nothing changes a section's height after load",
+  'SR-2 T-snap': 'take scroll-snap-type off (html, body and every scroller): sections size to their content and padding, never snapped',
   'SR-3 T-gap': "keep 128-480px of air between the content of neighbouring sections (112-420px on a phone): the sections' padding (--padt, --padb)",
-  'SR-3 T-fill': 'fill the section to 55%: more content, a picture or a background layer, or merge it into the section above as its last block',
   'SR-3 T-dividers': 'take the rule out: sections and their parts are parted by their ground and the air between them',
-  'SR-4 T-views': 'make each section exactly one screen or two, so a screen shows one section and no neighbour peeks',
   'SR-4 T-dom': 'put every block of <main> in a <section>, and give a band its own section instead of a ground inside one',
   'SR-5 T1': 'give each section one h2, first in its .wrap, and the hero only its h1',
-  'SR-5 T2': 'make the sections one screen tall so their headings sit a screen apart and two never share one',
   'SR-6 T1-margins': 'use one container on every section and the nav (.wrap): one margin left and right, 64-120px on a desktop, 16-24px on a phone',
   'SR-6 T1-structure': 'build the page as header.nav, a main of sections (each one in-flow .wrap plus background layers) and footer.closing',
   'SR-6 T2-containment': 'keep it inside the container lines (.wrap): full width is for background layers and grounds only',
@@ -3086,14 +2886,11 @@ const TEST_FIX = {
 };
 // a short name for each SR test, for the note that names a test left without a place among a check's 8
 const TEST_NAME = {
-  'SR-1 T1': 'the hero off the fold', 'SR-1 T2': 'the next section on the first screen', 'SR-1 T3': "content outside the hero's box",
-  'SR-1 T4': "hero content past its content line", 'SR-1 T5': "the hero's layer outside the hero",
-  'SR-2 T-height': 'sections not one screen or two', 'SR-2 T-grid': 'section tops off the screen grid', 'SR-2 T-fit': 'content past the bottom padding',
-  'SR-2 T-total': "the place page's length", 'SR-2 T-snap': 'scroll snapping', 'SR-2 T-fit-expanded': 'open answers and tabs past the bottom padding',
-  'SR-2 T-grid-expanded': 'tops off the grid with every answer open', 'SR-2 T-height-change': 'heights that change on a click',
-  'SR-3 T-gap': 'air between sections', 'SR-3 T-fill': 'sections mostly empty', 'SR-3 T-dividers': 'divider rules',
-  'SR-4 T-views': 'screens showing two sections', 'SR-4 T-dom': 'blocks of <main> that are no section, and bands',
-  'SR-5 T1': 'extra h2 headings', 'SR-5 T2': 'two headings on one screen',
+  'SR-1 T3': "content outside the hero's box", 'SR-1 T4': 'content under the nav', 'SR-1 T5': "the hero's layer outside the hero",
+  'SR-2 T-snap': 'scroll snapping',
+  'SR-3 T-gap': 'air between sections', 'SR-3 T-dividers': 'divider rules',
+  'SR-4 T-dom': 'blocks of <main> that are no section, and bands',
+  'SR-5 T1': 'extra h2 headings',
   'SR-6 T1-margins': 'unequal or wrong margins', 'SR-6 T1-structure': 'the page shell', 'SR-6 T2-containment': 'parts past the container lines',
   'SR-6 T3-left-lines': 'text off the left lines', 'SR-6 T4-alignment': 'wide text centred', 'SR-6 T5-overflow': 'sideways scroll',
   'SR-6 T6-right-edges': 'wide pictures and boxes off the container lines',
@@ -3105,7 +2902,7 @@ const TEST_NAME = {
 // the tests that read where a part sits on the screen: a part moving as it is read is told there as a WARN. A section's
 // height, its grid top, the page shell, sideways scroll and a place page's length are facts of the layout and stay FAIL
 // (as rhythm-check.mjs tells them)
-const MOVABLE = new Set(['SR-1 T2', 'SR-1 T4', 'SR-4 T-views', 'SR-5 T2', 'SR-6 T2-containment', 'SR-6 T3-left-lines', 'SR-6 T4-alignment', 'SR-6 T6-right-edges', 'SR-7 T-rows', 'SR-7 T-right', 'SR-8 T-mode', 'SR-8 T-orientation', 'SR-8 T-pair', 'SR-8 T-edges']);
+const MOVABLE = new Set(['SR-1 T4', 'SR-6 T2-containment', 'SR-6 T3-left-lines', 'SR-6 T4-alignment', 'SR-6 T6-right-edges', 'SR-7 T-rows', 'SR-7 T-right', 'SR-8 T-mode', 'SR-8 T-orientation', 'SR-8 T-pair', 'SR-8 T-edges']);
 const MOVES = {
   moving: ' (it was moving as it was read: told as a WARN, look at it at rest)',
   held: ' (it sits in a part held on screen as the page scrolls: told as a WARN)',
@@ -3240,37 +3037,6 @@ async function prepare(tab, ctx) {
 
 const readExpr = (ctx, desktop, only) => `(${measure.toString()})(${JSON.stringify({ width: ctx.width, height: ctx.height, desktop, only })})`;
 
-// the expansion pass on the same tab, after the first read was cropped: SR-2 read again at the top as the baseline (so
-// a height the crops' scrolling changed, a reveal, a counter or a lazy block, is not taken for one a click changed),
-// then everything opened, SR-2's fit and grid read again, and every height a click changed (CK-06: FAIL any section
-// height change)
-async function expansion(ctx, tab) {
-  await tab.eval(scrollExpr(0));
-  await ctx.sleep(300);
-  const base = await tab.eval(readExpr(ctx, null, ['SR-2']), 90000);
-  if (!base || base.abort) throw new Error(`the read before opening failed${base && base.abort ? ': ' + base.abort : ''}`);
-  const info = await tab.eval(`(${expandAll.toString()})()`, 60000);
-  const r2 = await tab.eval(readExpr(ctx, null, ['SR-2']), 90000);
-  if (!r2 || r2.abort) throw new Error(`the read after opening failed${r2 && r2.abort ? ': ' + r2.abort : ''}`);
-  const tests = [];
-  for (const tid of ['T-fit', 'T-grid']) {
-    const t = r2.tests.find((x) => x.rule === 'SR-2' && x.id === tid);
-    if (!t || t.verdict === 'ERROR') { ctx.errors.push(`rhythm SR-2 ${tid}: not read after the answers and tabs were opened${t ? ` (${t.msg})` : ''}`); continue; }
-    tests.push({ ...t, id: tid + '-expanded', offenders: t.offenders.map((o) => ({ ...o, msg: `with every answer and tab open, ${o.msg}` })) });
-  }
-  const a = base.harness.sections, b = r2.harness.sections, diffs = [];
-  const still = ": nothing in a section may change its height after load";
-  if (a.length !== b.length) diffs.push({ sel: 'main', text: '', doc: null, msg: `opening every answer and tab changes the number of sections from ${a.length} to ${b.length}${still}` });
-  else a.forEach((s, i) => { if (Math.abs(s.h - b[i].h) > 1 || Math.abs(s.top - b[i].top) > 1) diffs.push({ sel: b[i].sel, text: b[i].text, doc: b[i].doc, d: Math.abs(s.h - b[i].h), msg: `with every answer and tab open the section is ${Math.round(b[i].h)}px tall, not ${Math.round(s.h)}px${Math.abs(s.top - b[i].top) > 1 ? `, and starts at ${Math.round(b[i].top)}px, not ${Math.round(s.top)}px` : ''}${still}` }); });
-  for (const c of info.changes) {
-    const what = c.parts.length ? c.parts.slice(0, 3).map((p) => `${p.sel} from ${Math.round(p.from)} to ${Math.round(p.to)}px`).join(', ') : `the page's height from ${c.sh[0]} to ${c.sh[1]}px`;
-    diffs.push({ sel: c.sel, text: c.text, doc: c.doc, name: c.text ? `"${c.text.slice(0, 24)}"` : c.sel, msg: c.settled ? `after every answer and tab was opened the page kept changing: ${what}${still}` : `opening ${c.text ? `"${c.text}"` : 'it'} changes ${what}${still}` });
-  }
-  tests.push({ rule: 'SR-2', id: 'T-height-change', verdict: diffs.length ? 'FAIL' : 'PASS', offenders: diffs, more: Math.max(0, info.changeCount - info.changes.length) });
-  ctx.log(`expansion: ${info.opened} details opened, ${info.clicked} controls clicked, ${info.changeCount} height changes`);
-  return { rows: findingsOf(tests, ctx.width), harness: r2.harness };
-}
-
 // row and card status read at the widest desktop width, kept by DOM node on the phone (per page, for this process: the
 // desktop width has to run before the phone in the same run)
 const DESK = new Map();
@@ -3331,23 +3097,13 @@ async function run(ctx) {
     const broken = [];
     for (const t of res.tests) if (t.verdict === 'ERROR') { ctx.errors.push(`rhythm ${t.rule}: ${t.msg}`); broken.push(CHECK_OF[t.rule]); }
     const h = res.harness;
-    ctx.log(`${h.W}x${h.H}: nav ${h.navH}px, bar ${h.barH}px, ${h.sections.length} sections, ${h.screens} screens, container ${h.container ? `${h.container.left}-${h.container.right} (${h.container.src})` : 'none'}, ${h.rows || 0} rows, ${h.splits || 0} splits${h.notes.length ? '; ' + h.notes.join('; ') : ''}`);
+    ctx.log(`${h.W}x${h.H}: nav ${h.navH}px, bar ${h.barH}px, ${h.sections.length} sections, container ${h.container ? `${h.container.left}-${h.container.right} (${h.container.src})` : 'none'}, ${h.rows || 0} rows, ${h.splits || 0} splits${h.notes.length ? '; ' + h.notes.join('; ') : ''}`);
     const rows = findingsOf(res.tests, ctx.width);
     await cropAll(ctx, tab, rows, h, cnt);
     time('crops');
     F.push(...rows);
     // a rule that broke as it was read is not measured at this width
     if (broken.length) F.push(...notMeasured(ctx, 'its rule broke as it was read (see the probe error)', [...new Set(broken.filter(Boolean))]));
-    // the expansion pass: only when the page has something to open, never under --quick or --no-rhythm-expand
-    if (!ctx.quick && !ctx.flags['no-rhythm-expand'] && h.expandables && h.sections.length && res.tests.some((t) => t.rule === 'SR-2' && t.verdict !== 'ERROR')) {
-      let ex = null;
-      try { ex = await expansion(ctx, tab); } catch (e) {
-        ctx.errors.push(`rhythm expansion: ${cut(e)}`);
-        F.push(...notMeasured(ctx, `with every answer and tab open (${cut(e)})`, ['section-height']));
-      }
-      if (ex) { await cropAll(ctx, tab, ex.rows, ex.harness, cnt); F.push(...ex.rows); }
-      time('expansion');
-    }
   } finally {
     await tab.close();
   }
@@ -3445,302 +3201,6 @@ async function run(ctx) {
 })();
 
 // ---------------------------------------------------------------- tiles: kept as one block
-const tilesMod = (() => {
-// tiles.mjs: a section tile that shows two sections (the judges' "two sections in one tile").
-//   screens    section-tile (a section tile showing two sections: at 1440x900 a section not one or two screens tall,
-//              24px either way, whose tile or the screen a whole screen on from its top shows another section's
-//              heading, text or picture, FAIL; only its ground, 24px or more, WARN; at 390x844 only a section
-//              shorter than the screen)
-//
-// The tiles themselves are shot by shoot.mjs (its own copy of section-tiles.mjs's shooter, with the CK-16 tops): one
-// screen from each top-level section's top, the fixed header over its top padding as a visitor sees it, and one with its
-// bottom on the screen's bottom for a section taller than one screen. The judges read those tiles and the k x 900 screens
-// of the page (the judge rule: "each judge tile at scrollY = k x 900 (844 phone) shows one section"; CK-16: every
-// section after the hero, footer.closing too, one screen or two). This file holds only the check on them.
-//
-// Rules (H is the screen: 900 at 1440x900, 844 at 390x844):
-//   - the sections are the children of main (or of main's one wrapper when it holds two or more sections), a body >
-//     section, a footer.closing and the footer, as section-tiles.mjs reads them; a plain site footer is no section: it is
-//     never judged and never counts as the other section (a closing section and the footer under it may share a screen)
-//   - one screen is H and two screens 2H, each within --tiles-tol px (24); the first section is counted from the page's
-//     top, so the header rows above it belong to it
-//   - a section shorter than one screen is judged on its tile, the screen from its top (the first section on the first
-//     screen); at the page's end that screen is held at the bottom, so it shows the section above instead
-//   - at 1440x900 a section between the screens (1.31, 2.4) is judged on the screen a whole screen on from its top where
-//     its end comes into view, as the k x 900 screens read a page on the grid; shoot.mjs's bottom tile never shows it
-//   - the verdict is what that screen shows of the other sections, under the header: one's heading, text or picture
-//     (h1-h3, p, img, picture, video, canvas, svg, [data-ui], .frame) 8px or more on screen is two sections, FAIL; only
-//     its ground, 24px or more, WARN (a sliver of the next band's padding: six false FAILs on five test pages had 36-85px)
-//   - at 390x844 only a section shorter than the screen is judged; heights on the grid are left to rhythm there
-//   - passed over: a section holding a held stage (a sticky panel 60% of the screen each way, a GSAP pin) or a
-//     [data-scene], and a section whose top or height moves 8px or more in 0.9s (a reveal growing it, a scene)
-// The crop is that screen: red is what shows of the section, dashed blue what shows of the other one and its heading or
-// picture. At most 8 findings a width, the rest named in the eighth. Told once: rhythm's section-height, hero-screen and
-// one-section tell most of these from the heights, so dupOf(f, list) is true when the report already holds one of those
-// on the same section (or one-section's on the section the tile shows), for consistency's sameFault to drop this one.
-//
-// Flags: --tiles-tol <px> (24, how far a section may sit off one or two screens), --no-tiles.
-
-const id = 'tiles';
-const phase = 'width';
-const checks = [{ id: 'section-tile', sev: 'FAIL', what: "a section not one or two screens tall at 1440x900 (shorter than the screen at 390x844) whose tile, or the screen a whole screen on from its top, shows another section's heading, text or picture (only its ground: WARN)" }];
-const fixes = { 'section-tile': 'set every section after the hero to one screen or two (height: calc(var(--h,1) * 100vh)) and fit its content above --padb' };
-const summary = [
-  '  screens    section-tile (a section tile showing two sections: at 1440x900 a section not one or two screens tall,',
-  '             24px either way, whose tile or the screen a whole screen on from its top shows another section\'s',
-  '             heading, text or picture, FAIL; only its ground, 24px or more, WARN; at 390x844 only a section',
-  '             shorter than the screen)',
-].join('\n');
-const flags = [{ name: 'tiles-tol', kind: 'value', default: '24', help: 'px a section may sit off one or two screens' }];
-
-// ---------------------------------------------------------------- in the page (serialised: nothing from this module's scope)
-// the page's top-level sections, as section-tiles.mjs reads them, and the fixed or sticky header over them; a main whose
-// one child holds two or more sections gives that child's children; the elements are kept on window.__tilesSecs for
-// viewOf() and removed by the caller
-function sectionsProbe(o) {
-  const H = innerHeight, vw = document.documentElement.clientWidth || innerWidth;
-  const sel = (el) => {
-    const parts = [];
-    for (let e = el; e && e.nodeType === 1 && e !== document.body && e !== document.documentElement && parts.length < 4; e = e.parentElement) {
-      const tag = e.tagName.toLowerCase();
-      if (e.id && /^[A-Za-z][\w-]*$/.test(e.id)) { parts.unshift(tag + '#' + e.id); break; }
-      const cls = [...e.classList].filter((c) => /^[A-Za-z_][\w-]*$/.test(c) && !/^(is|js|has)-/.test(c)).slice(0, 2);
-      let s = tag + cls.map((c) => '.' + c).join('');
-      const p = e.parentElement;
-      if (p) { const same = [...p.children].filter((x) => x.tagName === e.tagName); if (same.length > 1 && (!cls.length || same.filter((x) => cls.every((c) => x.classList.contains(c))).length > 1)) s += `:nth-of-type(${same.indexOf(e) + 1})`; }
-      parts.unshift(s);
-    }
-    return parts.join(' > ');
-  };
-  let navH = 0;
-  for (const el of document.querySelectorAll('body > header, header.nav, body > nav, [role=banner]')) {
-    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
-    if ((cs.position === 'fixed' || cs.position === 'sticky') && r.top <= 1 && r.height < H / 3) navH = Math.max(navH, Math.round(r.bottom));
-  }
-  const main = document.querySelector('main');
-  const real = (e) => !/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|LINK|META)$/.test(e.tagName);
-  let top = main ? [...main.children].filter(real) : [];
-  // main > div.page > section...: the wrapper is no section, its sections are
-  for (let n = 0; n < 3 && top.length === 1 && top[0].querySelectorAll(':scope > section').length >= 2; n++) top = [...top[0].children].filter(real);
-  const cands = [...top, ...document.querySelectorAll('body > section, footer.closing, body > footer, main ~ footer')];
-  const seen = new Set();
-  const secs = cands.filter((e) => {
-    if (seen.has(e) || !real(e)) return false;
-    seen.add(e);
-    const r = e.getBoundingClientRect();
-    return r.height > 40 && getComputedStyle(e).display !== 'none';
-  }).filter((e, _, a) => !a.some((x) => x !== e && x.contains(e)));
-  secs.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
-  window.__tilesSecs = secs;
-  // a held stage: a sticky panel 60% of the screen each way, a GSAP pin, or a scroll scene (its height is its runway)
-  // a held stage: the photo scene ([data-scene]), a big scene ([data-big-scene]) or a dealt scroll moment ([data-scroll-moment], [data-moment]), as rhythm's SCENEQ reads them
-  const held = (e) => e.matches('[data-scene], [data-big-scene], [data-scroll-moment], [data-moment][data-moment-mounted], .pin-spacer') || !!e.closest('[data-scene], [data-big-scene], [data-scroll-moment], [data-moment][data-moment-mounted]') || !!e.querySelector('.pin-spacer, [data-scene], [data-big-scene], [data-scroll-moment], [data-moment][data-moment-mounted]') ||
-    [...e.querySelectorAll('*')].some((x) => { if (getComputedStyle(x).position !== 'sticky') return false; const q = x.getBoundingClientRect(); return q.width >= vw * 0.6 && q.height >= H * 0.6; });
-  const label = (e) => (e ? e.innerText || e.textContent || '' : '').replace(/\s+/g, ' ').trim().slice(0, 40);
-  const sections = secs.map((e) => {
-    const r = e.getBoundingClientRect();
-    const row = { tag: e.tagName.toLowerCase(), id: e.id || '', cls: typeof e.className === 'string' ? e.className.slice(0, 60) : '', top: Math.round(r.top + scrollY), h: Math.round(r.height) };
-    if (o && o.full) {
-      const foot = e.tagName === 'FOOTER' || e.getAttribute('role') === 'contentinfo';
-      // a plain site footer (links and the small print) is no section; footer.closing is one (CK-16)
-      Object.assign(row, { sel: sel(e), text: label(e.querySelector('h1, h2, h3') || e), foot, plain: foot && !e.matches('.closing'), held: held(e) });
-    }
-    return row;
-  });
-  return { H, vw, navH, scrollY: Math.round(scrollY), scrollHeight: document.scrollingElement.scrollHeight, sections };
-}
-// what this screen shows, under the header as it stands at this scroll (a header that hides going down is gone): the
-// judged section, and of every other section (the plain footer left out) its part on screen and its first heading,
-// text or picture 8px or more on screen (viewport boxes)
-function viewOf(o) {
-  const secs = window.__tilesSecs || [], H = innerHeight, vw = document.documentElement.clientWidth || innerWidth;
-  let navH = 0;
-  for (const el of document.querySelectorAll('body > header, header.nav, body > nav, [role=banner]')) {
-    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
-    if ((cs.position === 'fixed' || cs.position === 'sticky') && r.top <= 1 && r.height < H / 3) navH = Math.max(navH, Math.round(r.bottom));
-  }
-  const box = (r) => {
-    const top = Math.max(navH, r.top), bottom = Math.min(H, r.bottom), left = Math.max(0, r.left), right = Math.min(vw, r.right);
-    return bottom - top >= 2 && right - left >= 2 ? { left: Math.round(left), top: Math.round(top), width: Math.round(right - left), height: Math.round(bottom - top) } : null;
-  };
-  const shown = (e) => {
-    for (let p = e; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.visibility === 'hidden' || Number(cs.opacity) < 0.05) return false; }
-    return true;
-  };
-  const words = (e) => (e.innerText || e.getAttribute('alt') || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-  const others = [];
-  secs.forEach((e, j) => {
-    if (j === o.i || (o.skip || []).includes(j)) return;
-    const r = e.getBoundingClientRect(), b = box(r);
-    if (!b) return;
-    let el = null;
-    for (const c of e.querySelectorAll('h1, h2, h3, p, img, picture, video, canvas, svg, [data-ui], .frame')) {
-      const q = c.getBoundingClientRect();
-      if (q.width < 2 || q.height < 2 || q.right <= 0 || q.left >= vw) continue;
-      const t = Math.max(q.top, navH, r.top), btm = Math.min(q.bottom, H, r.bottom);
-      if (btm - t < 8 || !shown(c)) continue;
-      const kind = /^H[1-3]$/.test(c.tagName) ? 'heading' : c.tagName === 'P' ? 'text' : 'picture';
-      // a heading names the section best, then text, then a picture
-      const rank = { heading: 0, text: 1, picture: 2 }[kind];
-      if (!el || rank < el.rank) el = { rank, kind, text: kind === 'picture' ? '' : words(c), box: box(q) };
-      if (rank === 0) break;
-    }
-    others.push({ j, above: r.top < (secs[o.i] ? secs[o.i].getBoundingClientRect().top : 0), px: b.height, box: b, el });
-  });
-  return { y: Math.round(scrollY), navH, a: secs[o.i] ? box(secs[o.i].getBoundingClientRect()) : null, others };
-}
-// a jump, not a glide: a smooth-scroll library is told to jump too, or it eases the page back
-function jumpTo(y) {
-  const L = window.lenis || window.__lenis;
-  try { if (L && L.scrollTo) L.scrollTo(y, { immediate: true, force: true }); } catch (e) { /* not ours */ }
-  scrollTo({ top: y, left: 0, behavior: 'instant' });
-  return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(Math.round(scrollY)))));
-}
-// the screen settled: fonts ready, no picture on the page loading, and the boxes on screen and the stylesheets the same
-// over three reads 300ms apart (at most o.max), then o.tail more for canvases and shaders (section-tiles.mjs's settle)
-function settleProbe(o) {
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  return (async () => {
-    try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, wait(3000)]); } catch (e) { /* no fonts api */ }
-    const t0 = performance.now();
-    let last = '', same = 0;
-    while (performance.now() - t0 < o.max) {
-      let n = 0, a = 0;
-      for (const e of document.querySelectorAll('body *')) {
-        const r = e.getBoundingClientRect();
-        if (r.width && r.height && r.bottom > 0 && r.top < innerHeight) { n++; a += Math.round((r.width * r.height) / 100); }
-      }
-      const sig = `${n}:${a}:${document.styleSheets.length}:${[...document.images].filter((i) => !i.complete).length}`;
-      if (sig === last) { if (++same >= 3) break; } else { same = 0; last = sig; }
-      await wait(300);
-    }
-    await wait(o.tail);
-    return 1;
-  })();
-}
-// every screen lands where it is asked to: no smooth scrolling and no snapping while the screens are read (as shoot.mjs)
-function noSnap(on) {
-  const old = document.getElementById('__tiles-scroll');
-  if (!on) { if (old) old.remove(); return 0; }
-  if (!old) { const s = document.createElement('style'); s.id = '__tiles-scroll'; s.textContent = 'html, body, html * { scroll-behavior: auto !important; scroll-snap-type: none !important; }'; document.head.appendChild(s); }
-  return 1;
-}
-const call = (fn, arg) => `(${fn.toString()})(${JSON.stringify(arg ?? null)})`;
-
-// ---------------------------------------------------------------- section-tile: which sections a screen is read for
-// len is the section's height, or for the first section the rows from the page's top to its end. A section shorter than
-// the screen is read on its tile (k 0); at a desktop width one between the screens is read k whole screens on from its
-// top, on the screen where its end comes into view (k 1 for 1.31 screens, 2 for 2.4)
-function candidates(S, H, tol, phone) {
-  const out = [];
-  for (const [i, s] of S.entries()) {
-    if (s.plain || s.held || s.moved) continue;
-    const first = i === 0 && s.top < H / 3, len = first ? s.top + s.h : s.h;
-    if (len < H - tol) { out.push({ i, len, first, k: 0 }); continue; }
-    // a hero taller than the screen is hero-screen's; on a phone the strides are one-section's
-    if (first || phone) continue;
-    if (Math.abs(s.h - H) <= tol || Math.abs(s.h - 2 * H) <= tol) continue;
-    const k = Math.max(1, Math.floor((s.h - 1) / H));
-    // 8px of it on that screen or less: that screen is the next section's own tile, and the height is section-height's
-    if (s.h - k * H > 8) out.push({ i, len, first, k });
-  }
-  return out;
-}
-
-// told once: rhythm's section-height, hero-screen or one-section on the same section (or one-section's on the section the
-// tile shows) already tells this; consistency's sameFault, where the widths and the passes are joined, drops it then
-function dupOf(f, L) {
-  if (!f || f.check !== 'section-tile') return false;
-  return L.some((g) => g !== f && (g.check === 'section-height' || g.check === 'hero-screen' || g.check === 'one-section') &&
-    (g.sel === f.sel || (g.check === 'one-section' && f.shows && g.sel === f.shows)) && (g.sev === 'FAIL' || f.sev === 'WARN'));
-}
-
-// the screens the tiles are judged at: shoot.mjs's desktop (1440) and its phone (under 600, 844 tall)
-function when(ctx) { return (ctx.width === 1440 && ctx.height === 900) || (ctx.width < 600 && ctx.height === 844); }
-
-async function run(ctx) {
-  const tolIn = Number(ctx.flags && ctx.flags['tiles-tol']), tol = Number.isFinite(tolIn) && tolIn >= 0 ? tolIn : 24;
-  const tab = ctx.tab, phone = ctx.width < 600, at = `${ctx.width}x${ctx.height}`;
-  const go = (y) => tab.eval(`window.__cc && window.__cc.scrollTo ? window.__cc.scrollTo(${Math.round(y)}) : ${call(jumpTo, Math.round(y))}`);
-  const y0 = await ctx.safe('section-tile', () => tab.eval('Math.round(scrollY)'));
-  if (y0 == null) return [];
-  const F = [], extra = [];
-  try {
-    await tab.eval(call(noSnap, true)).catch(() => {});
-    // read at the page's top (a header that hides as the page scrolls is there) once it has settled, twice 0.9s apart:
-    // a section whose top or height moves (a reveal growing it, a scene) is not judged on a number it will not keep
-    await go(0);
-    await tab.eval(call(settleProbe, { max: 3000, tail: 300 }), 20000).catch(() => {});
-    const A = await ctx.safe('section-tile', () => tab.eval(call(sectionsProbe, { full: true }), 60000));
-    await ctx.sleep(900);
-    const B = await ctx.safe('section-tile', () => tab.eval(call(sectionsProbe, { full: true }), 60000));
-    if (!A || !B) return [];
-    if (!B.sections.length) { ctx.errors.push('section-tile: no top-level sections (no main > *, no body > section)'); return []; }
-    if (A.sections.length !== B.sections.length) { ctx.errors.push(`section-tile: the page's sections changed while they were read (${A.sections.length}, then ${B.sections.length})`); return []; }
-    const { H, scrollHeight } = B, maxY = Math.max(0, scrollHeight - H);
-    // the two reads paired by the section's sel (by place when a sel repeats or is missing)
-    const bySel = new Map(), dup = new Set();
-    for (const s of A.sections) { if (bySel.has(s.sel)) dup.add(s.sel); bySel.set(s.sel, s); }
-    const S = B.sections.map((s, i) => {
-      const a = !dup.has(s.sel) && bySel.get(s.sel) || A.sections[i];
-      return { ...s, moved: Math.abs(s.top - a.top) >= 8 || Math.abs(s.h - a.h) >= 8 };
-    });
-    const skip = S.flatMap((s, j) => (s.plain ? [j] : []));
-    const C = candidates(S, H, tol, phone);
-    for (const [i, s] of S.entries()) ctx.log(`#${i + 1} ${s.sel} top ${s.top} h ${s.h}${s.held ? ' held' : ''}${s.moved ? ' moved' : ''}${s.plain ? ' footer' : ''}${C.some((c) => c.i === i) ? ' read' : ''}`);
-    ctx.log(`${S.length} sections, header ${B.navH}px, ${C.length} off one or two screens`);
-    for (const c of C.slice(0, 16)) {
-      const s = S[c.i];
-      try {
-        const target = c.first ? 0 : s.top + c.k * H, y = Math.round(Math.min(maxY, Math.max(0, target))), end = target > maxY + 1;
-        await go(y);
-        await tab.eval(call(settleProbe, { max: 1500, tail: 300 }), 20000).catch(() => {});
-        const v = await tab.eval(call(viewOf, { i: c.i, skip }), 30000);
-        // the other section nearest it (then the most of it) with a heading, text or picture on screen; else the most of
-        // another's ground
-        const near = (a, b) => Math.abs(a.j - c.i) - Math.abs(b.j - c.i) || b.px - a.px;
-        const withEl = v.others.filter((o) => o.el).sort(near), bare = [...v.others].sort((a, b) => b.px - a.px);
-        const o = withEl[0] || bare[0];
-        if (!o || (!o.el && o.px < tol)) { ctx.log(`${s.sel}: screen at ${v.y} shows ${o ? `${o.px}px of ground` : 'nothing else'}, passed`); continue; }
-        const sev = o.el ? 'FAIL' : 'WARN';
-        if (F.length >= 8) { extra.push(s); continue; }
-        const shot = await ctx.safe('section-tile', () => tab.shot());
-        const lenTxt = c.first
-          ? (s.top > 0 ? `the header and the first section fill ${c.len}px (${(c.len / H).toFixed(2)} screens at ${at}; the section is ${s.h}px)` : `the first section is ${s.h}px tall (${(s.h / H).toFixed(2)} screens at ${at})`)
-          : `the section is ${s.h}px tall (${(s.h / H).toFixed(2)} screens at ${at})`;
-        const whereTxt = c.first ? 'the first screen'
-          : c.k === 0 ? (end ? `its tile, held at the page's end (scroll ${v.y}px)` : 'its tile (the screen from its top)')
-          : `the screen ${c.k === 1 ? 'one screen' : c.k + ' screens'} on from its top (scroll ${v.y}px${end ? ", held at the page's end" : ''})`;
-        const nx = S[o.j], who = o.above ? 'the section above' : o.j === c.i + 1 ? 'the next section' : 'a section further down';
-        const name = nx.text ? ` ("${nx.text.slice(0, 30)}")` : '';
-        const otherTxt = o.el
-          ? (o.el.kind === 'heading' && o.el.text ? `${o.px}px of ${who}, its heading "${o.el.text.slice(0, 30)}" on screen` : `${o.px}px of ${who}${name}, its ${o.el.kind}${o.el.text ? ` "${o.el.text.slice(0, 30)}"` : ''} on screen`)
-          : `only ${o.px}px of ${who}'s ground${name}, none of its content`;
-        const off = Math.abs(v.y - y) > 2 ? ` (the page stopped at ${v.y}px, not ${y}px)` : '';
-        const f = {
-          check: 'section-tile', sev, id: 0, sel: s.sel, text: s.text, shows: nx.sel,
-          msg: `${lenTxt}, ${c.k === 0 ? 'shorter than the screen' : 'not one screen or two'}: ${whereTxt} shows ${v.a ? `${v.a.height}px of it` : 'none of it'} and ${otherTxt}${off}`,
-        };
-        if (c.first) f.fix = 'make the hero exactly one screen (height: 100svh) with its content between the nav and 24px above the fold';
-        if (shot && v.a) Object.assign(f, { stop: ctx.addShot(shot), rects: [v.a, { ...o.box, ref: true }, ...(o.el && o.el.box ? [{ ...o.el.box, ref: true }] : [])] });
-        else Object.assign(f, ctx.place({ left: 0, top: s.top, width: B.vw, height: s.h }));
-        F.push(f);
-      } catch (e) { ctx.errors.push(`section-tile: ${s.sel}: ${e.message}`); }
-    }
-    if (C.length > 16) ctx.errors.push(`section-tile: ${C.length - 16} more sections off one or two screens were not read (16 at most a width)`);
-    if (extra.length && F.length) F[F.length - 1].msg += ` (and ${extra.length} more like it: ${extra.slice(0, 4).map((x) => `"${(x.text || x.sel).slice(0, 20)}"`).join(', ')})`;
-  } finally {
-    // the page as the walk left it
-    await tab.eval('delete window.__tilesSecs').catch(() => {});
-    await tab.eval(call(noSnap, false)).catch(() => {});
-    await go(y0).catch(() => {});
-  }
-  return F;
-}
-  return { id, phase, checks, fixes, summary, flags, when, run, dupOf };
-})();
-
-// ---------------------------------------------------------------- area: kept as one block
 const areaMod = (() => {
 // empty-area: a section whose content leaves a large part of its screen empty (on most test sites the last third of a
 // section showed only its ground), or holds its words on one side with nothing beside them.
@@ -3764,7 +3224,7 @@ const areaMod = (() => {
 const id = 'area';
 const phase = 'width';
 const checks = [{ id: 'empty-area', sev: 'FAIL', what: "a section whose empty rows (above and under its content) and empty half beside one-sided content are over 35% of its area (WARN), over 50% (FAIL)" }];
-const fixes = { 'empty-area': 'fill the section: a picture or a second column beside the words, or more of its own content; the section stays one or two screens tall (T-height)' };
+const fixes = { 'empty-area': 'fill the section: a picture or a second column beside the words, or more of its own content' };
 const summary = [
   '  screens    empty-area (per section at every width, the hero included: the empty rows above and under its content and',
   '             the empty half beside one-sided content, over 35% of the section\'s area WARN, over 50% FAIL; a picture, a',
@@ -4496,7 +3956,7 @@ async function run(ctx) {
 
 // the checks kept as blocks of their own: each runs on the walked tab at every width it names (phase 'width') or opens
 // its own tab (phase 'pass'); --no-<id> skips one
-const MODULES = [visualMod, addressMod, rhythmMod, motionMod, tilesMod, areaMod, basicsMod];
+const MODULES = [visualMod, addressMod, rhythmMod, motionMod, areaMod, basicsMod];
 
 const OUT = opt('out', null);
 // --root: a built site's folder, served instead of the page's own so its root-relative links (/style.css) resolve
@@ -4539,7 +3999,7 @@ const KNOWN = has('known-brand');
 const PAGE_FLAG = opt('page', ''), TYPE_ONLY = opt('type', ''), TYPE_FLAG = PAGE_FLAG || TYPE_ONLY;
 const target = argv[0];
 if (!target) {
-  console.error('usage: node consistency.mjs <url or file> [--widths 1440,1024,820,768,390] [--profile dir in the OS temp folder or .taste-skill] [--category ..] [--audience ..] [--place ..] [--products ..] [--primary ..] [--known-brand] [--page tech|gaming|software|product|place|service] [--tech-subject] [--address-allow "a|b"] [--rhythm-widths 1440,768,390] [--tiles-tol 24] [--out dir] [--root dir] [--port 5200] [--json] [--quick] [--stops] [--no-sweep] [--no-slow] [--no-reduced] [--no-hidden] [--no-gl-fallback] [--no-visuals] [--no-address] [--no-rhythm] [--no-rhythm-expand] [--no-motion-hooks] [--no-tiles]');
+  console.error('usage: node consistency.mjs <url or file> [--widths 1440,1024,820,768,390] [--profile dir in the OS temp folder or .taste-skill] [--category ..] [--audience ..] [--place ..] [--products ..] [--primary ..] [--known-brand] [--page tech|gaming|software|product|place|service] [--tech-subject] [--address-allow "a|b"] [--rhythm-widths 1440,768,390] [--out dir] [--root dir] [--port 5200] [--json] [--quick] [--stops] [--no-sweep] [--no-slow] [--no-reduced] [--no-hidden] [--no-gl-fallback] [--no-visuals] [--no-address] [--no-rhythm] [--no-motion-hooks]');
   process.exit(2);
 }
 // a tablet is held upright: 820 (an iPad Air) is 1180 tall, 834 is 1194, 768 is 1024 (the judge's tablet: a full walk, not only the sweep's first screen)
@@ -8096,22 +7556,6 @@ function lib() {
     return pend().map((i) => ({ id: idOf(i), sel: sel(i), src: (i.currentSrc || i.getAttribute('src') || '').split('/').pop().slice(0, 60), doc: D(i.getBoundingClientRect()) }));
   }
 
-  // hero-fill: the first screen shows the hero alone; nothing of the next section (its words, its picture, its box)
-  function heroFill() {
-    fresh();
-    const vw = vwNow(), vh = innerHeight, S = sectionsList().filter((s) => s.tagName !== 'FOOTER');
-    if (S.length < 2 || scrollY > 2) return null;
-    const hero = S[0], next = S[1];
-    const ext = extent(next, vw); if (!ext) return null;
-    const hr = hero.getBoundingClientRect(), nr = next.getBoundingClientRect();
-    // the next section's own ground counts as soon as it differs from the hero's
-    let top = ext.top;
-    if (nr.top < vh - 2 && nr.top > 0 && hr.bottom > 2) { const a = groundAt(vw / 2, Math.min(vh - 1, nr.top + 3)), b = groundAt(vw / 2, Math.max(0, hr.bottom - 3)); if (a !== b && !(/^#/.test(a) && /^#/.test(b) && cdist(rgba(a), rgba(b)) < 6)) top = Math.min(top, nr.top); }
-    if (top >= vh - 2) return null;
-    const h = next.querySelector('h1, h2, h3');
-    return { sel: sel(next), hero: sel(hero), top: Math.round(top), heroBottom: Math.round(hr.bottom), vh, text: label(h || next), id: idOf(next), doc: D({ left: 0, top, width: vw, height: Math.max(4, vh - top) }) };
-  }
-
   // flush: a section's content right on an edge where the ground changes (the closing call on the footer), or two
   // sections' content run together. Each seam is brought to the middle of the screen and its grounds read
   async function seams() {
@@ -8942,18 +8386,6 @@ function lib() {
     { const head = [...document.querySelectorAll('header, [role="banner"], body > nav, [data-nav]')].find((h) => { const r = h.getBoundingClientRect(); return r.top < 120 && r.width >= vw * 0.5 && r.height > 0 && r.height < 200; });
       const tg = head && [...head.querySelectorAll(INTER)].find((e) => visible(e) && (e.matches('[aria-expanded], [aria-controls]') || /menu|burger|toggle/i.test(((typeof e.className === 'string' ? e.className : '') + ' ' + (e.getAttribute('aria-label') || '')))) && e.getBoundingClientRect().width <= 64);
       if (tg) { const b = rgba(CS(tg).backgroundColor), bd = backdrop(tg); if (b.a >= 0.3 && !(bd && cdist(b, bd) < 10)) out.toggle = { id: idOf(tg), sel: sel(tg), text: '', fill: hex(b), doc: D(tg.getBoundingClientRect()) }; } }
-    // one-screen (house rule: "you only see one section at a time"): a section shorter than the screen shows its
-    // neighbour's heading or picture with it
-    { const navH = (() => { const h = [...document.querySelectorAll('header, [role="banner"], body > nav')].find((x) => /fixed|sticky/.test(CS(x).position)); return h ? Math.min(140, h.getBoundingClientRect().height) : 0; })();
-      const main = S.filter((s) => s.tagName !== 'FOOTER');
-      for (let i = 1; i < main.length; i++) {
-        const s = main[i], r = s.getBoundingClientRect(), room = vh - navH;
-        if (r.height >= room - 24 || r.height < vh * 0.45) continue; // a screen or more, or a strip (logos, figures)
-        const nx = S[i + 1]; if (!nx) continue;
-        const h = nx.querySelector('h1, h2, h3, img, canvas, [data-ui], .frame'); if (!h) continue;
-        const nh = h.getBoundingClientRect(), shows = nh.top - r.top < room - 8;
-        if (shows) out.short.push({ id: idOf(s), sel: sel(s), text: label(s.querySelector('h1, h2, h3') || s).slice(0, 40), h: Math.round(r.height), room: Math.round(room), next: label(nx.querySelector('h1, h2, h3') || nx).slice(0, 30), doc: D(r) });
-      } }
     return out;
   }
   // hover: what a button or a link does under the pointer (house rule: micro-animations, button hovers); its look
@@ -8986,7 +8418,7 @@ function lib() {
 
   window.__cc = { measure, phoneLook, arrive, probe, findHeld, holdPass, revealList, scrollTimelines, noVisual, seam, stmtSecs, insideMoving, insideScene, momentOf, placeOf, rectOf, scrollTo: scrollToY, prescroll, hideText, navCollapse, closedAnchors, fontLoad,
     pageInfo, hiddenCands, isShownNow, hoverCands, hoverBox, hoverSig, hoverXf, loopCands, pauseFor, viewRect, formsList, trySubmit, audit, ioReveals, moreChecks, hoverKinds, lookSig,
-    picsReady, heroFill, seams, extras, glInfo, glHosts, hideVis, stripHost, canvasArea, ghostPics, moverAt, motionNow, imgDone: (list) => list.map((id) => { const e = els.get(id); return !!(e && e.complete && e.naturalWidth); }) };
+    picsReady, seams, extras, glInfo, glHosts, hideVis, stripHost, canvasArea, ghostPics, moverAt, motionNow, imgDone: (list) => list.map((id) => { const e = els.get(id); return !!(e && e.complete && e.naturalWidth); }) };
   return true;
 }
 
@@ -9289,7 +8721,6 @@ const FIX = {
   'empty-visual': 'make the visual draw at every width: a picture that loads, an effect that renders, or its still fallback; never an empty frame',
   'gl-fallback': 'give the WebGL piece a still fallback (a picture or a CSS ground) that shows when its shader fails to compile or link',
   'shader-lint': 'rename it (flat, smooth, centroid, sample, patch, input, output, filter and the rest are GLSL ES reserved words)',
-  'hero-fill': 'let the hero fill the first screen alone (min-height: 100svh, less above it): nothing of the next section on load',
   flush: 'give the section its padding at the edge where the ground changes (the closing call keeps a clear gap above the footer)',
   'credit-wall': 'one short credit line in the footer (or the credits on an imprint page): never a block of names',
   'unit-break': 'keep a number with its unit: a no-break space (&nbsp;) between them',
@@ -9308,9 +8739,7 @@ const FIX = {
   'split-align': 'set every split one way: the text to the top of its visual, or every one centred on it',
   'fact-agree': 'say each fact once, or the same everywhere: one opening time per day, one price per thing',
   'font-load': 'load every family the type asks for: name it in the font link as start.mjs prints it, spelt as Google Fonts spells it, or ask for a family the page loads',
-  'fold-action': 'bring the hero\'s buttons onto the first screen: a shorter headline or line, the picture under the buttons',
   'action-count': 'the main action in the nav, the hero and the closing call; give the other sections their own action',
-  'one-screen': 'give each section the screen (min-height: 100svh less the nav, its content centred), or join two short ones',
   'product-shown': 'show the product itself: the client\'s photographs of it; a physical product with no photographs: stand-in photographs of its kind (photos.mjs search), a render (assets/objects/product-render, [data-product]) only when the brief asks for 3D, never mood stock in its place; drawn at 80% of the content width or more (60% FAILs), each view of it shown once',
   hover: 'give buttons and links a small answer to the pointer (the motion layer: a fill change, a drawn underline, an arrow that moves)',
 };
@@ -9588,15 +9017,11 @@ function extrasFindings(X, PG, AU, first, later, vw) {
   for (const f of X.formNest) push('nesting', 'WARN', f, `the form sits ${f.chain.length} boxes deep: ${f.chain.join(' > ')}`, { fix: 'set the form on the section or on one card: its fields are the second box' });
 }
 // ---------------------------------------------------------------- v4: what the readers still counted
-// photo-print, grounds, split-align, fact-agree, the menu button's fill, one-screen (read in the page by moreChecks),
-// fold-action and action-count (read from the page's actions)
+// photo-print, grounds, split-align, fact-agree, the menu button's fill, action-count
+// (read from the page's actions)
 function moreFindings(M, PG, first, later, vw, vh, T) {
   const push = (check, sev, x, msg, extra) => later.push(Object.assign({ check, sev, id: x ? x.id || 0 : 0, sel: x ? x.sel : '(the page)', text: x ? String(x.text || '').slice(0, 48) : '', msg, doc: x ? x.doc || null : null }, extra || {}));
   if (PG) {
-    // fold-action: the hero's buttons on the first screen (a second hero button under the phone's fold)
-    const heroC = PG.ctas.filter((c) => c.where === 'hero');
-    // (a button showing less than 8px above the fold is not seen either; one cut further up is fold-cut's)
-    heroC.forEach((c, i) => { if (c.doc.top >= vh - 8) push('fold-action', i === 0 ? 'FAIL' : 'WARN', c, `the hero's ${i === 0 ? 'main' : 'second'} button "${c.label.slice(0, 30)}" ${c.doc.top >= vh ? `starts ${Math.round(c.doc.top - vh)}px below` : `shows only ${Math.round(vh - c.doc.top)}px of itself at the bottom of`} the first screen (${vh}px tall): it is not seen on load`); });
     // action-count: the main action shown on five or more buttons (figma.com shows its own three times)
     if (first) {
       const main = (PRIMARY.trim() || (PG.ctas.find((c) => c.where === 'nav' && c.fill) || PG.ctas.find((c) => c.where === 'hero' && c.fill) || {}).label || '');
@@ -9673,11 +9098,6 @@ function moreFindings(M, PG, first, later, vw, vh, T) {
   if (first) for (const l of (M.thisLinks || []).slice(0, 2)) push('links', 'WARN', l, `${l.n} "${l.text}" links in ${l.n} cards all go to ${l.href}: none says which one was chosen`, { more: l.more, fix: 'let each link carry its choice (#booking?room=fjara, a preset the form reads), or name the shared target ("Book a room")' });
   // fact-agree: one day, two opening hours
   if (first) for (const h of M.hours.slice(0, 2)) push('fact-agree', h.two ? 'FAIL' : 'WARN', h, `the opening hours disagree for ${h.days.map((d) => d[0].toUpperCase() + d.slice(1)).join(', ')}: ${h.say[0]} against ${h.say.slice(1).join(', ')}`, { more: h.more, fix: 'say each opening time once, or the same everywhere (a table of the week, and the same figures in the hero and the visit block)' });
-  // one-screen: a section shorter than the screen, its neighbour's heading or picture in view with it (at a desktop width)
-  if (vw >= 1000 && M.short.length) {
-    const s = M.short[0];
-    push('one-screen', 'WARN', s, `${M.short.length} section${M.short.length > 1 ? 's are' : ' is'} shorter than the screen, so the next one's heading or picture shows with ${M.short.length > 1 ? 'them' : 'it'}: "${s.text}" is ${s.h}px of the ${s.room}px under the nav, and "${s.next}" shows below it${M.short.length > 1 ? ` (${M.short.slice(1, 4).map((x) => `"${x.text.slice(0, 20)}"`).join(', ')})` : ''}`, { more: M.short.slice(1, 4).map((x) => x.doc), fix: 'give each section the screen (min-height: 100svh less the nav, its content centred), or join two short ones into one' });
-  }
 }
 // shader-lint: GLSL ES reserved words used as names. SwiftShader (the checker's CPU WebGL) compiles some of them; a strict
 // GPU driver rejects the whole shader and the visual stays empty (a struct field named flat left a hero blank)
@@ -10096,16 +9516,16 @@ const LOST_CHECKS = {
   hover: [['hover', 'hover-move', 'hover-spill'], 'the hover states'], 'hover-kinds': [['hover-move'], 'the kinds of hover'],
   hidden: [['hidden-visual'], 'what a hover shows or hides'], loops: [['loop-pause'], 'the loops and their pause'], forms: [['forms'], 'the forms'],
   webgl: [['webgl'], 'the WebGL counts'], moments: [['effects-fit'], 'the scroll moments'], place: [['effects-fit'], 'where the effect parts sit'],
-  'no-visual': [['no-visual'], 'the sections without a visual'], 'hero-fill': [['hero-fill'], 'the hero against the screen'],
+  'no-visual': [['no-visual'], 'the sections without a visual'],
   'nav-collapse': [['nav'], 'the nav collapse'], anchors: [['links'], 'the in-page links'], fades: [['fade-cut'], 'the fades'],
   'reduced motion': [['reduced-motion'], 'the page under reduced motion'], reduced: [['reduced-motion'], 'the moving parts under reduced motion'],
   'hidden content': [['hidden-content'], 'content hidden until a script reveals it'], 'gl-fallback': [['gl-fallback'], 'the WebGL fallback'],
-  'first screen': [['spill', 'off-viewport', 'cut-text', 'nav', 'hero-fill'], 'the first screen'],
+  'first screen': [['spill', 'off-viewport', 'cut-text', 'nav'], 'the first screen'],
   tilt: [['tilt'], 'tilted parts'], spill: [['spill'], 'spill'], marquee: [['marquee'], 'marquees'], cut: [['cut-text'], 'cut text'], stagger: [['stagger'], 'stagger'],
   orphan: [['orphan'], 'orphan words'], contrast: [['contrast'], 'contrast'], 'top-stagger': [['top-stagger'], 'the top edges'],
   extras: [['same-object', 'photo-repeat', 'photo-weight', 'button-styles', 'caption', 'credit-wall', 'heading-scale', 'nav-labels', 'nesting', 'placeholder', 'progress-bar', 'proximity', 'sample-label', 'tab-wrap', 'ui-centre', 'unit-break'], 'the page-wide reads (repeated objects and photographs, picture weight, buttons, captions, credits, headings, nav labels, nesting, stand-in text, progress bars, tabs, units)'],
   audit: [['caption', 'card-layout', 'col-edge', 'effect-repeat', 'nesting', 'placeholder', 'pricing-tiers', 'proximity', 'sample-label'], 'the page audit (captions, card layouts, column edges, repeated effects, nesting, stand-in text, price tiers, spacing)'],
-  more: [['action-count', 'button-styles', 'copy-length', 'fact-agree', 'fold-action', 'grounds', 'links', 'one-screen', 'photo-print', 'product-shown', 'split-align'], 'the page-wide reads (the main action, buttons, copy length, facts, the first fold, grounds, links, prints on photographs, the product shown, split alignment)'],
+  more: [['action-count', 'button-styles', 'copy-length', 'fact-agree', 'grounds', 'links', 'photo-print', 'product-shown', 'split-align'], 'the page-wide reads (the main action, buttons, copy length, facts, grounds, links, prints on photographs, the product shown, split alignment)'],
 };
 function lose(errors, name, e, msg) {
   const why = msg ?? (e && e.message) ?? String(e);
@@ -10189,7 +9609,7 @@ function groupSame(F) {
   }
   for (const g of firsts.values()) if (g.more.length) g.f.msg += ` (and ${g.more.length} more like it: ${g.more.slice(0, 4).map((x) => (x.text ? `"${x.text.slice(0, 24)}"` : x.sel.split(' > ').pop())).join(', ')}${g.more.length > 4 ? ', ...' : ''})`;
 }
-const ORDER = ['assets', 'shader-lint', 'gl-fallback', 'empty-visual', 'hero-fill', 'flush', 'placeholder', 'sample-label', 'caption', 'credit-wall', 'nav', 'nav-covers', 'spill', 'off-viewport', 'fold-card', 'hover-spill', 'overlap-text', 'row-gap', 'cut-text', 'fold-cut', 'marquee', 'scroll-linked', 'scroll-reveal', 'pinned', 'loop-pause', 'reduced-motion', 'webgl', 'no-visual', 'text-only', 'card-visual', 'hidden-visual', 'card-family', 'card-layout', 'nesting', 'effect-repeat', 'ui-fit', 'ui-centre', 'dark-ground', 'button-styles', 'button-shape', 'same-action', 'button-picture', 'cta', 'pricing-tiers', 'copy-headline', 'copy-fact', 'copy-headings', 'copy-buttons', 'copy-actions', 'heading-scale', 'stagger', 'top-stagger', 'off-grid', 'col-edge', 'right-edge', 'centre-axis', 'tilt', 'contrast', 'text-contrast', 'body-size', 'busy-ground', 'section-gaps', 'proximity', 'hole', 'links', 'forms', 'photo-upscale', 'photo-set', 'photo-credit', 'nav-family', 'nav-labels', 'link-styles', 'heading-align', 'label-centre', 'fake-button', 'stranded-action', 'orphan', 'unit-break', 'tab-wrap', 'effects-fit', 'fade-cut', 'photo-weight', 'copy-length', 'nav-current', 'progress-bar', 'photo-repeat', 'button-contrast', 'photo-print', 'grounds', 'split-align', 'fact-agree', 'fold-action', 'action-count', 'one-screen', 'hover', 'product-shown', 'same-object', 'font-load'];
+const ORDER = ['assets', 'shader-lint', 'gl-fallback', 'empty-visual', 'flush', 'placeholder', 'sample-label', 'caption', 'credit-wall', 'nav', 'nav-covers', 'spill', 'off-viewport', 'fold-card', 'hover-spill', 'overlap-text', 'row-gap', 'cut-text', 'fold-cut', 'marquee', 'scroll-linked', 'scroll-reveal', 'pinned', 'loop-pause', 'reduced-motion', 'webgl', 'no-visual', 'text-only', 'card-visual', 'hidden-visual', 'card-family', 'card-layout', 'nesting', 'effect-repeat', 'ui-fit', 'ui-centre', 'dark-ground', 'button-styles', 'button-shape', 'same-action', 'button-picture', 'cta', 'pricing-tiers', 'copy-headline', 'copy-fact', 'copy-headings', 'copy-buttons', 'copy-actions', 'heading-scale', 'stagger', 'top-stagger', 'off-grid', 'col-edge', 'right-edge', 'centre-axis', 'tilt', 'contrast', 'text-contrast', 'body-size', 'busy-ground', 'section-gaps', 'proximity', 'hole', 'links', 'forms', 'photo-upscale', 'photo-set', 'photo-credit', 'nav-family', 'nav-labels', 'link-styles', 'heading-align', 'label-centre', 'fake-button', 'stranded-action', 'orphan', 'unit-break', 'tab-wrap', 'effects-fit', 'fade-cut', 'photo-weight', 'copy-length', 'nav-current', 'progress-bar', 'photo-repeat', 'button-contrast', 'photo-print', 'grounds', 'split-align', 'fact-agree', 'action-count', 'hover', 'product-shown', 'same-object', 'font-load'];
 ORDER.splice(ORDER.indexOf('reduced-motion') + 1, 0, 'hidden-content');
 ORDER.splice(ORDER.indexOf('hover') + 1, 0, 'hover-move');
 ORDER.splice(ORDER.indexOf('overlap-text') + 1, 0, 'collide', 'tap-size');
@@ -10212,8 +9632,6 @@ const sameFault = (f, L) => {
   // one cause, one finding: effects-fit already tells the WebGL, the shader code and the effect parts on a no-effect page
   if (f.check === 'effect-kind' && /contexts live at once/.test(f.msg) && L.some((g) => g.check === 'webgl')) return true; // (the host's webgl FAIL tells it)
   if (f.check === 'effect-kind') return /WebGL context|shader code|shader source|effect parts/.test(f.msg) && L.some((g) => g.check === 'effects-fit');
-  // a section tile showing two sections that hero-screen, section-height or one-section already tells on that section
-  if (f.check === 'section-tile') return tilesMod.dupOf(f, L);
   return false;
 };
 async function runWidth(cdp, helper, { w: width, h }, first) {
@@ -10335,8 +9753,6 @@ async function runWidth(cdp, helper, { w: width, h }, first) {
     // the first screen shows the hero alone; numbers kept with their units, rows of tabs, figures, credits, notes and
     // captions, printed stand-in addresses, forms three boxes deep (read at the top of the page)
     TM('audit');
-    const HF = await safe('hero-fill', () => tab.eval('window.__cc.heroFill()'));
-    if (HF) later.push({ check: 'hero-fill', sev: 'FAIL', id: HF.id, sel: HF.sel, text: HF.text, msg: `the next section shows on the first screen: it starts at ${HF.top}px on a ${HF.vh}px screen (the hero ends at ${HF.heroBottom}px)`, doc: HF.doc });
     const EX = await safe('extras', () => tab.eval('window.__cc.extras()', 60000));
     if (EX) extrasFindings(EX, PG, AU, first, later, width);
     // a tablet's bar with only the wordmark and a menu button, its main action shut in the menu
@@ -10847,7 +10263,7 @@ async function runWidth(cdp, helper, { w: width, h }, first) {
     }
     const heldSecs = new Set(held.map((H) => H.sec));
     // a dealt statement moment's own section (one large statement in its screen, sections.md) has the air of its design on
-    // both sides: its gaps are left out, as empty-area and T-fill read the moment's host as filled
+    // both sides: its gaps are left out, as empty-area reads the moment's host as filled
     // (the moments that fit a statement: assets/moments/index.json "fits")
     const stmtIds = (() => { try { return (JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'moments', 'index.json'), 'utf8')).moments || []).filter((m) => (m.fits || []).includes('statement')).map((m) => m.id); } catch { return []; } })();
     const stmt = new Set((await safe('stmt', () => tab.eval(`window.__cc.stmtSecs(${JSON.stringify(stmtIds)})`))) || []);
@@ -11185,7 +10601,7 @@ async function runWidth(cdp, helper, { w: width, h }, first) {
     // a fault inside a scroll-linked animation is caught mid-way: a WARN (the animation is the FAIL, told on its own);
     // with --quick, the same for anything in a held section or a scroll scene, whose motion was not checked
     // (what does not depend on where a moving part was caught keeps its severity: sizes, words, links, pictures, loops)
-    const told = new Set(['placeholder', 'sample-label', 'caption', 'effect-repeat', 'card-layout', 'nesting', 'pricing-tiers', 'col-edge', 'text-contrast', 'body-size', 'text-only', 'scroll-linked', 'scroll-reveal', 'pinned', 'no-visual', 'assets', 'heading-scale', 'copy-headline', 'copy-fact', 'copy-headings', 'copy-buttons', 'copy-actions', 'nav-labels', 'links', 'forms', 'font-load', 'cta', 'photo-upscale', 'photo-set', 'photo-credit', 'button-picture', 'loop-pause', 'webgl', 'marquee', 'hole', 'card-visual', 'hidden-visual', 'card-family', 'link-styles', 'heading-align', 'hero-fill', 'shader-lint', 'gl-fallback', 'credit-wall', 'unit-break', 'tab-wrap', 'flush', 'photo-weight', 'copy-length', 'nav-current', 'progress-bar', 'photo-repeat', 'photo-print', 'grounds', 'split-align', 'fact-agree', 'fold-action', 'action-count', 'one-screen', 'hover', 'product-shown', 'same-object']);
+    const told = new Set(['placeholder', 'sample-label', 'caption', 'effect-repeat', 'card-layout', 'nesting', 'pricing-tiers', 'col-edge', 'text-contrast', 'body-size', 'text-only', 'scroll-linked', 'scroll-reveal', 'pinned', 'no-visual', 'assets', 'heading-scale', 'copy-headline', 'copy-fact', 'copy-headings', 'copy-buttons', 'copy-actions', 'nav-labels', 'links', 'forms', 'font-load', 'cta', 'photo-upscale', 'photo-set', 'photo-credit', 'button-picture', 'loop-pause', 'webgl', 'marquee', 'hole', 'card-visual', 'hidden-visual', 'card-family', 'link-styles', 'heading-align', 'shader-lint', 'gl-fallback', 'credit-wall', 'unit-break', 'tab-wrap', 'flush', 'photo-weight', 'copy-length', 'nav-current', 'progress-bar', 'photo-repeat', 'photo-print', 'grounds', 'split-align', 'fact-agree', 'action-count', 'hover', 'product-shown', 'same-object']);
     for (const M of MODULES) for (const c of M.checks) told.add(c.id);
     const ids = F.map((f) => (told.has(f.check) ? 0 : f.id || 0));
     const inside = (await safe('inside', () => tab.eval(`window.__cc.insideMoving(${JSON.stringify(ids)})`))) || [];
@@ -11228,9 +10644,6 @@ async function sweepWidth(cdp, w) {
     const m = await tab.eval('window.__cc.measure(0)', 120000);
     vw = m.vw; vh = m.vh; shot = await tab.shot();
     takePage(errors, m.errors);
-    // hero-fill at this width too (the readers' tablet is 768x1024: a hero that ends short shows the next heading)
-    const hf = await tab.eval('window.__cc.heroFill()', 30000).catch(() => null);
-    if (hf) F.push({ check: 'hero-fill', sev: 'FAIL', id: hf.id, sel: hf.sel, text: hf.text, rects: [{ left: 0, top: hf.top, width: vw, height: Math.max(4, vh - hf.top) }], msg: `the next section shows on the first screen: it starts at ${hf.top}px on a ${hf.vh}px screen (the hero ends at ${hf.heroBottom}px)` });
     // a part caught mid-move (a card travelling between columns in a loop) is no spill: measured again 0.9 s later,
     // only what stays where it was is told
     await sleep(900);
@@ -11410,8 +10823,6 @@ try {
         openTab: (o = {}) => Tab.open(cdp, { width: w.w, height: ph, mobile: mob, ...o }), loadLib: (tab) => tab.eval(`(${lib.toString()})()`), crop: (shot, f, name) => cropTo(helper, shot, f, w.w, ph, name), log: (...a) => { if (process.env.CC_TIMING) console.error(`  [${w.w}] ${M.id}:`, ...a); } };
       if (M.when ? !M.when(pctx) : i !== 0) continue;
       let got = (await pctx.safe(M.id, () => M.run(pctx))) || [];
-      // a hero taller or shorter than the screen (SR-1 T1) is the fault: its rows past the content line (T4) follow from it
-      if (got.some((f) => f.check === 'hero-screen' && f.rule === 'SR-1 T1')) got = got.filter((f) => !(f.check === 'hero-screen' && f.rule === 'SR-1 T4'));
       r.findings.push(...got.map(clean));
     }
     // a phone over a slow mobile line: once, at the first phone width (skipped with --quick or --no-slow)

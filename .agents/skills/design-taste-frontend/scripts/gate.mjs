@@ -38,9 +38,7 @@
   dev server), on the page as the browser built it (consistency.mjs saves it as rendered.html); copy-lint's ids (copy-slop-word,
   copy-virtue, ...; the checker's copy-headline, copy-fact and the rest are its own); its FAILs
   block (the old slop words, stock phrases, residue, a device used as a tic), its WARNs do not. A file whose text is a
-  kit file's, wherever it sits, is the kit's and is skipped. The two checkers' ids for the
-  same fault on the same section (section-height / screen-height / screen-short, one-section / neighbour) are one
-  finding. WARNs never block, except two the checker WARNs and the gate holds as FAILs: hero-enter (the hero does not
+  kit file's, wherever it sits, is the kit's and is skipped. WARNs never block, except two the checker WARNs and the gate holds as FAILs: hero-enter (the hero does not
   enter on load) and moment-none (the page deals no moment).
   Only a local page is checked: a file, or a URL on localhost, 127.0.0.1, [::1], *.localhost or *.test.
 
@@ -470,10 +468,8 @@ const errLine = t => { const l = String(t || '').split('\n').map(x => x.trim()).
 const LAYOUT_FIX = {
   'bleed-one-side': 'bleed the visual to both edges or keep it on the .wrap lines', spill: 'keep it inside the .wrap; nothing past the right edge',
   'edge-left': 'start it on the .wrap left line', 'edge-right': 'end it on the .wrap right line', 'one-sided': 'let the row reach both .wrap edges',
-  lines: 'put the block on the .wrap lines or the grid columns', 'screen-short': 'make the section one full screen (--h: 1, layout-v4.md section 2)',
-  'screen-height': 'make the section exactly one or two screens (--h: 1 or 2)', sparse: 'fill the section or make it a screen shorter',
-  neighbour: "keep the next section's heading and picture out of this screen", 'neighbour-ground': 'end the ground with the section',
-  'hero-fold': 'the hero fills the first screen alone, its button inside it', 'hero-maxchars': 'shorten the h1 or give the hero room for the longest headline',
+  lines: 'put the block on the .wrap lines or the grid columns',
+  'hero-start': 'keep the hero below the fixed header', 'hero-maxchars': 'shorten the h1 or give the hero room for the longest headline',
   'hero-lines': "the check fills the h1 to this hero's maxChars, not your own: take the next type pairing the deal printed (start.mjs); when the h1 is final and fits, waive it (target: section.hero h1)", 'overflow-x': 'remove what scrolls sideways', container: 'put the content in one .wrap',
 };
 
@@ -527,25 +523,7 @@ function merge(list) {
   }
   return [...m.values()];
 }
-// the two checkers name one fault of one section twice: one finding, one waiver
-const FAMILY = { 'section-height': 'height', 'screen-height': 'height', 'screen-short': 'height', 'one-section': 'neighbour', neighbour: 'neighbour' };
-const sectionId = w => (String(w).split('"')[0].match(/#([\w-]+)/) || [])[1];
-function mergeFamilies(list) {
-  const out = [], by = new Map();
-  for (const f of list) {
-    const fam = FAMILY[f.check], id = fam && sectionId(f.where), k = id ? fam + '#' + id : null;
-    const g = k && by.get(k);
-    if (g) {
-      if (!g.ids.includes(f.check)) g.ids.push(f.check);
-      if (!g.wheres.includes(f.where)) g.wheres.push(f.where);
-      for (const w of f.widths || []) if (!g.widths.includes(w)) g.widths.push(w);
-      continue;
-    }
-    const n = { ...f, ids: [f.check], wheres: [f.where], widths: [...(f.widths || [])] };
-    out.push(n); if (k) by.set(k, n);
-  }
-  return out;
-}
+
 
 // ---------------------------------------------------------------- waivers: one finding each
 function applyWaivers(fails, file) {
@@ -769,7 +747,7 @@ else if (state.fp === FP && state.found && Array.isArray(state.found.crashed) &&
     const stat = staticChecks(P.file, html, projDir, files);
     const b = await browserChecks(target, projDir, opts, gateDir);
     const c = copyChecks(P, kind, html, path.join(gateDir, 'consistency', 'rendered.html'));
-    found = { fails: mergeFamilies(merge([...stat, ...b.fails, ...c.fails])), warns: merge([...b.warns, ...c.warns]), crashed: [...c.crashed, ...b.crashed], seconds: b.seconds };
+    found = { fails: merge([...stat, ...b.fails, ...c.fails]), warns: merge([...b.warns, ...c.warns]), crashed: [...c.crashed, ...b.crashed], seconds: b.seconds };
   } catch (e) {
     for (const c of children) killTree(c);
     found = { fails: [], warns: [], crashed: ['the gate itself failed: ' + e.message], seconds: {} };

@@ -68,7 +68,7 @@ is the reference example: the kit's own `.g2 .grid:last-child` override only
 applies at ≥1024px, so the project override stays phone-scoped instead of being
 inert on desktop.
 
-The `.g2` two-screen sections (hero + categories): the kit's `.fill` image column collapses at phone/tablet (`flex: 1 1 0`). The page overrides it in `app/globals.css` with `main > section.g2.section` specificity — keep the specificity at the `main > section.g2.section` level, not the kit's bare selector.
+The `.g2` two-group sections (hero + categories): the kit's `.fill` image column collapses at phone/tablet (`flex: 1 1 0`). The page overrides it in `app/globals.css` with `main > section.g2.section` specificity — keep the specificity at the `main > section.g2.section` level, not the kit's bare selector.
 
 Empty categories (no live tours in the module) use plain `.cat-col` / `.cat-photo` wrappers, NOT `.span-6` wrappers — `.span-6` puts the empty column inside the card family and triggers the empty-area gate finding. Note that `.cat-photo` is an existing class with an existing meaning on /tours — grep for a class name before reusing it; an invented class in the stylesheet must not shadow or collide with one.
 
@@ -80,7 +80,7 @@ Cards keep `.fill` + `.tour-card__photo` so the card visual reads as a real phot
 
 The stand-in photo variants in public/assets/photos/ are named "-500"/"-960" but
 are not really 500/960px — a "-500" file can be ~390x292. A cell stretched taller
-than the source (e.g. a phone photo filled to 100% of a two-screen split) fails
+than the source (e.g. a phone photo stretched taller than its source, e.g. a large fill inside a two-group split) fails
 photo-upscale. Either drop the srcSet for that image and use the full-size file,
 or stop stretching the cell taller than the source supports. Inline the cell
 rule last in globals.css so it wins over the kit's 360px phone cap.

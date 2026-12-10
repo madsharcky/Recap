@@ -60,8 +60,7 @@ node <skill>/scripts/gate.mjs --start index.html --kind <kind> --category "<what
     copy-lint's ids; the checker's copy-headline, copy-fact and the rest are its own. No browser: under
     a second.
 
-  A file whose text is a kit file's is the kit's, wherever it sits. The two checkers' ids for one fault of
-  one section (section-height / screen-height / screen-short, one-section / neighbour) are one finding.
+  A file whose text is a kit file's is the kit's, wherever it sits.
   A full run takes a few minutes on a CPU Chrome.
 - **WARNs never block,** but for two house rules the checker only WARNs and the gate holds as FAILs:
   `hero-enter` (the hero has no `data-enter`, or the head line that sets `html.m-enter` is missing) and
@@ -69,7 +68,7 @@ node <skill>/scripts/gate.mjs --start index.html --kind <kind> --category "<what
 - **Waivers.** A FAIL you judge false goes in `.taste-skill/waivers.json`:
 
   ```json
-  [{ "check": "one-section", "target": "section#visit", "reason": "the hours list is one screen at 390; the check counts the phone bar" }]
+  [{ "check": "split-pair", "target": "section#visit", "reason": "the two columns are intentionally different widths at 390; the check counts the phone bar" }]
   ```
 
   `check` is the finding's id, `target` a part of where it is (3+ characters, or the whole of a short

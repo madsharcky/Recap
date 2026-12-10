@@ -1,5 +1,13 @@
 # Big scenes
 
+> **Layout doctrine (changed 2026-12): sections size to their content.** No section is required
+> to fill the screen, no section is required to be exactly one or two screens, and `--h` / `--hm`
+> no longer exist. Where this document still says a section is one or two screens, or carries
+> `--h: 1`/`--h: 2`, or shows a `.g2` wrapper for two screens, treat that sentence as historical and
+> take the content, copy and visual as given; the two-group `.g2` layout remains for a section
+> that wants its parts split in two. The gate no longer fails a section for its height.
+
+
 The one stretch of a tech page where the whole screen becomes a scene, driven by the scroll. Each is
 a folder in `assets/scenes/<id>/` (`scene.js`, `scene.css`, `meta.json`, `demo.html`); `index.json`
 lists them, `lib.js` is the held stage they share, `scenes.js` loads them, `print.js` mounts an
@@ -21,9 +29,9 @@ object render for the two object scenes.
   `.taste-skill/scenes-history.json` (the command is in `effects-usage.md`). Name the scene and its
   section in the plan. A big scene is the page's one effect: no shader ground, no WebGL part beside
   it.
-- **The hero holds one screen at rest,** so a scene is dealt as the hero only when its `restH` is 1.
-  A scene whose `restH` is 2 (today all three hero scenes) goes below the hero only, as a
-  two-screen section (`--h: 2`) whose heading is an h2; the hero is then dealt as usual.
+- **The hero is sized to its content at rest,** so a scene is dealt as the hero only when its `restH` is 1.
+  A scene whose `restH` is 2 (today all three hero scenes) goes below the hero only, as a section
+  with its heading an h2; the hero is then dealt as usual.
 - **The two object scenes** (`fixed-hero-object`, `object-through-giant-type`) draw a WebGL render
   of an object of the client's own trade (a deck of cards for a card-game engine, a globe for an
   edge network); never an object of another trade, never a cup on a cafe.
@@ -79,13 +87,13 @@ The section is a direct child of `main`. `<html data-scenes-ready>` says it is m
 
 ### Its height (rule 3)
 
-The scene's section stays in the page rhythm like every other: exactly one or two screens, its
-words under the nav. Live it is (hold + 1) screens; `lib.js` and every scene default `hold` to 1,
-so the live section is two screens (1800px at 1440x900). At rest (a phone, reduced motion, no
-script) `scenes.css` keeps the section's `--h` and padding as a minimum height, so give it `--h` =
-the scene's `restH` (the table above) and write no page CSS for it: a fixed height would cut the
-composition and run it over the next section. Never hide a scene from the check with
-`data-screen="free"`. Look at the 390 shot: a rest composition that fills under half its screen
+The scene's section is the one deliberate full-screen moment on the page (the exception to
+content-sizing): set `--h` to the scene's `restH` (the table above) and write no page CSS for it.
+Live it is (hold + 1) screens; `lib.js` and every scene default `hold` to 1, so the live section
+is two screens (1800px at 1440x900). At rest `scenes.css` keeps the section's `--h` and padding as
+a minimum height, so a scene that is short still fills its rest height and never runs over the
+next section. A scene deliberately taller than its composition (a text-only scene) must not be
+forced taller than its content does. Never hide a scene from the check. Look at the 390 shot: a rest composition that fills under half its screen
 reads empty (rule 2).
 
 ## Rules
