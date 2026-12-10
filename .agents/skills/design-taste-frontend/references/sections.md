@@ -1,5 +1,13 @@
 # Sections
 
+> **Layout doctrine (changed 2026-12): sections size to their content.** No section is required
+> to fill the screen, no section is required to be exactly one or two screens, and `--h` / `--hm`
+> no longer exist. Where this document still says a section is one or two screens, or carries
+> `--h: 1`/`--h: 2`, or shows a `.g2` wrapper for two screens, treat that sentence as historical and
+> take the content, copy and visual as given; the two-group `.g2` layout remains for a section
+> that wants its parts split in two. The gate no longer fails a section for its height.
+
+
 A page is built from its kind's plan; a deal changes the parts a template would fix. Every id has a
 recipe in `sections-library.md`. The kind and what it may carry: `SKILL.md` sections 1 to 3 and
 `effects-usage.md`. Heights and edges: `layout-v4.md`.

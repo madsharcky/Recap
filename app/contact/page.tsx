@@ -114,7 +114,7 @@ export default function Contact() {
       </section>
 
       {/* the FAQ — the pre-booking questions */}
-      <section className="section" id="faq" data-faq="" style={{ "--h": 2 } as CSSProperties} aria-labelledby="faq-h">
+      <section className="section" id="faq" data-faq="" aria-labelledby="faq-h">
         <div className="wrap">
           <div className="section-head">
             <h2 id="faq-h">{c.faqHeading}</h2>

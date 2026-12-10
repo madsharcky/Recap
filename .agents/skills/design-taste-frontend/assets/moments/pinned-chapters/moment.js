@@ -23,8 +23,8 @@
       </div>
     </section>
 
-  The stage holds for one screen of scroll, so the live section is exactly two screens (layout-v4.md);
-  with 2 to 4 steps each step gets a quarter to a half of a screen of scroll.
+  The stage holds for one screen of scroll, so the live section is a live scroll scene sized by its steps
+  (layout-v4.md); with 2 to 4 steps each step gets a quarter to a half of a screen of scroll.
 */
 export default function (root, opts, lib) {
   const steps = [...root.querySelectorAll('.mo-pc__step')];

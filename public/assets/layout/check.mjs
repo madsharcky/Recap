@@ -9,8 +9,8 @@
   --shots writes, per size, the first screen (first-<w>.png) and every section framed as the check
   frames it (screen-<w>-<n>.png): the shot a reviewer takes of one section, to look at.
   Then, once per size, it lengthens the hero's h1 to its type's longest headline (heroes.json
-  h1.maxChars, with words from the lead) and checks again: the hero must still be one screen
-  (hero-maxchars) and the h1 within its lines at 1440 and 390 (hero-lines). On a page in a language that
+  h1.maxChars, with words from the lead) and checks again: the h1 within its lines at 1440 and 390
+  (hero-lines) and the page not scrolling sideways (hero-maxchars). On a page in a language that
   builds long compounds (lang de, nl, da, sv, nb, nn, no, fi) the added words start with one
   (Wochenendöffnungszeiten), which must break inside the column. --no-stress skips it.
   A file (or its folder, for index.html) is served from its folder over http on 127.0.0.1 (5770-5779),
@@ -166,7 +166,6 @@ try {
           const again = await ev(src + '\n;window.lyCheck()');
           const lines = again.hero?.h1?.lines ?? 0, allowed = W >= 1400 ? h.h1.lines[0] : W <= 420 ? h.h1.lines[1] : null;
           res.stress = { hero: id, maxChars: h.h1.maxChars, chars: st.chars, lines, height: again.hero?.height };
-          for (const f of again.findings.filter(f => f.rule === 'hero-fold')) res.findings.push({ rule: 'hero-maxchars', where: f.where, detail: `with a ${st.chars}-character h1 (heroes.json maxChars): ${f.detail}` });
           if (allowed && lines > allowed) res.findings.push({ rule: 'hero-lines', where: 'section.hero h1', detail: `the check fills the h1 to ${st.chars} characters (this hero's maxChars in heroes.json), not the page's own: it takes ${lines} lines at ${W}, ${allowed} at most` });
           if (await ev('document.documentElement.scrollWidth > document.documentElement.clientWidth')) res.findings.push({ rule: 'hero-maxchars', where: 'page', detail: `with a ${st.chars}-character h1 the page scrolls sideways` });
         }
@@ -186,7 +185,7 @@ try {
 
 if (opt('json')) console.log(JSON.stringify(report, null, 1));
 else for (const r of report) {
-  console.log(`\n${r.size}  lines x ${r.L} and ${r.R}, nav ${r.nav}px, one screen ${r.screen}px`);
+  console.log(`\n${r.size}  lines x ${r.L} and ${r.R}, nav ${r.nav}px`);
   if (r.hero) { const h = r.hero, b = v => v ? `${v.w}x${v.h} at ${v.x},${v.y}` : '-';
     console.log(`  hero ${h.height} tall; h1 ${h.h1 ? `${h.h1.size}px/${h.h1.leading}, ${h.h1.lines} lines, ${b(h.h1)}` : '-'}; lead ${h.lead ? `${h.lead.size}/${h.lead.lineHeight}, ${h.lead.lines} lines, ${h.lead.w} wide` : '-'}; buttons ${h.buttons ? `${h.buttons.n} x ${h.buttons.h}` : '-'}; visual ${b(h.visual)}`); }
   if (r.stress) console.log(`  stress: ${r.stress.hero} h1 at ${r.stress.chars} of ${r.stress.maxChars} characters takes ${r.stress.lines} lines, hero ${r.stress.height} tall`);

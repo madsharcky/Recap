@@ -16,20 +16,8 @@
     spill                    a block runs past L or R without reaching the viewport edge.
     one-sided                a section's visuals stop short of R (or of L) while the text holds the other
                              line, and the composition is not centred.
-    screen-short             a section is shorter than one screen (the fixed header lies over its top).
-    screen-height            a section is not exactly one or two screens tall (at 1280 and wider, and on a
-                             phone; from 640 to 1279 a section may grow, but never past two screens). A live
-                             photo-chapters section (.is-live) is a whole number of screens, up to four.
-    sparse                   a section's content fills under 50% of it (the aim is 55%); a dealt statement
-                             moment's own section (.statement holding a data-moment, or any section holding word-highlight) is type by design.
-    neighbour                with a section framed as the judge frames it (its top at the top of the
-                             screen, and again one screen down when it is two screens tall), ink of
-                             another section shows.
-    neighbour-ground         ... or another section's own ground (a colour band) shows.
-    hero-fold                the hero does not fill the first screen, runs past it (taller than one
-                             screen), or the next section shows on it.
   Elements inside a visual (cards, frames, panels, stages, UI fragments, a collage) are not page edges.
-  data-edge-free on an element skips it; data-screen="free" on a section skips the screen rules.
+  data-edge-free on an element skips it.
 */
 window.lyCheck = function lyCheck(opts = {}) {
   const tol = opts.tol ?? 1.5;
@@ -150,8 +138,6 @@ window.lyCheck = function lyCheck(opts = {}) {
   /* screens */
   const navPos = navEl ? getComputedStyle(navEl).position : 'static';
   const navH = navEl && (navPos === 'sticky' || navPos === 'fixed') ? navEl.getBoundingClientRect().height : 0;
-  // one screen is the whole viewport: the header is fixed over the top of every section (system.css)
-  const screen = navPos === 'fixed' ? vh : Math.min(vh - navH, 1200);
   const secs = [...document.querySelectorAll('main > section, main > div.section')].filter(shown);
   // a picture's own frame (role=img, a figure) is content too, so a framed visual counts at its full size
   const INK = 'h1, h2, h3, h4, p, li, dt, dd, blockquote, img, video, canvas, svg, .btn, .card, .frame, .panel, .tile, .hero__media, .hero__art, .hero__stage, .hero__window, .ly-piece, hr, .ly-rule, table, figure, [role="img"]';
@@ -173,66 +159,16 @@ window.lyCheck = function lyCheck(opts = {}) {
     const r = doc(s.getBoundingClientRect());
     const ink = inkOf(s);
     const cTop = ink.length ? Math.min(...ink.map(i => i.top)) : r.top, cBot = ink.length ? Math.max(...ink.map(i => i.bottom)) : r.bottom;
-    // a live photo-chapters section is (hold + 1) screens by design, three or four (moments.md): whole screens, up to four
-    const chapters = s.matches('[data-moment="photo-chapters"].is-live') || !!s.querySelector('[data-moment="photo-chapters"].is-live');
-    // a dealt statement moment's own section (one statement alone in its screen, sections.md) is type on its ground by
-    // design, as the checker reads it: never sparse
-    const stmt = (s.matches('.statement, [class*="section--statement"], [data-statement]') && (s.matches('[data-moment]') || !!s.querySelector('[data-moment]')))
-      || s.matches('[data-moment="word-highlight"]') || !!s.querySelector('[data-moment="word-highlight"]');
-    return { el: s, r, ink, cTop, cBot, bg: bgOf(s), free: s.matches('[data-screen="free"]'), most: chapters ? 4 : 2, stmt };
+    return { el: s, r, ink, cTop, cBot, bg: bgOf(s) };
   });
-  const pageBg = getComputedStyle(document.body).backgroundColor;
-  const footer = document.querySelector('body > footer, footer.footer');
   info.forEach((s, i) => {
-    const h = s.r.bottom - s.r.top;
-    if (!s.free && h < screen - tol) add('screen-short', name(s.el), `${Math.round(h)}px tall; one screen under the nav is ${Math.round(screen)}px`);
-    // a phone section is at least its screens and grows with what it holds (system.css): taller than a screen and
-    // filled by its content (0.7 of it or more, the rest is its padding) it is not off its count; one that grows
-    // past two screens still is (--hm: 2 and two groups, or less content)
-    const grown = vw < 640 && h > screen + tol && h <= 2 * screen + tol && (s.cBot - s.cTop) / h >= 0.7;
-    // a live photo-chapters section is sized in whole viewports by its own CSS, whatever the nav, so it is counted in
-    // viewports too (under a sticky nav a screen is the viewport less the nav)
-    const u = s.most > 2 ? vh : screen;
-    const exact = (vw >= 1280 || vw < 640) && !grown, off = Math.min(...Array.from({ length: s.most }, (_, k) => Math.abs(h - (k + 1) * u)));
-    if (!s.free && i > 0 && ((exact && off > tol) || h > s.most * u + tol)) add('screen-height', name(s.el), `${Math.round(h)}px, ${(h / u).toFixed(2)} screens; ${s.most > 2 ? 'a live photo-chapters section is a whole number of screens, four at most' : `a section is exactly one or two (--h)${vw < 640 ? ', or on a phone at least one that its content fills' : ''}`}`);
-    if (!s.free && !s.stmt && i > 0 && s.ink.length && (s.cBot - s.cTop) / h < 0.5) add('sparse', name(s.el), `its content fills ${Math.round(100 * (s.cBot - s.cTop) / h)}% of its screen; merge it or give it its visual (0.55 is the aim)`);
-    const ch = s.cBot - s.cTop;
-    // frame the section as the judge does: its top at the top of the screen (the hero at scroll 0), and a
-    // second frame one screen down when it is two screens tall; with a header that is not fixed, its top
-    // under the nav
+    // the scroll position a reviewer's shot of the section starts at (the hero at scroll 0)
     const y0 = i === 0 ? 0 : (navPos === 'fixed' ? s.r.top : s.r.top - navH);
     s.frame = Math.max(0, Math.round(y0));
-    const ys = [y0]; if (h > screen * 1.5 && i > 0) ys.push(y0 + screen);
-    for (const y of ys) {
-    const top = y + navH, bot = y + vh;
-    info.forEach((o, j) => {
-      if (j === i) return;
-      const hit = o.ink.filter(k => k.bottom > top + 2 && k.top < bot - 2);
-      if (hit.length) {
-        const px = Math.max(...hit.map(k => Math.min(k.bottom, bot) - Math.max(k.top, top)));
-        add('neighbour', name(s.el), `framed, ${Math.round(px)}px of ${name(o.el)} shows`);
-      } else if (o.bg && o.bg !== s.bg && o.bg !== pageBg && o.r.bottom > top + 2 && o.r.top < bot - 2) {
-        const px = Math.min(o.r.bottom, bot) - Math.max(o.r.top, top);
-        add('neighbour-ground', name(s.el), `framed, ${Math.round(px)}px of ${name(o.el)}'s ground shows`);
-      }
-    });
-    if (footer && !s.free) {
-      const fr = doc(footer.getBoundingClientRect());
-      if (fr.top < bot - 2 && fr.bottom > top) add('neighbour', name(s.el), `framed, ${Math.round(Math.min(fr.bottom, bot) - Math.max(fr.top, top))}px of the footer shows`);
-    }
-    }
   });
   if (info.length) {
     const hero = info[0];
-    if (hero.r.top > navH + tol + (navPos === 'static' && navEl ? navEl.getBoundingClientRect().height : 0)) add('hero-fold', name(hero.el), `starts at y ${Math.round(hero.r.top)}, not under the nav`);
-    if (hero.r.bottom < vh - tol) add('hero-fold', name(hero.el), `ends at y ${Math.round(hero.r.bottom)}, above the fold (${vh})`);
-    // taller than one screen: a long h1 or lead pushed it past the fold (test heroes ran 1.2 to 1.38 screens)
-    if (hero.r.bottom > vh + tol) add('hero-fold', name(hero.el), `ends at y ${Math.round(hero.r.bottom)}, past the fold (${vh}): ${((hero.r.bottom - hero.r.top) / screen).toFixed(2)} screens tall`);
-    const next = info[1];
-    if (next) {
-      const hit = next.ink.filter(k => k.top < vh - 2);
-      if (hit.length) add('hero-fold', name(next.el), `shows on the first screen from y ${Math.round(Math.min(...hit.map(k => k.top)))}`);
-    }
+    if (hero.r.top > navH + tol + (navPos === 'static' && navEl ? navEl.getBoundingClientRect().height : 0)) add('hero-start', name(hero.el), `starts at y ${Math.round(hero.r.top)}, not under the nav`);
   }
   /* the hero's numbers (heroes.json "at1440" / "at390"), measured, not read from the CSS */
   let hero = null;
@@ -262,7 +198,7 @@ window.lyCheck = function lyCheck(opts = {}) {
     };
   }
   return {
-    vw, vh, L: R1(L), R: R1(R), nav: Math.round(navH), screen: Math.round(screen), hero,
+    vw, vh, L: R1(L), R: R1(R), nav: Math.round(navH), hero,
     sections: info.map(s => ({ where: name(s.el), top: Math.round(s.r.top), height: Math.round(s.r.bottom - s.r.top), content: Math.round(s.cBot - s.cTop), frame: s.frame })),
     findings: out,
   };

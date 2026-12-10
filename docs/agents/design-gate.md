@@ -39,7 +39,36 @@ A backgrounded gate's completion notification is a report of that run, not a ver
 
 ## Non-kit layout gotchas (page-specific)
 
-The `.g2` two-screen sections (hero + categories): the kit's `.fill` image column collapses at phone/tablet (`flex: 1 1 0`). The page overrides it in `app/globals.css` with `main > section.g2.section` specificity — keep the specificity at the `main > section.g2.section` level, not the kit's bare selector.
+CSS overrides in `app/globals.css` can fail SILENTLY — two distinct ways this
+has bitten twice (footer fullscreen + dead phone FAQ heading, both in issue #132):
+
+1. **The bundle loads first.** `globals.css` is linked before the kit
+   stylesheets in `app/layout.tsx`, so at equal or lower specificity the kit's
+   unlayered rules win. A project rule like `.section-head { … }` is inert.
+   Give overrides selector prefixes that outrank the kit (e.g.
+   `main > section.g2.section`, `body > footer.closing`) — same pattern as the
+   statement override.
+2. **The selector must match the real markup tree.** `main > footer.closing`
+   matched nothing because the footer is a sibling of `<main>` (`<main id="top">`
+   then `<SiteFooter />` in `app/layout.tsx`) — a footer override written that
+   way is inert even with strong specificity.
+
+Always verify an override in the browser with `getComputedStyle` on the element
+(before/after the fix), not by reading the rule. A rule that looks like it
+applies while setting nothing is worse than no rule — check it by computed value.
+
+`npm run check:overrides` (wired into `npm test` and the pre-commit hook) is the
+static guard for exactly this class: it compares every globals.css rule against
+the kit rules that set the same property on the same last-compound class, and
+fails when the project rule loses the specificity fight — or targets a kit
+rule it can never match. Kit rules gated on `:has()`/`:not()`/`[data-*]`/nested
+`:is()` are skipped (unverifiable statically) — treat the skip count as expected
+coverage, not as a pass for those rules. The `.g2 .grid` rule (`max-width: 1023px`)
+is the reference example: the kit's own `.g2 .grid:last-child` override only
+applies at ≥1024px, so the project override stays phone-scoped instead of being
+inert on desktop.
+
+The `.g2` two-group sections (hero + categories): the kit's `.fill` image column collapses at phone/tablet (`flex: 1 1 0`). The page overrides it in `app/globals.css` with `main > section.g2.section` specificity — keep the specificity at the `main > section.g2.section` level, not the kit's bare selector.
 
 Empty categories (no live tours in the module) use plain `.cat-col` / `.cat-photo` wrappers, NOT `.span-6` wrappers — `.span-6` puts the empty column inside the card family and triggers the empty-area gate finding. Note that `.cat-photo` is an existing class with an existing meaning on /tours — grep for a class name before reusing it; an invented class in the stylesheet must not shadow or collide with one.
 
@@ -51,7 +80,7 @@ Cards keep `.fill` + `.tour-card__photo` so the card visual reads as a real phot
 
 The stand-in photo variants in public/assets/photos/ are named "-500"/"-960" but
 are not really 500/960px — a "-500" file can be ~390x292. A cell stretched taller
-than the source (e.g. a phone photo filled to 100% of a two-screen split) fails
+than the source (e.g. a phone photo stretched taller than its source, e.g. a large fill inside a two-group split) fails
 photo-upscale. Either drop the srcSet for that image and use the full-size file,
 or stop stretching the cell taller than the source supports. Inline the cell
 rule last in globals.css so it wins over the kit's 360px phone cap.

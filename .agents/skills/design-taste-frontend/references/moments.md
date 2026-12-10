@@ -1,5 +1,13 @@
 # Moments
 
+> **Layout doctrine (changed 2026-12): sections size to their content.** No section is required
+> to fill the screen, no section is required to be exactly one or two screens, and `--h` / `--hm`
+> no longer exist. Where this document still says a section is one or two screens, or carries
+> `--h: 1`/`--h: 2`, or shows a `.g2` wrapper for two screens, treat that sentence as historical and
+> take the content, copy and visual as given; the two-group `.g2` layout remains for a section
+> that wants its parts split in two. The gate no longer fails a section for its height.
+
+
 A moment is the award-site part of a page (house rule 8): the one place, or two, where a page does
 something a visitor remembers, in a section of its own; besides it the page has only the hero's
 entrance and the hover layer (`motion.md`, The rule). Each is a folder in `assets/moments/<id>/`
@@ -97,13 +105,13 @@ node <skill>/scripts/moments.mjs pick --page <kind> --count 1|2 --fits section,s
 | word-highlight | scroll · one statement | runs on a phone; reduced motion: the whole statement in ink |
 | giant-type-pass | scroll · one statement with a photograph of mid to dark tones (tech only) | the photograph stands in the letters, smaller type |
 | letters-assemble | scroll · one statement of 2-5 words, set very large: its letters fly into the line | the statement as written |
-| pinned-chapters | scroll · one feature section of 2-4 steps, two screens live | static rows (or each step with its visual under it) |
+| pinned-chapters | scroll · one feature section of 2-4 steps | static rows (or each step with its visual under it) |
 | window-parallax | retired · one wide photograph | the photograph stands in its frame |
 | marquee-row | scroll · a row of real words (trades, cities, formats; never logos: a logo never moves), with a pause button | the words in a wrapped row |
 | line-carries-colour | transition · a section on a new ground keeps it edge to edge; inside, an inset panel in the old ground (even gutter, card corners) is cleared by a line climbing from its foot; each block shows whole once the line has passed it | the section on its own ground, no panel, no line |
 | iris-opens | transition · a section on a new ground keeps it edge to edge; inside, an inset panel in the old ground (even gutter, card corners) opens a disc with a hairline accent ring; each block shows whole once the disc holds it | the section on its own ground, no panel, no ring |
 | picture-develops | transition · one large photograph with a clear subject, once, 1.6 s (look `film`): it comes up out of a faint grey print, darks first, then colour; the halftone look `print` is not dealt | the film look runs on a phone; reduced motion: the photograph stands |
-| photo-chapters | scroll · one section of 3-5 chapters (a title and two lines each, one photograph each) under its h2 and lead: one photograph the width of the page, each next one uncovered from its foot over the last, the chapter on a panel at its lower left; about two thirds of a screen of scroll a chapter, so the section is three screens live (four with four or five chapters); place, product, service | runs on a phone held upright; reduced motion: the chapters side by side, each photograph over its words (a phone stacks them), the section as tall as they are |
+| photo-chapters | scroll · one section of 3-5 chapters (a title and two lines each, one photograph each) under its h2 and lead: one photograph the width of the page, each next one uncovered from its foot over the last, the chapter on a panel at its lower left; about two thirds of a screen of scroll a chapter, so the section is three or four screens live; place, product, service | runs on a phone held upright; reduced motion: the chapters side by side, each photograph over its words (a phone stacks them), the section as tall as they are |
 | closing-lift | transition · the close, with a photograph | a plain closing section |
 | cursor-spotlight | hover · the hero frame | the light rests |
 | liquid-type | liquid · a hero or statement headline ripples like water under the pointer, an SVG filter, no WebGL | the headline as written |
@@ -133,10 +141,10 @@ leaves one that does still (`data-moment-still="card"`, `data-moments-card` on `
 
 The host is a section of the page (or, for the text moments, the headline or the row inside it);
 mark it as the moment's header comment shows (`data-moment="<id>"`, options in `data-moment-opts`).
-Every section stays one or two screens tall (`layout-v4.md`, `--h`), live and at rest, but the two
-chapters moments: `photo-chapters` is (hold + 1) screens live (three for three chapters, four for
-four or five; write no `--h` and no `data-screen` on it: the checker and the layout check both read a
-live photo-chapters section as whole screens, four at most) and both are as tall as their content at rest. A transition's
+Every section is sized to its content (`layout-v4.md`), live and at rest, with the two chapters
+moments as the deliberate exception: `photo-chapters` is (hold + 1) screens live (three for three
+chapters, four for four or five; at rest it is as tall as its chapters). Both are as tall as they are
+at rest. A transition's
 host is the whole section that sits on the new ground, a statement moment is one section with its h2
 first, a marquee or counter row merges into the section above as its last row. In `<head>`, the one line plus a `modulepreload` for
 the loader, its lib and the dealt moment:
@@ -168,9 +176,8 @@ model.
 
 - **The kind's count, an id once.** `data-moments-over` and `data-moments-repeat` on `<html>` are faults.
 - **No random effects as you scroll.** A scroll moment is scrubbed to the scrollbar inside its own
-  section, which stays one or two screens tall (`photo-chapters` three or four), and does one purposeful thing; at the section's top
-  and bottom it shows a finished state (every transition and `letters-assemble` finish before the
-  section's top is a fifth of the screen down), so each judge tile shows one whole section. No card,
+  section, which does one purposeful thing, and shows a finished state at the section's top and bottom
+  (every transition and `letters-assemble` finish before the section's top is a fifth of the screen down). No card,
   row or tile ever enters on scroll. `consistency.mjs` reports a scroll finding inside the dealt
   `[data-moment]` section; that one is expected, any other is a fault.
 - **Content is readable without the motion:** the words are in the HTML, in their finished place; a

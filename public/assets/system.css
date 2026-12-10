@@ -36,10 +36,9 @@
   --display-weight: 400;    /* headlines 400; 500 on a tech page (software, gaming, hardware) */
   --display-tracking: -0.025em;
 
-  /* the page rhythm (references/layout-v4.md): one section per screen. The header is fixed and
-     --nav tall; every section is padded --padt above and --padb (plus the phone action bar, --bar)
-     below, and is exactly one or two screens tall (--h: 1 or 2; --hm on a phone). The hero's words
-     start --hgap under the header and its content ends --hpadb above the fold. */
+  /* the page rhythm (references/layout-v4.md): the header is fixed and --nav tall; every section is
+     padded --padt above and --padb (plus the phone action bar, --bar) below, and is as tall as its
+     own content. The hero's words start --hgap under the header. */
   --nav: 72px;
   --padt: 120px;
   --padb: 72px;
@@ -206,39 +205,34 @@ p { text-wrap: pretty; }
 .grid > * { min-width: 0; grid-column: 1 / -1; }
 .section { padding-block: var(--section); }
 
-/* ---------------------------------------------------------------- one section per screen
-   The page is a stack of screens. Framed at scrollY = k x the screen height, a shot shows exactly one
-   section: the hero alone on the first screen, every other section (and footer.closing, the close and
-   the footer in one) exactly one or two screens tall, its h2 first, --padt under its top. Heights
-   and padding do it: no pinning, snapping or script.
-     <section class="section" id=".." style="--h: 2">     (2 screens; --hm sets a phone's count alone)
+/* ---------------------------------------------------------------- sections size to their content
+   The page is a stack of sections. Each section is as tall as its own content plus its padding: no
+   fixed screen, no minimum height, no whole-screen grid. A section's h2 comes first in its .wrap.
+     <section class="section" id="..">
        <div class="wrap"> the h2 first, then the content </div>     (the one in-flow child)
      </section>
    A layer (a full-bleed photograph or ground behind the words) is an <img class="layer" aria-hidden="true">
-   beside the .wrap. Content must fit: one screen holds 708px of content at 1440x900 (900 - 120 - 72),
-   two hold 1,608 (the second screen's part starts --padt under its top with .g2). From 640 to 1279 a
-   section keeps at least its screens and grows past them rather than overlap the next. */
+   beside the .wrap. */
 main > :is(section, .section), footer.closing {
   position: relative; box-sizing: border-box;
-  height: calc(var(--h, 1) * 100vh); height: calc(var(--h, 1) * 100svh);
   padding: var(--padt) 0 calc(var(--padb) + var(--bar));
 }
-main > :is(section, .section) > :is(.wrap, .container), footer.closing > .wrap { position: relative; z-index: 1; height: 100%; }
+main > :is(section, .section) > :is(.wrap, .container), footer.closing > .wrap { position: relative; z-index: 1; }
 main > :is(section, .section) > :is(.wrap, .container):not(.grid) { display: flex; flex-direction: column; }
 /* a .wrap that is the section's grid too (class="wrap grid"): its rows start at the top */
 main > :is(section, .section) > :is(.wrap, .container).grid { align-content: start; }
-/* .fill: the block that takes what the screen leaves under the heading (a photograph, a frame) */
+/* .fill: the block that takes what is left under the heading (a photograph, a frame) */
 main > :is(section, .section) > .wrap > .fill { flex: 1 1 0; min-height: 0; }
-/* two screens as two groups: row 1 the h2 and the first group, row 2 the rest (no second h2), starting
-   --padt under the second screen's top, so the second shot looks like any other section */
-main > :is(section, .section).g2, footer.closing.g2 { --h: 2; }
+/* two groups of content in one section: row 1 the h2 and the first group, row 2 the rest (no second h2).
+   No height is forced: the section is content-sized, so the fr rows resolve to each group's content —
+   they exist so both groups align, not to fill a screen */
 main > :is(section, .section).g2 > :is(.wrap, .container), footer.closing.g2 > .wrap { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); row-gap: calc(var(--padt) + var(--padb) + var(--bar)); }
 main > :is(section, .section).g2 > :is(.wrap, .container) > *, footer.closing.g2 > .wrap > * { min-height: 0; align-self: start; }
 main > :is(section, .section).g2 > :is(.wrap, .container) > :is(.group, .fill) { align-self: stretch; }
-/* a group: one screen's part of a .g2 section (its h2 and first rows, or the rest) */
+/* a group: one part of a .g2 section (its h2 and first rows, or the rest) */
 .group { display: flex; flex-direction: column; min-height: 0; }
-/* each screen's card row runs down to that screen's foot (the cards stretch, their panels grow), so
-   the second screen of a .g2 is never a short row over an empty ground; both rows end on the same line */
+/* each group's card row runs down to that group's foot (the cards stretch, their panels grow), so
+   the second group is never a short row over an empty area: both rows end on the same line */
 @media (min-width: 1024px) {
   main > :is(section, .section).g2 > .wrap > .grid:last-child,
   main > :is(section, .section).g2 > .wrap > .group > .grid:last-child { align-self: stretch; flex: 1 1 auto; min-height: 0; }
@@ -246,36 +240,29 @@ main > :is(section, .section).g2 > :is(.wrap, .container) > :is(.group, .fill) {
 .group > .fill { flex: 1 1 0; min-height: 0; }
 @media (min-width: 640px) and (max-width: 1279px) {
   main > :is(section, .section):not(.hero, .section--hero), footer.closing {
-    height: auto; min-height: calc(var(--h, 1) * 100vh); min-height: calc(var(--h, 1) * 100svh);
+    height: auto;
   }
-  /* the section is a column and its .wrap takes all of it, so a .fill (a photograph, a frame) still
-     grows to the section's foot (a min-height percentage would not resolve, leaving it at its least) */
+  /* the section is a column and its .wrap takes all of it, so a .fill keeps its own row */
   /* :where() keeps it at no weight, so a page's own phone- or tablet-only hiding (section.desk-only { display: none }) wins */
   :where(main > :is(section, .section):not(.hero, .section--hero), footer.closing) { display: flex; flex-direction: column; }
   main > :is(section, .section):not(.hero, .section--hero) > :is(.wrap, .container), footer.closing > .wrap { flex: 1 0 auto; height: auto; min-height: 0; }
 }
-/* a phone: lvh (the screen with its bars hidden) for every section but the hero; --hm when stacking
-   makes the content taller than the desktop count */
+/* a phone: every section but the hero stacks its parts, sized to its content */
 @media (max-width: 639px) {
-  /* at least its screens, never less: content a screen cannot hold makes the section taller (the rhythm
-     check then asks for --hm: 2 or less content); a fixed height would lay its last rows over the next
-     section, the fault the phone shots showed most (a list under the closing heading and its button) */
   main > :is(section, .section):not(.hero, .section--hero), footer.closing {
-    height: auto; min-height: calc(var(--hm, var(--h, 1)) * 100vh); min-height: calc(var(--hm, var(--h, 1)) * 100lvh);
+    height: auto;
   }
-  /* one grid row at least the screens tall that grows with the .wrap's content: the .wrap is stretched to
-     it, so its .fill and its two groups still share a definite height */
+  /* one grid row sized by its .wrap's content */
   /* (at no weight, as on the tablet: a page's own section.desk-only { display: none } still hides it) */
   :where(main > :is(section, .section):not(.hero, .section--hero):has(> :is(.wrap, .container)), footer.closing) {
     display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; grid-auto-rows: auto;
   }
   main > :is(section, .section):not(.hero, .section--hero) > :is(.wrap, .container), footer.closing > .wrap { height: auto; }
-  main > :is(section, .section).g2m, footer.closing.g2m { --hm: 2; }
   main > :is(section, .section).g2m > :is(.wrap, .container), footer.closing.g2m > .wrap { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); row-gap: calc(var(--padt) + var(--padb) + var(--bar)); }
   /* stacked in one, the two groups keep the open cards' 32px, so the first group's last panel never meets
      the next card's title */
   main > :is(section, .section).g2:not(.g2m) > :is(.wrap, .container) { display: flex; row-gap: var(--s-6); }
-  /* what the two screens leave goes around the second group, so it opens below the header, not on the fold */
+  /* what the two groups leave goes around the second group */
   main > :is(section, .section).g2:not(.g2m) > :is(.wrap, .container) > :last-child { margin-block: auto; }
   main > :is(section, .section).g2:not(.g2m) > :is(.wrap, .container) > * { align-self: stretch; }
 }
@@ -286,22 +273,19 @@ footer.closing > :is(img, video, canvas, picture).layer {
 }
 main > :is(section, .section) > picture.layer > img { width: 100%; height: 100%; object-fit: cover; }
 
-/* the hero: exactly the first screen, the fixed header over its top. Its words start --hgap under the
-   header (--photo adds a full-bleed photograph's height above them on a place); its content ends
-   --hpadb above the fold, and nothing of the next section shows, at 1440, 1024, 820 and 390.
+/* the hero: the fixed header over its top, the words starting --hgap under the header (--photo adds a
+   full-bleed photograph's height above them on a place) and the content ending --hpadb above its foot.
      <section class="hero hero--<type>"><div class="wrap"><div class="hero-text"> .. </div>[one strip]</div></section>
    .hero-text holds the whole composition (the words, and the picture or window beside or under them);
    one docked strip (logos, three facts) may follow it, at most 96px, desktop only. */
 main > :is(.hero, .section--hero) {
-  height: 100vh; height: 100svh; min-height: 0;
   padding: calc(var(--nav) + var(--photo, 0px) + var(--hgap)) 0 calc(var(--hpadb) + var(--bar));
 }
-:is(.hero, .section--hero) > .wrap { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; row-gap: var(--s-7); }
+:is(.hero, .section--hero) > .wrap { display: grid; grid-template-rows: minmax(0, 1fr) auto; row-gap: var(--s-7); }
 :is(.hero, .section--hero) > .wrap > .hero-text { min-height: 0; }
-/* a phone: the hero is at least the first screen and grows when a short phone (320x640) cannot hold its
-   words, buttons and picture, so nothing of it lies over the next section or under the header */
+/* a phone: the hero stacks its words, its buttons and its picture, sized to its content */
 @media (max-width: 639px) {
-  main > :is(.hero, .section--hero) { height: auto; min-height: 100vh; min-height: 100svh; }
+  main > :is(.hero, .section--hero) { height: auto; }
   main > :is(.hero, .section--hero):has(> :is(.wrap, .container)) { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; grid-auto-rows: auto; }
   main > :is(.hero, .section--hero) > :is(.wrap, .container) { height: auto; }
 }
@@ -309,11 +293,10 @@ main > :is(.hero, .section--hero) {
 @media (max-width: 639px) { :is(.hero, .section--hero) > .wrap > .hero-strip { display: none; } }
 .section--hero .section-head { max-width: 860px; }
 /* the starter's own hero (hero-split): the words on span-5 top-aligned, the picture on span-6 start-7
-   as tall as the hero's content box (at most 716 at 1440x900); a phone stacks words, then the picture
-   in what is left */
-.hero-text.hero-split { height: 100%; align-items: stretch; }
+   beside them; a phone stacks words, then the picture */
+.hero-text.hero-split { align-items: stretch; }
 .hero-split > .hero-copy { align-self: start; }
-.hero-split > .hero-visual { position: relative; min-height: 0; height: 100%; }
+.hero-split > .hero-visual { position: relative; min-height: 0; }
 @media (max-width: 1023px) {
   .hero-text.hero-split { display: flex; flex-direction: column; gap: var(--s-6); }
   .hero-split > .hero-visual { flex: 1 1 0; min-height: 200px; height: auto; }
@@ -326,7 +309,7 @@ main > :is(.hero, .section--hero) {
 /* three short facts at the foot of the words' column, on the picture's bottom line (no dead space
    under the buttons): <dl class="hero-facts"><div><dt>..</dt><dd>..</dd></div> x3</dl> */
 @media (min-width: 1024px) {
-  .hero-split > .hero-copy { height: 100%; display: flex; flex-direction: column; }
+  .hero-split > .hero-copy { display: flex; flex-direction: column; }
   .hero-split > .hero-copy > .hero-facts { margin-top: auto; }
 }
 .hero-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5) var(--gutter); margin: 0; }
@@ -341,7 +324,7 @@ main > :is(.hero, .section--hero) {
 .hero-copy > .hero-notice + h1 { margin-top: var(--s-5); }
 
 /* a phone: open tiles from a row of three or four (rooms, goods, beans) go two-up, an odd last one
-   across the row, so a row of three fits one 844px screen (stacked one under another they need two) */
+   across the row, so a row of three stays compact (stacked one under another they need more) */
 @media (max-width: 639px) {
   .grid > .tile:is(.span-3, .span-4) { grid-column: auto / span 6; }
   .grid > .tile:is(.span-3, .span-4):nth-child(odd of .tile):nth-last-child(1 of .tile) { grid-column: 1 / -1; }
@@ -350,7 +333,7 @@ main > :is(.hero, .section--hero) {
 /* a phone: open cards (words on the ground, the panel under them) stacked one under another keep 32px
    between a panel's foot and the next card's title, so a title never reads as the panel's caption */
 @media (max-width: 639px) { .grid:has(> .card--open) { row-gap: var(--s-6); } }
-/* a phone stacks a two-screen section's four open tiles into its two screens: their panels take 180px (a wide
+/* a phone stacks a two-group section's four open tiles into its two groups: their panels take 180px (a wide
    crop), so the h2 and the first two tiles of two lines each end on the first screen and the four inside both,
    not a third of a screen past. A page that sets its group's own --p-h (#features .panel) sets its phone value
    too, as the starter does */
@@ -361,8 +344,8 @@ main > :is(.hero, .section--hero) {
 @media (min-width: 640px) and (max-width: 1023px) {
   .grid > .card.span-3:not(:has(> .panel)), .grid > .card.span-6:not(:has(> .panel)) { grid-column: auto / span 6; }
   /* the one exception with a panel: a 2x2 (or a pair) of span-6 cards stays two-up from 720px (a panel
-     of about 310px and more, wide enough for a kit fragment), so four cards take one or two screens
-     at 768-820 instead of a card per row (four stacked panels run past two screens). Split cards and
+     of about 310px and more, wide enough for a kit fragment), so four cards take about two screens
+     at 768-820 instead of a card per row (four stacked panels run long). Split cards and
      every other span keep the full row. Under 720 a card per row. */
   @media (min-width: 720px) {
     .grid > .card.span-6:has(> .panel):not(.card--split) { grid-column: auto / span 6; }
@@ -529,7 +512,7 @@ html[data-buttons="arrow"] { --btn-glyph: url("data:image/svg+xml,%3Csvg xmlns='
 /* a photograph is a plain rectangle in its frame: no border, no print, no filter */
 .frame--photo { padding: 0; border: 0; }
 /* .frame--fill: as tall as its row (a split's picture beside the words, down to the section's foot);
-   stacked on a tablet or a phone it takes what the screen leaves, at least 200px */
+   stacked on a tablet or a phone it keeps its own height (at least 200px) */
 .frame--fill { height: 100%; }
 @media (max-width: 1023px) {
   .grid.fill:has(> .frame--fill) { display: flex; flex-direction: column; gap: var(--s-6); }
@@ -588,7 +571,7 @@ html:not([data-tone="dark"]) :is(.frame--cta, .frame--lit, .footer--statement) {
 @media (max-width: 1023px) {
   .frame--hero:has(> .stage) { aspect-ratio: 3 / 2; }   /* a tablet: room for the main fragment's rows */
 }
-/* a tablet held upright (820x1180): a taller frame, so the hero fills the screen without a gap */
+/* a tablet held upright (820x1180): a taller frame, so the hero keeps its shape without a gap */
 @media (min-width: 640px) and (max-width: 1023px) and (orientation: portrait) {
   .frame--hero:has(> .stage) { aspect-ratio: 4 / 3; }
 }
@@ -612,7 +595,7 @@ html:not([data-tone="dark"]) :is(.frame--cta, .frame--lit, .footer--statement) {
 /* .to-edge stretches a fragment's surface past the bottom (cards.css); doc's surface is its page */
 .stage > .to-edge > .ui-doc > .ui-doc__page { min-height: 100%; }
 /* .hero-stage: whole fragments side by side in a frame, never overlapping or cut (a row of app
-   screens); the first is the main one, and the ones that no longer fit drop out from the end */
+   parts of its section); the first is the main one, and the ones that no longer fit drop out from the end */
 .hero-stage { container: hero-stage / inline-size; width: 100%; }
 .hero-stage__row { display: flex; align-items: center; justify-content: center; gap: var(--s-5); }
 .hero-stage__row > * { flex: none; max-width: 100%; }
@@ -992,7 +975,7 @@ html[data-tone="dark"] .footer--dark {
 .credits > :not(summary) { margin-top: var(--s-2); max-width: 110ch; }
 .credits a { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
 
-/* ---------------------------------------------------------------- footer.closing: the close and the footer, one screen
+/* ---------------------------------------------------------------- footer.closing: the close and the footer, one band
    The page ends on one more section: <footer class="footer closing [footer--dark | footer--statement |
    footer--visit]"> whose .wrap holds exactly two children, the close (.closing__cta, row 1, the
    rest of the screen) and the links (.closing__links, row 2: the columns, then the legal row). The
@@ -1002,7 +985,7 @@ html[data-tone="dark"] .footer--dark {
                     .wrap down to the links (never the hero's photograph)
      .close--type   the h2 and a line, then the big button across the .wrap (Figma's close)
      .close--word   the name set across the .wrap in the display face under the h2 and the button
-   A phone stacks it in one screen; add .g2m when the links need a screen of their own. */
+   A phone stacks it; add .g2m when the links need their own row. */
 footer.closing { border-top: 0; }
 footer.closing > .wrap { display: grid; grid-template-rows: minmax(0, 1fr) auto; row-gap: var(--s-8); }
 footer.closing.g2 > .wrap { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
@@ -1022,9 +1005,8 @@ footer.closing.g2 > .wrap { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
 .closing__links > .footer__legal { margin-top: 0; }
 .closing__links .footer__lede { font-size: var(--t-lead); max-width: 30ch; }
 /* a phone: a close with a photograph takes a screen of its own (the photograph fills what the words
-   leave) and the links the next; a close in type stays one screen with its links */
+   leave) and the links the next; a close in type stays compact with its links */
 @media (max-width: 639px) {
-  footer.closing:has(> .wrap > .closing__cta > .close__media) { --hm: 2; }
   footer.closing:has(> .wrap > .closing__cta > .close__media) > .wrap { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); row-gap: calc(var(--padt) + var(--padb) + var(--bar)); }
   footer.closing:has(> .wrap > .closing__cta > .close__media) .closing__links { align-self: start; }
 }

@@ -1,6 +1,6 @@
 /*
   line-carries-colour - the page's ground changes along a line. The host is the section that sits on
-  the new ground (a whole section, one or two screens, as every section is: references/layout-v4.md).
+  the new ground (a whole section sized to its content: references/layout-v4.md).
   The section keeps its own ground edge to edge. Inside it, a stage inset by an even gutter on all four sides
   (a panel with the corners of a card) holds the ground of the section before it. As the section rises into
   the screen the stage is covered by that ground, and a hairline in the accent climbs through it from its foot
