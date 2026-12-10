@@ -1,5 +1,5 @@
 import { jsonResponse } from "./http.js";
-import { resolveSession } from "./auth.js";
+import { panelContext, panelExtraHeaders } from "./panel-context.js";
 
 // ── Analytics (issue #54) — Cloudflare Web Analytics ─────────────────────
 // The Worker is the only seam; the SPA never talks to Cloudflare directly.
@@ -231,12 +231,13 @@ async function fetchAnalyticsChunk(env, start, end) {
 }
 
 export async function getAnalytics(request, env) {
-  const resolved = await resolveSession(request, env);
-  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const ctx = await panelContext(request, env);
+  if (!ctx) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const extra = panelExtraHeaders(ctx);
 
   const { CF_API_TOKEN, CF_ACCOUNT_ID, CF_SITE_TAG } = env || {};
   if (!CF_API_TOKEN || !CF_ACCOUNT_ID || !CF_SITE_TAG) {
-    return jsonResponse(request, 503, { error: "analytics_not_configured" });
+    return jsonResponse(request, 503, { error: "analytics_not_configured" }, extra);
   }
 
   const days = analyticsWindowDays(new URL(request.url));
@@ -246,7 +247,7 @@ export async function getAnalytics(request, env) {
   try {
     results = await Promise.all(segments.map((s) => fetchAnalyticsChunk(env, s.start, s.end)));
   } catch (err) {
-    return jsonResponse(request, 502, { error: "analytics_unavailable", detail: String(err?.message || err).slice(0, 200) });
+    return jsonResponse(request, 502, { error: "analytics_unavailable", detail: String(err?.message || err).slice(0, 200) }, extra);
   }
 
   const sourceMap = new Map();
@@ -308,5 +309,5 @@ export async function getAnalytics(request, env) {
     countries,
     pages,
     series,
-  });
+  }, extra);
 }

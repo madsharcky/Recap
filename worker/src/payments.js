@@ -7,7 +7,7 @@
 
 import { hmacSha256Hex, hmacSha512Hex } from "./util.js";
 import { jsonResponse } from "./http.js";
-import { resolveSession } from "./auth.js";
+import { panelContext, panelExtraHeaders } from "./panel-context.js";
 import { supabaseFetch, insertSupabase, patchSupabase, loadTenantRow } from "./supabase.js";
 import { decryptPaystackKey } from "./crypto.js";
 
@@ -109,18 +109,19 @@ export async function createPaymentLink(request, env) {
   }
   if (note.length > 500) return jsonResponse(request, 400, { error: "invalid_note" });
 
-  const resolved = await resolveSession(request, env);
-  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
-  const tenantId = resolved.tenant.tenant_id;
-  const userAuth = { token: resolved.session.access_token };
+  const ctx = await panelContext(request, env);
+  if (!ctx) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const tenantId = ctx.tenant.tenant_id;
+  const userAuth = ctx.userAuth;
+  const extra = panelExtraHeaders(ctx);
 
   const tenant = await loadTenantRow(env, tenantId, userAuth);
-  if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" });
+  if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" }, extra);
 
   const provider = tenant.payment_provider || "stripe";
   // Paystack transactions require an email; refuse before anything is written.
   if (provider === "paystack" && !email) {
-    return jsonResponse(request, 400, { error: "paystack_email_required" });
+    return jsonResponse(request, 400, { error: "paystack_email_required" }, extra);
   }
 
   let customer, payment;
@@ -140,7 +141,7 @@ export async function createPaymentLink(request, env) {
       status: "pending",
     }, userAuth);
   } catch (err) {
-    return jsonResponse(request, 502, { error: "storage_unavailable", detail: String(err.message || err).slice(0, 200) });
+    return jsonResponse(request, 502, { error: "storage_unavailable", detail: String(err.message || err).slice(0, 200) }, extra);
   }
 
   try {
@@ -151,6 +152,7 @@ export async function createPaymentLink(request, env) {
         request,
         201,
         { id: payment.id, url: charge.authorization_url, status: updated?.status ?? "pending" },
+        extra
       );
     }
     const params = paymentLinkParams({ amount, note, tenant, paymentId: payment.id, customerId: customer.id });
@@ -160,6 +162,7 @@ export async function createPaymentLink(request, env) {
       request,
       201,
       { id: payment.id, url: link.url, status: updated?.status ?? "pending" },
+      extra
     );
   } catch (err) {
     // The provider could not create the link — mark the payment failed so the
@@ -169,7 +172,7 @@ export async function createPaymentLink(request, env) {
     return jsonResponse(request, 502, {
       error: isKeyError ? "paystack_key_missing" : provider === "paystack" ? "paystack_failed" : "stripe_failed",
       detail: String(err.message || err).slice(0, 200),
-    });
+    }, extra);
   }
 }
 
@@ -187,13 +190,14 @@ async function listStripePaymentLinks(env) {
 }
 
 export async function listPaymentLinks(request, env) {
-  const resolved = await resolveSession(request, env);
-  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
-  const tenantId = resolved.tenant.tenant_id;
-  const userAuth = { token: resolved.session.access_token };
+  const ctx = await panelContext(request, env);
+  if (!ctx) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const tenantId = ctx.tenant.tenant_id;
+  const userAuth = ctx.userAuth;
+  const extra = panelExtraHeaders(ctx);
 
   const tenant = await loadTenantRow(env, tenantId, userAuth);
-  if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" });
+  if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" }, extra);
   const provider = tenant.payment_provider || "stripe";
 
   // Paystack: no list-links API exists — the payments table is the source of
@@ -205,7 +209,7 @@ export async function listPaymentLinks(request, env) {
       {},
       userAuth
     );
-    if (!rowsRes.ok) return jsonResponse(request, 502, { error: "payments_unavailable" });
+    if (!rowsRes.ok) return jsonResponse(request, 502, { error: "payments_unavailable" }, extra);
     const rows = await rowsRes.json();
     return jsonResponse(request, 200, (Array.isArray(rows) ? rows : []).map((r) => ({
       id: r?.id ?? null,
@@ -217,11 +221,11 @@ export async function listPaymentLinks(request, env) {
       created_at: r?.created_at ?? null,
       paid_at: r?.paid_at ?? null,
       customer: r?.customers ?? null,
-    })));
+    })), extra);
   }
 
   const stripe = await listStripePaymentLinks(env);
-  if (!stripe.ok) return jsonResponse(request, 502, { error: "stripe_unavailable" });
+  if (!stripe.ok) return jsonResponse(request, 502, { error: "stripe_unavailable" }, extra);
 
   // Tenant isolation comes from the metadata the panel threaded at link creation.
   const links = stripe.links.filter((l) => l?.metadata?.tenant_id === tenantId);
@@ -232,7 +236,7 @@ export async function listPaymentLinks(request, env) {
     {},
     userAuth
   );
-  if (!rowsRes.ok) return jsonResponse(request, 502, { error: "payments_unavailable" });
+  if (!rowsRes.ok) return jsonResponse(request, 502, { error: "payments_unavailable" }, extra);
   const rows = await rowsRes.json();
 
   const byPaymentId = new Map();
@@ -254,18 +258,19 @@ export async function listPaymentLinks(request, env) {
       customer: p?.customers ?? null,
     };
   });
-  return jsonResponse(request, 200, flat);
+  return jsonResponse(request, 200, flat, extra);
 }
 
 // Connect status for the panel (issue #73) — the tenant's Stripe connected
 // account presence and the platform application fee, so the owner knows
 // whether money settles in the tenant's own account or on the platform fallback.
 export async function getStripeStatus(request, env) {
-  const resolved = await resolveSession(request, env);
-  if (!resolved) return jsonResponse(request, 401, { error: "unauthenticated" });
-  const tenantId = resolved.tenant.tenant_id;
-  const tenant = await loadTenantRow(env, tenantId, { token: resolved.session.access_token });
-  if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" });
+  const ctx = await panelContext(request, env);
+  if (!ctx) return jsonResponse(request, 401, { error: "unauthenticated" });
+  const tenantId = ctx.tenant.tenant_id;
+  const extra = panelExtraHeaders(ctx);
+  const tenant = await loadTenantRow(env, tenantId, ctx.userAuth);
+  if (!tenant) return jsonResponse(request, 502, { error: "tenant_unavailable" }, extra);
   const provider = tenant.payment_provider || "stripe";
   if (provider === "paystack") {
     // Paystack has no per-tenant "connected account" — the provider is the
@@ -279,14 +284,14 @@ export async function getStripeStatus(request, env) {
       stripe_account: null,
       application_fee_percent: null,
       currency: "KES",
-    });
+    }, extra);
   }
   return jsonResponse(request, 200, {
     provider: "stripe",
     connected: Boolean(tenant.stripe_account),
     stripe_account: tenant.stripe_account,
     application_fee_percent: tenant.application_fee_percent,
-  });
+  }, extra);
 }
 
 async function verifyStripeSignature(rawBody, header, secret, toleranceSeconds = 300) {
