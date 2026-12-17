@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CONTACTS } from "@/lib/content";
+import { CONTACTS, SITE } from "@/lib/content";
 
 /*
   The kit's closing footer (assets/system.css .footer.closing): the directory and
@@ -26,33 +26,24 @@ type FooterLink = { href: string; label: string; placeholder?: boolean };
 
 const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
-    title: "Tours",
-    links: [{ href: "/tours", label: "All tours" }],
+    title: "Tours & Experiences",
+    links: [
+      { href: "/tours", label: "All tours" },
+      { href: "/destinations", label: "Every destination" },
+    ],
   },
   {
-    title: "About",
-    links: [{ href: "/about", label: "About RECAP" }],
+    title: "Travel Information",
+    links: [
+      { href: "/travel-information", label: "Travel Information" },
+      { href: "/about", label: "About RECAP" },
+    ],
   },
   {
     title: "Contact",
     links: [
       { href: "/contact", label: "Contact us" },
-      { href: "/contact", label: "Get a quote" },
-    ],
-  },
-  {
-    title: "Follow",
-    links: [
-      {
-        href: CONTACTS.instagram.href,
-        label: "Instagram",
-        placeholder: true,
-      },
-      {
-        href: CONTACTS.facebook.href,
-        label: "Facebook",
-        placeholder: true,
-      },
+      { href: "/contact", label: "Enquire" },
     ],
   },
 ];
@@ -66,17 +57,16 @@ export default function SiteFooter() {
       <div className="wrap">
         <div className="closing__links">
           <div className="grid">
-            <div className="span-4 stack-4">
+            <div className="span-3 stack-4">
               <Link className="nav__logo" href="/">
                 RECAP
               </Link>
               <p className="footer__lede">
-                Tours and travel from Nairobi, planned around your schedule and
-                your budget.
+                {SITE.tagline}
               </p>
             </div>
             {COLUMNS.map((column) => (
-              <div className="span-2 footer__col" key={column.title}>
+              <div className="span-3 footer__col" key={column.title}>
                 <h3>{column.title}</h3>
                 <ul>
                   {column.links.map((link) => (

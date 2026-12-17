@@ -18,6 +18,26 @@ Keep the gate in the foreground (one run at a time, 10-minute timeout) — never
 The gate takes ~8–10 minutes per run. Iterate to a stable state first — fill the layout
 problems, the closing-section split, the copy, the moment — and do not restart the gate mid-fix. Killing and restarting on a half-changed page burns 10 minutes per round for a verdict that describes a build that doesn't exist. That means one gate run per page change: after all fixes settle, not one per edit. Batch the fixes, then rebuild (`rm -rf .next && npm run build`), then one gate run — never gate mid-fix, never re-gate between a CSS fix and a copy fix. Before the gate, confirm the built stylesheet serves the new rule (`curl` the served CSS and grep the changed class; if it doesn't, rebuild with `rm -rf .next && npm run build`) — the built bundle can be stale even when you just built, and `npm run smoke`'s built-CSS guard will also fail with "built stylesheet is stale" if it is.
 
+## Diagnosis map — where a FAIL comes from
+
+Read the FAIL's `check` id, not the message. Every check is a self-contained function with a
+`FIX['<id>']` entry that names the fix — find both with:
+
+```
+grep -n "'<id>'\|\"<id>\"" .agents/skills/design-taste-frontend/scripts/consistency.mjs
+```
+
+- `consistency.mjs` (the main checker, ~11k lines) — nearly every FAIL/WARN id in the gate output
+  (copy-headline, copy-fact, off-viewport, no-visual, fold-cut, hero-lines, container-edges, ...). Its
+  `FIX` map names each fix in one line; `consistency.mjs --help` is not the source — the grep is.
+- `assets/layout/check.mjs` — the layout-geometry checks (hero sizing, off-grid, hero-maxchars, fold).
+- `gate.mjs` — the orchestrator: writes `.taste-skill/gate.json` (status, round, waivers, WARN list) and
+  closes the build on PASS. Waivers live in `.taste-skill/waivers.json` — one finding each, never edited
+  to hide a FAIL; a waiver whose finding never fires ("waiver ignored") is dead weight and should be
+  pruned before reporting.
+- `gate.mjs --quick` is the look between rounds (1440 + 390, no build-closing) — useful for
+  confirming a one-line fix before committing to a full run.
+
 ## Verdict trust order
 
 `.taste-skill/` state files answer different questions — do not read `gate.json` alone:

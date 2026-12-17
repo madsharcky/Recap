@@ -7,17 +7,14 @@ import { COPY, CONTACTS, CATEGORIES, TOURS, getTour } from "@/lib/content";
 /*
   Tour detail — the two archetypes (#4) render from the content module, the single
   source of tour data. A multi-day safari Package renders its itinerary day by day;
-  a half-day city tour renders its time blocks. Every outstanding item (meeting point,
-  exclusions, itinerary detail) is an honest placeholder — never an invented fact.
+  a half-day city tour renders its time blocks. Every outstanding item (route and
+  drive estimates, highlights, meeting point, exclusions, itinerary detail) is an
+  honest placeholder — never an invented fact.
 
-  The page is split top-first: the hero (split layout, dealt), the itinerary (words + a
-  photograph of the trip), what is included in the package (words + the same trip's photo,
-  used a third time within the kit's rule of the object in the hero + at most two more
-  sections), price and details (a specs table, which is an honest place to put the
-  practicals), and the closing call with the dealt word-highlight moment.
-
-  Static export: the dynamic segment is fully prerendered from the content module via
-  generateStaticParams, one HTML file per tour.
+  Product-page structure (RECAP brand guideline): hero (summary + price basis) →
+  route and highlights → itinerary → inclusions/exclusions → price and details
+  (specs table) → practical notes → closing call. Static export: the dynamic
+  segment is fully prerendered from the content module via generateStaticParams.
 */
 
 export function generateStaticParams() {
@@ -98,7 +95,7 @@ export default async function TourDetail({ params }: PageProps<"/tours/[slug]">)
               <p className="hero__kicker"><span className="dot" aria-hidden="true"></span>{categoryName(tour.slug)}</p>
               <h1 id="hero-h">{tour.headline}</h1>
               <p className="hero__lead">
-                {tour.duration} — From <b>{tour.referencePrice.from}</b> per person. {d.kickerSuffix}
+                {tour.duration} — From <b>{tour.referencePrice.from}</b> per person. <span>(reference)</span>
               </p>
               <div className="btn-row">
                 <Link className="btn btn--primary" href="/contact">{d.heroActions.quote}</Link>
@@ -113,6 +110,35 @@ export default async function TourDetail({ params }: PageProps<"/tours/[slug]">)
                 style={imageStyle}
               />
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* route and highlights — honest placeholders, never invented facts */}
+      <section className="section split" id="route" aria-labelledby="route-h">
+        <div className="wrap grid">
+          <div className="split__text">
+            <div className="section-head">
+              <h2 id="route-h">{d.routeHeading} — {shortName}</h2>
+            </div>
+            {tour.route ? (
+              <p>{tour.route}</p>
+            ) : (
+              <p data-placeholder="">{d.routePlaceholder}</p>
+            )}
+            <p className="t-label">{d.highlightsHeading}</p>
+            {tour.highlights.length > 0 ? (
+              <ul className="checklist">
+                {tour.highlights.map((highlight) => (
+                  <li key={highlight}>{highlight}</li>
+                ))}
+              </ul>
+            ) : (
+              <p data-placeholder="">{d.highlightsPlaceholder}</p>
+            )}
+          </div>
+          <div className="split__photo">
+            <img className="split-photo" src={tour.photo.src} alt={tour.photo.alt} style={imageStyle} loading="lazy" />
           </div>
         </div>
       </section>
@@ -133,8 +159,7 @@ export default async function TourDetail({ params }: PageProps<"/tours/[slug]">)
         </div>
       </section>
 
-      {/* what is included in the package — words on the left, the same trip's photo on the right
-          (a second and third use of the tour's photo, within the kit's cap of the object in the hero + two more sections) */}
+      {/* what is included in the package */}
       <section className="section split" id="inclusions" aria-labelledby="inclusions-h">
         <div className="wrap grid">
           <div className="span-6">
@@ -177,12 +202,12 @@ export default async function TourDetail({ params }: PageProps<"/tours/[slug]">)
             <li><span className="rows__name">Languages</span><p>{tour.languages.join(" and ")}</p></li>
             <li><span className="rows__name">Meeting point</span><p data-placeholder="">{d.meetingPending}</p></li>
             <li><span className="rows__name">Reference price</span><p>{tour.referencePrice.from} per person (reference)</p></li>
+            <li><span className="rows__name">{d.practicalNotesHeading}</span><p data-placeholder="">{d.practicalNotesPlaceholder}</p></li>
           </ul>
         </div>
       </section>
 
-      {/* the closing call — the dealt word-highlight moment, the deposit line and the offer — the one
-          booking surface of the page */}
+      {/* the closing call — the dealt word-highlight moment, the deposit line and the offer */}
       <Moments />
       <section className="section statement" id="closing" data-moment="word-highlight" aria-label="Ready to plan it with us?">
         <div className="wrap">

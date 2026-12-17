@@ -8,6 +8,56 @@
 */
 
 /*
+  File map — the file is organized by concern; edit only the block you own.
+  The RECAP brand block sits first so it cannot be truncated away by an edit
+  near the EOF (the failure mode that dropped the brand once).
+
+  1. RECAP brand rules (this block, before the page-specific sections)
+  2. The WhatsApp element (.wa)
+  3. The page overrides: phone sheet, hero pin, tour detail split sections,
+     tour cards, .g2 categories, lede/credits, home hero, about/legal/contact
+     sections, testimonials, featured tours, why-RECAP, how-a-booking-runs,
+     contact/FAQ, miscellaneous phone rules
+  4. The cookie/usage banner rules (main .cookie-banner)
+  5. The phone hero min-height fix + closing rules
+*/
+
+
+/* ──────────────────────────────────────────────────────────── RECAP brand (Edition 1.0) */
+/* The five-section structure and the brand tokens live in layout.tsx :root; the rules
+   here do the page-level work: the green h1/h2, the Montserrat nav labels with a gold
+   underline, the dark green footer band with the champagne script lede and the
+   Allura tagline. The serif is for h1/h2 only (layout.tsx :root owns the type scale). */
+
+/* headings carry the green (all serif display headings, except the dark footer band) */
+main h1, main h2 { color: var(--p-action); }
+
+/* nav labels: Montserrat, uppercase, tracked out, with the gold line under the word
+   (the kit draws the line itself — we set the colour and the type) */
+.nav .nav__link { font-family: var(--font-subhead); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+.nav .nav__link::before, .nav .nav__link[aria-current="page"]::after { background: var(--p-accent); }
+
+/* the tagline — the one script moment, twice per page (hero, footer), 36px in the hero */
+main .hero__tagline { font-family: "Allura", "Segoe Script", cursive; font-size: 36px; line-height: 1.2; letter-spacing: 0; color: var(--p-action); margin: 0; }
+
+/* dark safari-green footer band (the brand guideline's dark surface) */
+body > footer.closing { background: var(--p-inv-bg); color: var(--p-inv-ink); border-top: 0; }
+body > footer.closing .nav__logo { color: var(--p-inv-ink); text-decoration: none; }
+body > footer.closing .footer__lede {
+  font-family: "Allura", "Segoe Script", cursive; font-size: 30px; line-height: 1.25; letter-spacing: 0;
+  color: var(--p-inv-muted); margin-top: var(--s-2); max-width: 30ch;
+}
+body > footer.closing .footer__col h3 { color: var(--p-inv-ink); font-weight: 600; }
+body > footer.closing .footer__col ul { color: var(--p-inv-ink); }
+body > footer.closing .footer__col a { color: var(--p-inv-ink); text-decoration: none; }
+body > footer.closing .footer__col a:hover { color: var(--p-inv-muted); }
+body > footer.closing .footer__legal { border-top: 1px solid rgb(255 255 255 / 0.14); color: var(--p-inv-muted); }
+body > footer.closing .footer__legal a { color: var(--p-inv-muted); text-decoration: none; }
+body > footer.closing .footer__legal a:hover { color: var(--p-inv-ink); }
+body > footer.closing .socials a { color: var(--p-inv-ink); }
+body > footer.closing .socials a:hover { color: var(--p-inv-muted); }
+
+/*
   The one component the kit has no recipe for: the persistent WhatsApp element
   (brief Q18). It sits under the nav's z-index so the phone's full-screen sheet
   covers it, and it is the only place the WhatsApp green appears.
@@ -48,65 +98,6 @@
     height: 52px;
   }
 }
-/*
-  Prototype-only palette switcher (#17): a fixed pill bottom-left, visually distinct
-  from the kit (it is meant to be deleted, not to ship). WhatsApp green appears nowhere
-  here; the toggle is plain kit tokens. On a phone it hides: the shell's hero is the
-  page and a fixed affordance over the footer would only pair with phones, where the
-  kit's footer is taller than the screen and the prototype is meant for the desktop
-  review; the 44px-tall buttons (and the shift on small screens) live for the rest.
-*/
-.palette-switcher {
-  position: fixed;
-  left: var(--gut);
-  bottom: calc(var(--s-6) + env(safe-area-inset-bottom));
-  z-index: 9;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  padding: var(--s-2) var(--s-3);
-  border: 1px dashed var(--line-strong, #888);
-  border-radius: 999px;
-  background: var(--p-surface);
-  color: var(--p-ink);
-  font-family: var(--font-text, system-ui, sans-serif);
-  font-size: 11px;
-  line-height: 1;
-}
-.palette-switcher__tag {
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--p-ink);
-}
-.palette-switcher__label {
-  color: var(--p-ink);
-}
-.palette-switcher__btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  border: 1px solid var(--line, #ccc);
-  background: transparent;
-  color: var(--p-ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.palette-switcher__btn[aria-pressed="true"] {
-  background: var(--p-action);
-  border-color: var(--p-action);
-  color: var(--p-action-ink);
-}
-.palette-switcher__btn:focus-visible {
-  outline: 2px solid var(--p-action);
-  outline-offset: 2px;
-}
-@media (max-width: 639px) {
-  /* prototype affordance for the desktop review: hidden on a phone */
-  .palette-switcher { display: none; }
-}
-
 /*
   Tour detail (#4) page CSS — the itinerary list (day rows or time blocks), the
   inclusions/exclusions checklist and the deposit line. The kit has no recipe
@@ -621,26 +612,16 @@ body > footer.closing .closing__links { gap: var(--s-5); }
 body > footer.closing .footer__legal { gap: var(--s-3) var(--s-4); padding-top: var(--s-4); }
 main > section.section.statement { height: auto; min-height: 0; padding-block: var(--s-8) var(--s-6); }
 
-/* the homepage cookie/usage banner (issue #134): a quiet floating pill bottom-centre,
-   spacing in kit variables — no px/rem spacing literals.
-   Positioned only on the homepage; the component is rendered there alone. */
-.cookie-banner {
-  position: fixed;
-  left: 50%;
-  bottom: var(--s-4);
-  transform: translateX(-50%);
-  z-index: 40;
-  max-width: 90vw;
-  background: var(--p-surface, #f2f2f2);
-  border: 1px solid var(--line);
-  border-radius: var(--s-2);
-  padding: var(--s-2) var(--s-3);
-  box-shadow: 0 2px 12px rgb(0 0 0 / 0.12);
-  transition: opacity 0.3s ease, transform 0.3s ease;
+/* the homepage cookie/usage banner (issue #134): an in-flow informational band at the
+   bottom of <main>, above the footer — no fixed pill over the content. Subtle,
+   text-center-free (the left line, like the rest of the page's text). */
+main .cookie-banner {
+  padding-block: var(--s-4);
+  border-top: 1px solid var(--line);
+  background: var(--p-surface);
 }
 .cookie-banner[data-visible="false"] {
   opacity: 0;
-  transform: translateX(-50%) translateY(var(--s-2));
   pointer-events: none;
 }
 .cookie-banner__text {
@@ -648,7 +629,13 @@ main > section.section.statement { height: auto; min-height: 0; padding-block: v
   font-size: var(--t-small, 13px);
   color: var(--muted);
   line-height: 1.45;
-  text-align: center;
+  text-align: left;
 }
 .cookie-banner__text a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .cookie-banner__text a:hover { text-decoration-color: var(--p-accent); }
+
+/* phone hero: the tour detail's hero runs ~20px past the first screen; keep it
+   inside by shaving the media's minimum height (the words column matters more) */
+@media (max-width: 1023px) {
+  main section.hero .hero__media { min-height: 200px; }
+}
