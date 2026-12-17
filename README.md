@@ -17,7 +17,7 @@ experiences.
 ## Repository structure
 
 ```
-app/            Next.js App Router pages (tours, about, contact, legal)
+app/           Next.js App Router pages (tours, about, contact, legal)
 components/    Shared React components
 lib/           Client-side helpers
 public/        Static assets, design kit, admin panel (plain SPA, see below)
