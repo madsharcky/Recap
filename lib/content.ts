@@ -687,6 +687,14 @@ export const COPY = {
         body: "Departure points, drive estimates, accessibility, luggage, age limits, weather and what to bring are confirmed per package — ask a driver-guide on WhatsApp before you book.",
       },
     ],
+    // The three honest booking steps, rendered as the numbered step-by-step
+    // list on /travel-information. The icons live in the page (JSX); the copy
+    // lives here. Nothing is invented beyond the home page's how-it-works steps.
+    bookingSteps: [
+      { label: "Pick a tour", sub: "Standard or Custom" },
+      { label: "Chat on WhatsApp", sub: "Dates and budget" },
+      { label: "Confirm with a deposit", sub: "Payment link on WhatsApp" },
+    ],
     closingHeading: "Ready to plan it with us?",
     closingText: "Tell us your dates and your budget — we reply on WhatsApp.",
     closingDeposit:
