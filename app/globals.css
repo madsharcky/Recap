@@ -221,7 +221,7 @@ section.split > .wrap.grid > .split-photo { height: 100%; }
 /* tours index — the tour card: the kit's plain .card carried by the tour's own
    spec lines. The price is the one accent touch (proposals: CTAs, prices, active
    states); the facts are small muted labels over their values, not a second card style. */
-.tour-card { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); }
+.tour-card { position: relative; display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); }
 .tour-card__head { display: grid; gap: 6px; }
 .tour-card__photo {
   display: block;
@@ -234,6 +234,15 @@ section.split > .wrap.grid > .split-photo { height: 100%; }
   background: var(--surface);
 }
 .tour-card .card__link { margin-top: auto; }
+/* whole card link (issue #177): the visible "View" link stretches its ::after over the whole
+   card, so any surface of the card navigates; focus keeps a visible ring on the link */
+.tour-card__view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.tour-card__view:focus-visible { outline: 2px solid var(--action, var(--accent)); outline-offset: 2px; }
 .tour-card__price {
   margin: 0;
   font-size: var(--t-body);
