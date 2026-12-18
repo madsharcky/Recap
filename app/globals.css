@@ -184,6 +184,26 @@ body > header.nav .nav__toggle { color: var(--p-inv-ink); border-color: var(--li
   font-size: var(--t-body, 17px);
   line-height: 1.5;
 }
+/* tour detail — the inclusions list: one honest icon per item, laid out in a row
+   beside the text, the icon in the same .how__ic badge the booking steps carry.
+   Scoped by the section id so the same .checklist class elsewhere (highlights,
+   exclusions) is untouched (globals.css loads before the kit). */
+#inclusions .inclusions li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+#inclusions .inclusions__icon {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+}
+/* cap the icon at 40px (the phone treatment) so a list item's line reads as
+   icon-led — the mark before the words — not text set 60px in from the margin */
+#inclusions .inclusions__icon svg {
+  width: 19px;
+  height: 19px;
+}
 /* the home page's why-RECAP promise points: the three leads carry 700 weight,
    outranking anything the kit might set, scoped by the section so the same class
    on other pages is untouched (globals.css loads before the kit). */
