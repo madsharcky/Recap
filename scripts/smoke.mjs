@@ -15,7 +15,7 @@
  *     (a statement rule with height: auto in the built stylesheet — the dead band is what
  *     issue #132 removes) and the footer disappearing (every public route renders one).
  *
- * The route list is explicit on purpose: the site has eight routes and a URL added
+ * The route list is explicit on purpose: the site has ten routes and a URL added
  * by mistake should be caught here, not silently skipped.
  *
  * Run with: npm run smoke   (needs `npm run build` first — it serves the build).
@@ -28,6 +28,8 @@ const ROUTES = [
   { path: "/", must: ["<html", "beacon.min.js", "data-cf-beacon", 'href="/admin"'] },
   { path: "/about", must: ["<html", "credentials", 'data-moment="word-highlight"'] },
   { path: "/contact", must: ["<html", 'data-enquiry-form=""', 'data-contact-block=""', 'data-faq=""'] },
+  { path: "/destinations", must: ["<html", 'data-moment="word-highlight"'] },
+  { path: "/travel-information", must: ["<html", 'data-moment="word-highlight"'] },
   { path: "/tours", must: ["<html"] },
   { path: "/credits", must: ["<html"] },
   { path: "/legal", must: ["<html", "Made by Hailight", "info@hailight.ch", "www.hailight.ch", "not responsible", 'data-moment="word-highlight"', 'href="/legal"'] },

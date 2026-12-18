@@ -10,16 +10,23 @@ import "./globals.css";
   motion/motion.css, backgrounds/backgrounds.css, layout/layout.css,
   icons/icon.css, then the :root palette block (layout.css resets --ly-scale,
   so the block stays after the links).
+
+  The :root block carries the RECAP brand guideline (RECAP TOURS AND TRAVEL BRAND
+  GUIDELINE, Edition 1.0): deep safari green primary, savanna metallic gold accent,
+  champagne sand highlight on dark surfaces, charcoal espresso body ink on warm
+  ivory canvas. Cinzel/Playfair Display for display headings, Montserrat for
+  subheads and nav, Open Sans for body, Allura for the tagline. The prototype
+  palette switcher is removed — this is the one block.
 */
 
 export const metadata: Metadata = {
   title: "RECAP Tours and Travel",
   description:
-    "Tours and travel from Nairobi, Kenya — planned around your schedule and your budget.",
+    "Explore. Experience. Create Memories — tours and travel from Nairobi, Kenya.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#FAF8F4",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -31,7 +38,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-radius="soft"
       data-buttons="solid"
       data-motion
-      data-palette="c"
     >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -42,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400..600&family=Playfair+Display:wght@400..700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..700&family=Playfair+Display:wght@400..700&family=Montserrat:wght@400..600&family=Open+Sans:wght@400..700&family=Allura&display=swap"
         />
         <link rel="stylesheet" href="/assets/system.css" />
         <link rel="stylesheet" href="/assets/ui/cards.css" />
@@ -63,45 +69,36 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <style
           dangerouslySetInnerHTML={{
             __html: `
-/* Proposal C — "Clean Operator": near-monochrome base, one warm accent (Serena-style
-   burnt orange) for CTAs, prices and active states. WhatsApp green (#25d366) is
-   reserved for the WhatsApp element and appears nowhere else. */
+/* RECAP brand guideline (Edition 1.0) — the official palette and type.
+   Green carries the brand; gold is the accent; champagne is for dark surfaces. */
 :root {
-  --p-bg: #ffffff; --p-surface: #f2f2f2; --p-ink: #1a1a1a; --p-muted: #454b54;
-  --p-accent: #cd6100; --p-accent-ink: #111111; --p-action: #cd6100; --p-action-ink: #111111;
-  --p-inv-bg: #1a1a1a; --p-inv-surface: #272727; --p-inv-ink: #ffffff; --p-inv-muted: #9f9f9f;
-  --p-inv-accent: #cd6100; --p-inv-accent-ink: #111111; --p-inv-action: #cd6100; --p-inv-action-ink: #111111;
-  --font-display: "Playfair Display", Georgia, serif;
-  --font-text: "Inter", system-ui, sans-serif;
-  --display-weight: 400;
-  --display-tracking: -0.018em;
-  --display-tracking-xl: -0.025em;
+  --p-bg: #FAF8F4;          /* warm ivory canvas */
+  --p-surface: #F2EFE8;     /* surface soft */
+  --p-ink: #1E1E1B;         /* charcoal espresso body text */
+  --p-muted: #454641;       /* secondary text on light */
+  --p-accent: #9E7A2F;      /* savanna metallic gold — rules, icons, callouts */
+  --p-accent-ink: #0B291A;  /* green text on gold */
+  --p-action: #0B291A;      /* deep safari green primary CTA */
+  --p-action-ink: #FFFFFF;
+  --p-inv-bg: #0B291A;      /* dark surfaces: deep safari green */
+  --p-inv-surface: #153D28; /* primary-active green */
+  --p-inv-ink: #FAF8F4;     /* ivory on dark */
+  --p-inv-muted: #D6B872;   /* champagne sand on dark */
+  --p-inv-accent: #D6B872;  /* champagne sand — gold on dark */
+  --p-inv-accent-ink: #0B291A;
+  --p-inv-action: #D6B872;  /* champagne button on dark */
+  --p-inv-action-ink: #0B291A;
+  --font-display: "Cinzel", "Playfair Display", Georgia, serif;
+  --font-text: "Open Sans", "Lato", "Calibri", sans-serif;
+  --font-subhead: "Montserrat", "Poppins", "Calibri", sans-serif;
+  --display-weight: 600;
+  --display-tracking: 0;
+  --display-tracking-xl: 0;
   --ly-scale: 1.06;
 }
-/* the serif is for large display headings only (h1, h2); h3 and below are Inter */
-h3 { font-family: var(--font-text); letter-spacing: -0.01em; }
-/* Proposal A — "Savanna & Shuka": warm cream base, deep shuka red for CTAs and active
-   states, gold (#edc969) reserved for highlights and action buttons on dark surfaces. */
-:root[data-palette="a"] {
-  --p-bg: #faf6ef; --p-surface: #f1e9db; --p-ink: #1c1c1c; --p-muted: #4f463c;
-  --p-accent: #a63a2b; --p-accent-ink: #faf6ef; --p-action: #a63a2b; --p-action-ink: #faf6ef;
-  --p-inv-bg: #1c1c1c; --p-inv-surface: #2b2b2b; --p-inv-ink: #faf6ef; --p-inv-muted: #b5a99a;
-  --p-inv-accent: #edc969; --p-inv-accent-ink: #1c1c1c; --p-inv-action: #edc969; --p-inv-action-ink: #1c1c1c;
-}
-/* Proposal B — "Coast & Coral": warm white base, dark teak-brown ink, coral-stone
-   beige surfaces, deep cobalt accent/CTA. */
-:root[data-palette="b"] {
-  --p-bg: #fbf9f4; --p-surface: #f0e7d7; --p-ink: #4a352a; --p-muted: #57473e;
-  --p-accent: #1f3a5f; --p-accent-ink: #fbf9f4; --p-action: #1f3a5f; --p-action-ink: #fbf9f4;
-  --p-inv-bg: #1f3a5f; --p-inv-surface: #2a4763; --p-inv-ink: #fbf9f4; --p-inv-muted: #b8c4d6;
-  --p-inv-accent: #d8c3a5; --p-inv-accent-ink: #4a352a; --p-inv-action: #d8c3a5; --p-inv-action-ink: #4a352a;
-}
+/* the serif is for display headings only (h1, h2); h3 and below are Montserrat */
+h3, h4 { font-family: var(--font-subhead); letter-spacing: -0.01em; font-weight: 600; }
 `,
-          }}
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try { var p = localStorage.getItem("recap-palette"); if (p === "a" || p === "b" || p === "c") document.documentElement.dataset.palette = p; } catch (e) {}`,
           }}
         />
         <script

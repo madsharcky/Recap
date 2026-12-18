@@ -2,8 +2,8 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import Moments from "@/components/moments";
-import TourCard from "@/components/tour-card";
 import CookieBanner from "@/components/cookie-banner";
+import TourCard from "@/components/tour-card";
 import {
   CATEGORIES,
   TOURS,
@@ -11,6 +11,7 @@ import {
   CONTACTS,
   PHOTOS,
   HERO_PHOTO,
+  SITE,
 } from "@/lib/content";
 
 /*
@@ -112,6 +113,7 @@ export default function Home() {
               </p>
               <h1 id="hero-h">{c.h1}</h1>
               <p className="hero__lead">{c.lead}</p>
+              <p className="hero__tagline">{SITE.tagline}</p>
               <p className="hero__fact">{c.fact}</p>
               <div className="btn-row">
                 <Link className="btn btn--primary" href={c.primary.href}>
@@ -292,6 +294,9 @@ export default function Home() {
         </div>
       </section>
 
+      {/* the informational cookie/usage banner */}
+      <CookieBanner />
+
       {/* the closing call — the one booking surface of the page */}
       <Moments />
       <section className="section statement" id="closing" data-moment="word-highlight" aria-label="Ready to plan it with us?">
@@ -310,8 +315,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* the informational cookie/usage banner — homepage only */}
-      <CookieBanner />
     </>
   );
 }

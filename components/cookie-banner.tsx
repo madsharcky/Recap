@@ -11,6 +11,7 @@
 */
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   BANNER_COPY,
   AUTO_DISMISS_MS,
@@ -18,6 +19,7 @@ import {
 } from "@/scripts/banner.mjs";
 
 export default function CookieBanner() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(true);
   const lastInteraction = useRef<number>(0);
 
@@ -52,18 +54,26 @@ export default function CookieBanner() {
     };
   }, []);
 
+  if (pathname !== "/") return null;
+
   return (
-    <div
+    <section
       className="cookie-banner"
-      data-cookie-banner=""
-      data-visible={visible ? "true" : "false"}
-      role="status"
-      aria-live="polite"
       aria-label="Cookie and analytics notice"
+      aria-hidden={visible ? undefined : "true"}
     >
-      <p className="cookie-banner__text">{BANNER_COPY.text}{" "}
-        <Link href={BANNER_COPY.linkHref}>{BANNER_COPY.linkLabel}</Link>
-      </p>
-    </div>
+      <div className="wrap">
+        <p
+          className="cookie-banner__text"
+          role="status"
+          aria-live="polite"
+          data-cookie-banner=""
+          data-visible={visible ? "true" : "false"}
+        >
+          {BANNER_COPY.text}{" "}
+          <Link href={BANNER_COPY.linkHref}>{BANNER_COPY.linkLabel}</Link>
+        </p>
+      </div>
+    </section>
   );
 }
