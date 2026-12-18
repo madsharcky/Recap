@@ -68,8 +68,6 @@ export const PHOTOS = {
   },
   wildlife: {
     src: "/assets/photos/photo-f124793824.webp",
-    srcSet:
-      "/assets/photos/photo-f124793824-500.webp 500w, /assets/photos/photo-f124793824-960.webp 960w, /assets/photos/photo-f124793824.webp 1280w",
     width: 1280,
     height: 837,
     alt: "Masai Mara landscape",

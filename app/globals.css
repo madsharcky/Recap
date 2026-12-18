@@ -284,11 +284,11 @@ section.split > .wrap.grid > .split-photo { height: 100%; }
 }
 
 /* the .g2 category section (two groups): row 1 is the head and the photograph,
-   the photograph fills the row; row 2 is the tour cards, stretched to the row so
-   both rows end on the same line */
+   the photograph renders at its source's aspect ratio — never a forced or clamped
+   height, which crops it; row 2 is the tour cards */
 main > section.g2.section > .wrap > .group { align-self: stretch; display: flex; flex-direction: column; gap: var(--head-gap); min-height: 0; }
-main > section.g2.section > .wrap > .group > .fill { flex: 1 1 0; min-height: 0; }
-main > section.g2.section > .wrap > .group > .fill > .split-photo { display: block; width: 100%; height: 100%; }
+main > section.g2.section > .wrap > .group > .fill { flex: 0 0 auto; min-height: 0; }
+main > section.g2.section > .wrap > .group > .fill > .split-photo { display: block; width: 100%; height: auto; max-height: none; }
 /* the card row stretches to the row's foot on phones, where the kit's own
    ≥1024px rule for the same declaration does not apply (the kit wins there) */
 @media (max-width: 1023px) {
@@ -304,15 +304,12 @@ main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex
 @media (max-width: 639px) {
   .split > .wrap.grid > .cat-col,
   .split > .wrap.grid > .cat-photo { grid-column: 1 / -1; }
-  /* give the two-group section's photograph a defined height on a phone, so
-     its band covers the first part of the section instead of pinching to a sliver */
-  main > section.g2.section > .wrap > .group > .fill > .split-photo { height: 320px; max-height: none; }
 }
 /* below desktop the section is auto-taller (a phone stacks the groups), so the
-   .fill's height does not resolve: let the photograph size naturally instead */
+   .fill sizes to the source's aspect ratio: the photo renders whole */
 @media (max-width: 1023px) {
   main > section.g2.section > .wrap > .group > .fill { flex: none; }
-  main > section.g2.section > .wrap > .group > .fill > .split-photo { height: auto; max-height: 480px; }
+  main > section.g2.section > .wrap > .group > .fill > .split-photo { height: auto; max-height: none; }
 }
 
 /* the footer's one credit line (the full list lives on /credits): a small muted
