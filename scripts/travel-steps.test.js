@@ -23,9 +23,11 @@ test("the content module carries three honest booking steps (label + sub) for th
 });
 
 test("the page renders the booking section as a numbered step-by-step treatment with icons", () => {
-  assert.match(page, /<ol className="how__steps"/, "the booking section must render an <ol className=\"how__steps\">");
-  assert.match(page, /how__num/, "each step must be numbered");
-  assert.match(page, /how__ic/, "each step must carry a real icon");
+  const shared = readFileSync(new URL("../components/booking-steps.tsx", import.meta.url), "utf8");
+  assert.match(page, /<BookingSteps/, "the page must render the booking steps through the shared component");
+  assert.match(shared, /<ol className="how__steps"/, "the shared component must render an <ol className=\"how__steps\">");
+  assert.match(shared, /how__num/, "each step must be numbered");
+  assert.match(shared, /how__ic/, "each step must carry a real icon");
 });
 
 test("the step copy comes from the content module, not from a page-local constant", () => {

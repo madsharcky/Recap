@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- the design kit is plain files from public/assets, not next/image; the hero and section photographs are kit-rendered images. */
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import BookingSteps from "@/components/booking-steps";
 import Moments from "@/components/moments";
 import CookieBanner from "@/components/cookie-banner";
 import TourCard from "@/components/tour-card";
@@ -53,41 +54,10 @@ const HOW_PHOTO = PHOTOS.how;
 
 /*
   The booking flow, as the page's one honest visual: the client's own three steps — pick a tour,
-  chat on WhatsApp, confirm with a deposit — drawn as honest tiles with real icons, not a
-  diagram that pretends to be a flow. The icons are the same files the kit would read
-  (public/assets/icons/, icons.mjs-fetched Lucide glyphs, ISC), used inline here.
+  chat on WhatsApp, confirm with a deposit — rendered through the shared booking-steps
+  treatment (components/booking-steps.tsx), with the copy and icons from the single sources.
 */
-const HOW_STEPS = [
-  {
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" />
-        <path d="m16.24 7.76l-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />
-      </svg>
-    ),
-    label: "Pick a tour",
-    sub: "Standard or Custom",
-  },
-  {
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" />
-      </svg>
-    ),
-    label: "Chat on WhatsApp",
-    sub: "Dates and budget",
-  },
-  {
-    icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect width="20" height="14" x="2" y="5" rx="2" />
-        <path d="M2 10h20" />
-      </svg>
-    ),
-    label: "Confirm with a deposit",
-    sub: "Payment link on WhatsApp",
-  },
-] as const;
+
 
 function ArrowIcon() {
   return (
@@ -242,20 +212,7 @@ export default function Home() {
               <h2 id="how-h">{c.howHeading}</h2>
               <p>{c.howSub}</p>
             </div>
-            <ol className="how__steps">
-              {HOW_STEPS.map((step, i) => (
-                <li key={step.label} className="how__step">
-                  <span className="how__text">
-                    <span className="how__label">{step.label}</span>
-                    <span className="how__sub">{step.sub}</span>
-                  </span>
-                  <span className="how__badge" aria-hidden="true">
-                    <span className="how__num">{i + 1}</span>
-                    <span className="how__ic">{step.icon}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <BookingSteps steps={COPY.travelInformation.bookingSteps} />
           </div>
           <div className="split__photo">
             <img

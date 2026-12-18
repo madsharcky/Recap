@@ -685,8 +685,9 @@ export const COPY = {
       },
     ],
     // The three honest booking steps, rendered as the numbered step-by-step
-    // list on /travel-information. The icons live in the page (JSX); the copy
-    // lives here. Nothing is invented beyond the home page's how-it-works steps.
+    // list on both / and /travel-information. The copy lives here (single source of
+    // truth); the icons and the render live in the shared booking-steps component.
+    // Nothing is invented beyond the client's own three steps.
     bookingSteps: [
       { label: "Pick a tour", sub: "Standard or Custom" },
       { label: "Chat on WhatsApp", sub: "Dates and budget" },
