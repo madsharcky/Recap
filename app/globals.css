@@ -50,12 +50,44 @@ body > footer.closing .footer__lede {
 body > footer.closing .footer__col h3 { color: var(--p-inv-ink); font-weight: 600; }
 body > footer.closing .footer__col ul { color: var(--p-inv-ink); }
 body > footer.closing .footer__col a { color: var(--p-inv-ink); text-decoration: none; }
-body > footer.closing .footer__col a:hover { color: var(--p-inv-muted); }
+body > footer.closing .footer__col a:hover { color: var(--p-inv-accent); }
 body > footer.closing .footer__legal { border-top: 1px solid rgb(255 255 255 / 0.14); color: var(--p-inv-muted); }
 body > footer.closing .footer__legal a { color: var(--p-inv-muted); text-decoration: none; }
-body > footer.closing .footer__legal a:hover { color: var(--p-inv-ink); }
+body > footer.closing .footer__legal a:hover { color: var(--p-inv-accent); }
 body > footer.closing .socials a { color: var(--p-inv-ink); }
-body > footer.closing .socials a:hover { color: var(--p-inv-muted); }
+body > footer.closing .socials a:hover { color: var(--p-inv-accent); }
+body > footer.closing .nav__logo:hover { color: var(--p-inv-accent); }
+
+/*
+  The header nav bar is the brand's dark surface, like the footer band (issue #171):
+  deep safari green ground and the ground-inverse token pattern, carried by outranking
+  selectors (globals.css loads before the kit — see docs/agents/design-gate.md).
+  The bar, the phone sheet and the toggle all read as one dark surface; the words and
+  the champagne button read as light-on-green; every link turns gold on hover.
+*/
+body > header.nav {
+  --bg: var(--p-inv-bg);
+  --surface: var(--p-inv-surface);
+  --ink: var(--p-inv-ink);
+  --muted: var(--p-inv-muted);
+  --accent: var(--p-inv-accent);
+  --accent-ink: var(--p-inv-accent-ink);
+  --action: var(--p-inv-action);
+  --action-ink: var(--p-inv-action-ink);
+  --card: var(--p-inv-surface);
+  --line: color-mix(in oklab, var(--p-inv-ink) 14%, transparent);
+  --line-strong: color-mix(in oklab, var(--p-inv-ink) 26%, transparent);
+  background: var(--p-inv-bg);
+  color: var(--p-inv-ink);
+  border-bottom: 1px solid var(--line);
+}
+body > header.nav .nav__logo { color: var(--p-inv-ink); text-decoration: none; }
+body > header.nav .nav__logo:hover,
+body > header.nav .nav__logo:focus-visible { color: var(--p-inv-accent); }
+body > header.nav .nav__link { color: var(--p-inv-ink); }
+body > header.nav .nav__link:hover,
+body > header.nav .nav__link:focus-visible { color: var(--p-inv-accent); }
+body > header.nav .nav__toggle { color: var(--p-inv-ink); border-color: var(--line-strong); }
 
 /*
   The one component the kit has no recipe for: the persistent WhatsApp element
