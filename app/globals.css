@@ -184,6 +184,12 @@ body > header.nav .nav__toggle { color: var(--p-inv-ink); border-color: var(--li
   font-size: var(--t-body, 17px);
   line-height: 1.5;
 }
+/* the home page's why-RECAP promise points: the three leads carry 700 weight,
+   outranking anything the kit might set, scoped by the section so the same class
+   on other pages is untouched (globals.css loads before the kit). */
+main > section#why-recap .checklist li {
+  font-weight: 700;
+}
 .deposit-line {
   margin: var(--s-5) 0 var(--s-4);
   font-size: var(--t-lead, 20px);
