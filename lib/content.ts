@@ -659,7 +659,6 @@ export const COPY = {
     sectionHeading: "The four kinds of trip",
     sectionSub:
       "Every category lists its destinations. If your place is not on the list, ask a driver-guide — every tour is tailored.",
-    destinationsHeading: "Destinations",
     destinationsSub: "Place names in this list come straight from the business brief.",
     closingHeading: "Ready to plan it with us?",
     closingText: "Tell us your dates and your budget — we reply on WhatsApp.",

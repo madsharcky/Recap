@@ -9,7 +9,7 @@ import type { CSSProperties } from "react";
 import Moments from "@/components/moments";
 import { COPY, CATEGORIES, CONTACTS } from "@/lib/content";
 
-export const metadata = { title: "Destinations — RECAP Tours and Travel" };
+export const metadata = { title: "Tours across Kenya — RECAP Tours and Travel" };
 
 const IMAGE_STYLE = {
   "--ly-pos": "50% 50%",
@@ -63,10 +63,9 @@ export default function Destinations() {
           <div className="wrap grid">
             <div className="split__text">
               <div className="section-head">
-                <h2 id={`cat-${category.id}-h`}>Destinations — {category.name}</h2>
+                <h2 id={`cat-${category.id}-h`}>{category.name}</h2>
                 <p>{category.blurb}</p>
               </div>
-              <p className="t-label">{c.destinationsHeading}</p>
               <ul className="checklist">
                 {category.destinations.map((destination) => (
                   <li key={destination}>{destination}</li>
