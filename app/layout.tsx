@@ -33,7 +33,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className="m-enter"
       data-type="service"
       data-radius="soft"
       data-buttons="solid"
@@ -103,7 +102,7 @@ h3, h4 { font-family: var(--font-subhead); letter-spacing: -0.01em; font-weight:
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: `setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)`,
+            __html: `document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)`,
           }}
         />
       </head>

@@ -4,9 +4,10 @@
  * the SSR-visible markup the layout promises. Catches the three failures this repo
  * has actually hit:
  *   - a page that 500s (runtime error / failed prerender),
- *   - the m-enter class going missing from the SSR <html> (the class the layout
- *     renders and the entrance animation depends on — a mismatch with the client
- *     is a hydration break, caught here as a straight SSR assertion),
+ *   - the m-enter contract going missing (the head inline script that adds m-enter
+ *     before first paint — a mismatch with the client is a hydration break, and a
+ *     missing script leaves the hero hidden with scripts off, caught here as a
+ *     straight SSR assertion),
  *   - a tour page whose dealt moment marker never renders (data-moment on the
  *     closing section), which silently breaks the word-highlight moment,
  *   - the Cloudflare Web Analytics beacon disappearing from the built home page
@@ -132,9 +133,12 @@ try {
         const body = await res.text();
         if (res.status !== 200) failures.push(`${route.path}: expected 200, got ${res.status}`);
         else if (!body.includes('<html')) failures.push(`${route.path}: no <html> tag`);
-        // m-enter is a public-site invariant (entrance animation); the admin
-        // SPA is a separate bundle and doesn't use the design kit.
-        else if (!route.admin && !body.includes('class="m-enter"')) failures.push(`${route.path}: m-enter class missing from <html> (SSR/client divergence)`);
+        // The entrance contract (issue #183): m-enter is added by the head inline
+        // script before first paint, never by the SSR <html> class — with scripts
+        // off the hero must show as written. The admin SPA is a separate bundle
+        // and doesn't use the design kit.
+        else if (!route.admin && !body.includes("classList.add('m-enter')")) failures.push(`${route.path}: m-enter contract missing from the head inline script`);
+        else if (!route.admin && /<html[\s>][^>]*class="[^"]*m-enter/.test(body)) failures.push(`${route.path}: SSR <html> carries m-enter — the entrance must start from a script, not the SSR markup`);
         for (const marker of route.must) {
           if (!body.includes(marker)) failures.push(`${route.path}: missing marker ${marker}`);
         }
