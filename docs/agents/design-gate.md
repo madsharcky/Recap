@@ -64,6 +64,45 @@ A backgrounded gate's completion notification is a report of that run, not a ver
 
 `waivers.json` is the signed waiver ledger (max 5, one finding each, `check` + `target` + `reason`). It is never edited to hide a FAIL; a waiver goes in only when the finding is genuinely false for this page. A waiver whose finding never fires is ignored by the gate ("waiver ignored (matches no open finding)") — prune it before reporting or keep it with the reason written down, so the ledger does not carry dead entries.
 
+## Contract decisions (durable)
+
+The gate's waivers and entrance contract are durable decisions — the transient
+`.taste-skill/waivers.json` is the signed waiver ledger, not the durable record.
+
+### Hidden-content contract (issue #183) — keep the kit-canonical contract
+
+The `m-enter` entrance is added only by the head inline script in `app/layout.tsx`
+(`document.documentElement.classList.add('m-enter')` plus `m-enter-done` on a 700ms
+timeout) — never in the SSR markup, never in plain CSS. With scripts off or failed,
+the SSR hero shows as written; with `prefers-reduced-motion`, the finished page shows.
+The contract is pinned by `scripts/smoke.mjs`, which asserts for every non-admin route
+that the head inline script contains `classList.add('m-enter')` and that the SSR
+`<html>` carries no `m-enter` class (regex on the body:
+`/<html[\s>][^>]*class="[^"]*m-enter/`).
+
+Honest caveat: the full smoke run and the served-page verdict need a real `npm run build`
+plus serving the build, which a symlinked-`node_modules` worktree cannot run
+(turbopack refuses the symlink). The assertion above is cited as the contract pin, not a
+served-page result — verify in the main checkout after a prod build.
+
+### Waivable gate findings (issue #184) — keep, with reasons
+
+- `button-styles` — KEEP the kit's own dark-surface treatment: the champagne Enquire
+  button on the dark safari-green nav bar. It is the kit's inverted-ground pattern
+  (champagne on dark, like the footer band); the gate counts it as a third fill next
+  to the page's green primary and ivory secondary instead of recognising the
+  inverted-ground pattern. Waiver lives in the transient `.taste-skill/waivers.json`
+  (main checkout; not copied into repo files).
+- `hero-lines` — KEEP the waiver. The h1 is brand-locked copy; the stress test fills it
+  to 45 chars (with words from the lead) to count lines on the synthetic heading, not
+  the real heading.
+- `container-edges` — KEEP the waiver. The closing call is removed from the footer by
+  direction: each page closes on its own statement section, and a second wide Get a
+  quote after it is the same ask in two places. The footer keeps its legal row.
+
+All three waivable findings were verified honest in the transient ledger (max 5, one finding
+each: `hero-lines`, `container-edges`, `button-styles`) before this section was written.
+
 ## Honesty rules
 
 - Never edit the kit (`public/assets/**`, `.agents/skills/**`) to satisfy the gate.
