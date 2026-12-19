@@ -4,9 +4,15 @@
   details: where every journey starts, how a booking runs, and what is not final yet.
   Nothing is invented — every "not final" line is an honest placeholder, never a
   fabricated figure.
+
+  The "How bookings run" section is drawn as the home page's numbered step-by-step
+  pattern (honest tiles with real icons, not a diagram that pretends to be a flow):
+  the step labels and subs come from the content module, and the icons and render
+  come from the shared booking-steps component — the same treatment the home page uses.
 */
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import BookingSteps from "@/components/booking-steps";
 import Moments from "@/components/moments";
 import { COPY, CONTACTS, PHOTOS } from "@/lib/content";
 
@@ -61,12 +67,20 @@ export default function TravelInformation() {
               <h2 id="ti-h">Practical details</h2>
               <p>The details below reflect what is set out today — everything else is confirmed per customer.</p>
             </div>
-            {c.sections.map((section) => (
-              <div key={section.heading} className="legal-item">
-                <p className="legal-q">{section.heading}</p>
-                <p className="legal-a">{section.body}</p>
-              </div>
-            ))}
+            {c.sections.map((section) =>
+              section.heading === "How bookings run" ? (
+                <div key={section.heading} className="legal-item">
+                  <p className="legal-q">{section.heading}</p>
+                  <p className="legal-a">{section.body}</p>
+                  <BookingSteps steps={c.bookingSteps} ariaLabel={section.heading} />
+                </div>
+              ) : (
+                <div key={section.heading} className="legal-item">
+                  <p className="legal-q">{section.heading}</p>
+                  <p className="legal-a">{section.body}</p>
+                </div>
+              ),
+            )}
           </div>
           <div className="split__photo">
             <img
