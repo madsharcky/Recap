@@ -95,9 +95,14 @@ applies while setting nothing is worse than no rule — check it by computed val
 static guard for exactly this class: it compares every globals.css rule against
 the kit rules that set the same property on the same last-compound class, and
 fails when the project rule loses the specificity fight — or targets a kit
-rule it can never match. Kit rules gated on `:has()`/`:not()`/`[data-*]`/nested
-`:is()` are skipped (unverifiable statically) — treat the skip count as expected
-coverage, not as a pass for those rules. The `.g2 .grid` rule (`max-width: 1023px`)
+rule it can never match. Guard-bearing kit rules are evaluated like any other;
+a pair whose required element context is incompatible with the project rule's
+last compound is skipped (the element is not the same kind), prefix-unreachable
+and pseudo-element-mismatched pairs are skipped, the kit's strict-parent ancestor
+context is checked (the kit rule pins the element's direct parent — a context the
+project rule's direct parent cannot satisfy — is skipped), state-guard pairs are
+reported UNVERIFIED — treat the skip counts as expected coverage, not as a pass
+for those rules. The `.g2 .grid` rule (`max-width: 1023px`)
 is the reference example: the kit's own `.g2 .grid:last-child` override only
 applies at ≥1024px, so the project override stays phone-scoped instead of being
 inert on desktop.
