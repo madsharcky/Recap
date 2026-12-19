@@ -100,8 +100,12 @@ served-page result — verify in the main checkout after a prod build.
   direction: each page closes on its own statement section, and a second wide Get a
   quote after it is the same ask in two places. The footer keeps its legal row.
 
-All three waivable findings were verified honest in the transient ledger (max 5, one finding
-each: `hero-lines`, `container-edges`, `button-styles`) before this section was written.
+The three waivers stand as decisions: `hero-lines`, `container-edges`, `button-styles`
+(max 5, one finding each). The ledger itself is transient — `.taste-skill/waivers.json` lives
+in the main checkout and is gitignored — so it is not repo-shippable: a fresh gate run (or a new
+checkout) resurfaces all three findings until the waivers are re-applied locally. This section
+records the durable decision, not a copy of the transient ledger; do not treat this file as the
+ledger.
 
 ## Honesty rules
 

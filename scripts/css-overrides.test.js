@@ -1,20 +1,19 @@
-// Regression tests for the unevaluable-guard branch of check:overrides.
+// Regression tests for the guard-bearing-rule branch of check:overrides.
 //
-// A kit rule whose selector carries a guard the static matcher cannot evaluate
-// (an attribute selector, :has(...), :not(...), :nth-child(), :matches(...),
-// :lang(...), :layer(...)) used to be skipped entirely, so a project rule that
-// ties with it passed silently. The fix: every kit rule is evaluated through
-// the shared pipeline — prefix-unreachable pairs skipped, pseudo-element-mismatched
-// pairs skipped, media-range non-overlaps skipped, ties with no shared properties
-// skipped — and a shared-property tie/win with kit specificity >= project fails
-// the check.
+// A kit rule whose selector carries a guard (an attribute selector, :has(...),
+// :not(...), :nth-child(), :matches(...), :lang(...), :layer(...)) used to be
+// skipped entirely, so a project rule that ties with it passed silently. The fix:
+// guard-bearing rules are evaluated through the shared pipeline — prefix-unreachable
+// pairs skipped, pseudo-element-mismatched pairs skipped, media-range non-overlaps
+// skipped, tie-with-no-shared-properties skipped, and a shared-property tie/win with
+// kit specificity >= project fails the check.
 //
 // The pure logic under test lives in scripts/css-overrides.mjs (exported, so the
 // top-level side effects run only when the script is invoked directly).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { findViolations } from "./css-overrides.mjs";
+import { findViolations, formatPassLine } from "./css-overrides.mjs";
 
 function rule(selector, props, media = "") {
   const declarations = {};
@@ -193,4 +192,19 @@ test("a strict-parent kit rule whose ancestor guard the project does not carry i
 
   assert.deepEqual(failures, []);
   assert.equal(prefixContextSkipped, 1);
+});
+
+test("the PASS line summary reports the new context-skip counts", () => {
+  const line = formatPassLine({
+    checked: 5,
+    projectOnly: 1,
+    requiredSkipped: 2,
+    prefixContextSkipped: 3,
+    prefixSkipped: 1,
+    pseudoSkipped: 1,
+    stateSkipped: 0,
+  });
+
+  assert.match(line, /2 skipped by incompatible required element context/);
+  assert.match(line, /3 skipped by incompatible ancestor context/);
 });

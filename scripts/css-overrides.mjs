@@ -512,6 +512,8 @@ export function findViolations({ projectRules, kitRules, markup }) {
   let requiredSkipped = 0;
   let prefixContextSkipped = 0;
   const stateNotes = []; // [projectSelector, kitSelector, file] — state-pseudo-class pairs, never verified
+  const requiredNotes = []; // [projectSelector, kitSelector, file] — required-element-context pairs, never verified
+  const prefixContextNotes = []; // [projectSelector, kitSelector, file] — ancestor-context pairs, never verified
   for (const project of projectRules) {
     if (!project.selector) continue;
     const last = lastCompound(project.selector);
@@ -552,12 +554,14 @@ export function findViolations({ projectRules, kitRules, markup }) {
         const noIsArgHit = reqIsArgs.size > 0 && ![...reqIsArgs].some((c) => targetClasses.has(c));
         if (plainMissing || noIsArgHit) {
           requiredSkipped++;
+          requiredNotes.push([project.selector, kit.selector, kit.file]);
           continue;
         }
       }
       if (!ancestorContextCompatible(kit.selector, project.selector)) {
         prefixContextSkipped++;
-        continue; // the kit rule's ancestor prefix requires a context the project rule's context cannot satisfy
+        prefixContextNotes.push([project.selector, kit.selector, kit.file]); // the kit rule's ancestor prefix requires a context the project rule's context cannot satisfy
+        continue;
       }
       const pfx = prefixClasses(kit.selector);
       const unreachable = [...pfx].some((pc) => !projectClassSet.has(pc) || !markup.has(pc));
@@ -590,7 +594,13 @@ export function findViolations({ projectRules, kitRules, markup }) {
       }
     }
   }
-  return { failures, checked, projectOnly, prefixSkipped, prefixContextSkipped, pseudoSkipped, stateSkipped, requiredSkipped, stateNotes };
+  return { failures, checked, projectOnly, prefixSkipped, prefixContextSkipped, pseudoSkipped, stateSkipped, requiredSkipped, stateNotes, requiredNotes, prefixContextNotes };
+}
+
+export function formatPassLine({ checked, projectOnly, requiredSkipped, prefixContextSkipped, prefixSkipped, pseudoSkipped, stateSkipped }) {
+  return `check:overrides: PASS — ${checked} project rule(s) beating the kit or composing; ${projectOnly} skipped (project-only classes), ${requiredSkipped} skipped by incompatible required element context, ${prefixContextSkipped} skipped by incompatible ancestor context, ${prefixSkipped} skipped by prefix mismatch, ${pseudoSkipped} skipped by pseudo-element mismatch` +
+    (stateSkipped ? `, ${stateSkipped} skipped by state pseudo-class guards (see the UNVERIFIED list above)` : "") +
+    ".";
 }
 
 function main() {
@@ -599,7 +609,7 @@ function main() {
   const kitRules = loadKit(ROOT);
   const markup = markupClasses(ROOT);
 
-  const { failures, checked, projectOnly, prefixSkipped, prefixContextSkipped, pseudoSkipped, stateSkipped, requiredSkipped, stateNotes } = findViolations({
+  const { failures, checked, projectOnly, prefixSkipped, prefixContextSkipped, pseudoSkipped, stateSkipped, requiredSkipped, stateNotes, requiredNotes, prefixContextNotes } = findViolations({
     projectRules,
     kitRules,
     markup,
@@ -618,6 +628,23 @@ function main() {
     if (process.env.CO_VERBOSE) console.log(lines.slice(12).join("\n"));
   }
 
+  const contextNotes = [
+    ...requiredNotes.map(([p, k, f]) => [p, k, f, "required element context"]),
+    ...prefixContextNotes.map(([p, k, f]) => [p, k, f, "ancestor context"]),
+  ];
+  if (contextNotes.length) {
+    const unique = new Map();
+    for (const [proj, kit, file, kind] of contextNotes) {
+      const key = `${proj}  vs  ${kit}  (${file}) [${kind}]`;
+      unique.set(key, (unique.get(key) || 0) + 1);
+    }
+    const lines = [...unique.entries()].map(([k, n]) => `  - ${k}  (x${n})`);
+    console.log(
+      `\nUNVERIFIED (${contextNotes.length} project rule x kit rule tie(s), ${unique.size} distinct): a kit rule whose required element context or ancestor context is incompatible with the project rule's element can never match it — it is skipped by context-incompatibility, not verified.\n${lines.slice(0, 12).join("\n")}${lines.length > 12 ? `\n  … and ${lines.length - 12} more (run with CO_VERBOSE=1 for the full list)` : ""}`,
+    );
+    if (process.env.CO_VERBOSE) console.log(lines.slice(12).join("\n"));
+  }
+
   if (failures.length) {
     for (const f of failures) {
       gate.fail(`${f.project}\n      vs ${f.kit}\n      ${f.detail}`);
@@ -630,9 +657,7 @@ function main() {
   }
 
   gate.finish(
-    `check:overrides: PASS — ${checked} project rule(s) beating the kit or composing; ${projectOnly} skipped (project-only classes), ${requiredSkipped} skipped by incompatible required element context, ${prefixContextSkipped} skipped by incompatible ancestor context, ${prefixSkipped} skipped by prefix mismatch, ${pseudoSkipped} skipped by pseudo-element mismatch` +
-      (stateSkipped ? `, ${stateSkipped} skipped by state pseudo-class guards (see the UNVERIFIED list above)` : "") +
-      ".",
+    formatPassLine({ checked, projectOnly, requiredSkipped, prefixContextSkipped, prefixSkipped, pseudoSkipped, stateSkipped }),
   );
 }
 
