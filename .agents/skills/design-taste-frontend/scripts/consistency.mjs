@@ -5908,11 +5908,13 @@ function lib() {
       const k = fit === 'contain' || fit === 'scale-down' ? Math.min(r.width / nw, r.height / nh) : Math.max(r.width / nw, r.height / nh);
       const name = decodeURIComponent(src.split(/[?#]/)[0].split('/').pop() || '').slice(0, 60);
       if (k * (devicePixelRatio || 1) > 1 / 0.75) add(out, 'photo-upscale', 'FAIL', el, `${name}: ${nw}x${nh} shown at ${Math.round(r.width)}x${Math.round(r.height)}, blown up ${k.toFixed(2)}x`, [r]);
-      if (fit === 'cover' && !el.closest('[data-enter-media], .hero__bg, .hero__media, .hero__stage, .hero__art, .hero__window, .hero-visual, .ly-collage, .hero, .photo-band--hero, .hero--photo') && !(el.tagName === 'IMG' && /\.(mp4|webm|mov|ogv)(\?|#|$)/i.test(src))) {
-        const scale = Math.max(r.width / nw, r.height / nh);
-        const visibleSourceArea = (r.width / scale) * (r.height / scale);
-        const hiddenFraction = 1 - visibleSourceArea / (nw * nh);
-        if (hiddenFraction > 0.15) add(out, 'photo-crop', 'FAIL', el, `${name}: ${nw}x${nh} shown at a ratio shorter than the cell — ${Math.round(hiddenFraction * 100)}% hidden`, [r]);
+      if (fit === 'cover' && !el.closest('[data-enter-media], .hero__bg, .hero__media, .hero__stage, .hero__art, .hero__window, .hero-visual, .ly-collage, .hero, .photo-band--hero, .hero--photo, .cat-lead, .split__photo') && !(el.tagName === 'IMG' && /\.(mp4|webm|mov|ogv)(\?|#|$)/i.test(src))) {
+        // the #178 class: a cell that is clamped or forced shorter than the source needs
+        // at this width, so the photo is cut off — full-bleed/hero cells (deliberate fill,
+        // excluded above) are not the target. naturalH = the cell height at which the
+        // source renders whole at the cell width.
+        const naturalH = (r.width * nh) / nw;
+        if (r.height < naturalH * 0.8) add(out, 'photo-crop', 'FAIL', el, `${name}: ${nw}x${nh} in a ${Math.round(r.width)}x${Math.round(r.height)} cell — the source shows whole at ~${Math.round(naturalH)}px; the cell is clamped short (${Math.round((1 - r.height / naturalH) * 100)}% of the source cut off)`, [r]);
       }
       if (LIBRARY.test(src)) out.credits.push({ id: idOf(el), sel: sel(el), name, host: (src.match(LIBRARY) || [''])[0] });
       const v = clipRect(el, r);

@@ -89,6 +89,14 @@ body > header.nav .nav__link:hover,
 body > header.nav .nav__link:focus-visible { color: var(--p-inv-accent); }
 body > header.nav .nav__toggle { color: var(--p-inv-ink); border-color: var(--line-strong); }
 
+/* the bar's Enquire button: the kit pins the bar button to the full button
+   height (44px) — the small action instead (#184: the champagne look, at the
+   --sm height, so it does not read as a second button size on the dark surface) */
+body > header.nav .nav__actions .btn { height: var(--btn-h-sm); padding-inline: var(--s-4); font-size: var(--t-small); }
+@media (max-width: 639px) {
+  body > header.nav:not(.is-open) .nav__actions .btn { height: var(--btn-h-sm); padding-inline: var(--s-3); font-size: var(--t-small); }
+}
+
 /*
   The one component the kit has no recipe for: the persistent WhatsApp element
   (brief Q18). It sits under the nav's z-index so the phone's full-screen sheet
@@ -245,10 +253,12 @@ section.split > .wrap.grid > .split-photo { height: 100%; }
 .tour-card__head { display: grid; gap: 6px; }
 .tour-card__photo {
   display: block;
-  flex: 1 1 0;
-  min-height: 120px;
+  /* the photo sizes to the source — never a forced or clamped height that cuts it off (issue #184) */
+  flex: 0 0 auto;
+  min-height: 0;
   width: 100%;
   height: auto;
+  max-height: none;
   object-fit: cover;
   border-radius: var(--r-md, 12px);
   background: var(--surface);
@@ -715,8 +725,9 @@ main > section.section.statement { height: auto; min-height: 0; padding-block: v
    cascade at equal-or-higher-organized specificity; here we outrank it on the exact element. */
 main > section.cookie-banner {
   position: fixed;
-  left: var(--gut);
-  right: var(--gut);
+  /* the frame spans from the wrap's line inward by its own padding, so the text starts on the wrap's left line */
+  left: calc(var(--gut) - var(--s-4));
+  right: calc(var(--gut) - var(--s-4));
   bottom: var(--s-4);
   z-index: 60;
   display: flex;
@@ -729,6 +740,9 @@ main > section.cookie-banner {
   border-radius: var(--r-md);
   box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.3);
 }
+/* the toast is a fixed bar at the foot of the viewport, so the footer — the last in-flow
+   content — reserves its room; the legal row never stays under the toast */
+:root:has(main > section.cookie-banner) footer.closing { padding-bottom: 150px; }
 .cookie-banner__text {
   margin: 0;
   font-size: var(--t-small, 13px);
