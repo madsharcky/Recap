@@ -68,8 +68,6 @@ export const PHOTOS = {
   },
   wildlife: {
     src: "/assets/photos/photo-f124793824.webp",
-    srcSet:
-      "/assets/photos/photo-f124793824-500.webp 500w, /assets/photos/photo-f124793824-960.webp 960w, /assets/photos/photo-f124793824.webp 1280w",
     width: 1280,
     height: 837,
     alt: "Masai Mara landscape",
@@ -661,7 +659,6 @@ export const COPY = {
     sectionHeading: "The four kinds of trip",
     sectionSub:
       "Every category lists its destinations. If your place is not on the list, ask a driver-guide — every tour is tailored.",
-    destinationsHeading: "Destinations",
     destinationsSub: "Place names in this list come straight from the business brief.",
     closingHeading: "Ready to plan it with us?",
     closingText: "Tell us your dates and your budget — we reply on WhatsApp.",
@@ -686,6 +683,15 @@ export const COPY = {
         heading: "What is not final yet",
         body: "Departure points, drive estimates, accessibility, luggage, age limits, weather and what to bring are confirmed per package — ask a driver-guide on WhatsApp before you book.",
       },
+    ],
+    // The three honest booking steps, rendered as the numbered step-by-step
+    // list on both / and /travel-information. The copy lives here (single source of
+    // truth); the icons and the render live in the shared booking-steps component.
+    // Nothing is invented beyond the client's own three steps.
+    bookingSteps: [
+      { label: "Pick a tour", sub: "Standard or Custom" },
+      { label: "Chat on WhatsApp", sub: "Dates and budget" },
+      { label: "Confirm with a deposit", sub: "Payment link on WhatsApp" },
     ],
     closingHeading: "Ready to plan it with us?",
     closingText: "Tell us your dates and your budget — we reply on WhatsApp.",

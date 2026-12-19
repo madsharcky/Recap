@@ -38,7 +38,11 @@ export default function TourCard({ tour }: { tour: Tour }) {
         <li><span className="tour-card__label">{c.groupSize}</span><span className="tour-card__value">{tour.groupSize}</span></li>
         <li><span className="tour-card__label">{c.vehicle}</span><span className="tour-card__value">{tour.vehicle}</span></li>
       </ul>
-      <Link className="card__link" href={`/tours/${tour.slug}`}>
+      <Link
+        className="card__link tour-card__view"
+        href={`/tours/${tour.slug}`}
+        aria-label={`View ${tour.name}`}
+      >
         {c.view}
         <ArrowIcon />
       </Link>

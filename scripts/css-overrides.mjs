@@ -22,6 +22,14 @@
  * properties the project rule actually declares are checked. Project-only classes
  * are exempt (the kit does not define them).
  *
+ * Known limit — a kit rule whose selector carries a guard this script cannot
+ * evaluate statically (:has(...), :not(...), an attribute selector, :nth-child(),
+ * :matches(), nested :is() with non-plain arguments) is skipped and every project
+ * rule that ties with it passes silently. The gap is flagged, not hidden: the run
+ * prints an UNVERIFIED summary (and the full list with CO_VERBOSE=1) and the
+ * script says so at the end of the report.:where(...) selectors evaluate normally —
+ * :where contributes zero specificity and its arguments count nothing.
+ *
  * Run with: npm run check:overrides (wired into npm test; CI runs npm test)
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -299,7 +307,7 @@ for (const file of kitSheets) {
 // --- check
 const markup = markupClasses();
 
-const GUARD_RE = /(?:\[|:has\(|:not\(|:where\(|:matches\(|:nth|:match\(|:lang\(|:layer\()/i;
+const GUARD_RE = /(?:\[|:has\(|:not\(|:matches\(|:nth|:match\(|:lang\(|:layer\()/i;
 
 function kitCheckable(selector) {
   // unverifiable kit rules are skipped, never silently passed
@@ -326,6 +334,7 @@ let checked = 0;
 let projectOnly = 0;
 let guardSkipped = 0;
 let prefixSkipped = 0;
+const unevaluable = []; // [projectSelector, kitSelector, file] — cannot be verified, must not silently pass
 for (const project of projectRules) {
   if (!project.selector) continue;
   const last = lastCompound(project.selector);
@@ -356,6 +365,7 @@ for (const project of projectRules) {
   for (const kit of kitMatches) {
     if (!kitCheckable(kit.selector)) {
       guardSkipped++;
+      unevaluable.push([project.selector, kit.selector, kit.file]);
       continue; // guards we cannot evaluate statically (:has, :not, [data-*], nested :is)
     }
     const pfx = prefixClasses(kit.selector);
@@ -380,6 +390,19 @@ for (const project of projectRules) {
   }
 }
 
+if (unevaluable.length) {
+  const unique = new Map();
+  for (const [proj, kit, file] of unevaluable) {
+    const key = `${proj}  vs  ${kit}  (${file})`;
+    unique.set(key, (unique.get(key) || 0) + 1);
+  }
+  const lines = [...unique.entries()].map(([k, n]) => `  - ${k}  (x${n})`);
+  console.log(
+    `\nUNVERIFIED (${unevaluable.length} project rule x kit rule tie(s), ${unique.size} distinct): a kit rule with an unevaluable guard (:has/:not/[attribute]/:nth-child) can tie or beat the project rule and cannot be verified statically.\n${lines.slice(0, 12).join("\n")}${lines.length > 12 ? `\n  … and ${lines.length - 12} more (run with CO_VERBOSE=1 for the full list)` : ""}\n  Give the project rule specificity the kit cannot outrank, or verify in the browser with getComputedStyle.`,
+  );
+  if (process.env.CO_VERBOSE) console.log(lines.slice(12).join("\n"));
+}
+
 if (failures.length) {
   for (const f of failures) {
     fail(`${f.project}\n      vs ${f.kit}\n      ${f.detail}`);
@@ -392,5 +415,5 @@ if (failures.length) {
 }
 
 gate.finish(
-  `check:overrides: PASS — ${checked} project rule(s) beating the kit or composing; ${projectOnly} skipped (project-only classes), ${guardSkipped} kit rule(s) skipped with unevaluable guards, ${prefixSkipped} skipped by prefix mismatch.`,
+  `check:overrides: PASS — ${checked} project rule(s) beating the kit or composing; ${projectOnly} skipped (project-only classes), ${guardSkipped} kit rule(s) skipped with unevaluable guards (see the UNVERIFIED list above), ${prefixSkipped} skipped by prefix mismatch.`,
 );

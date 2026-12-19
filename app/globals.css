@@ -50,12 +50,52 @@ body > footer.closing .footer__lede {
 body > footer.closing .footer__col h3 { color: var(--p-inv-ink); font-weight: 600; }
 body > footer.closing .footer__col ul { color: var(--p-inv-ink); }
 body > footer.closing .footer__col a { color: var(--p-inv-ink); text-decoration: none; }
-body > footer.closing .footer__col a:hover { color: var(--p-inv-muted); }
+body > footer.closing .footer__col a:hover { color: var(--p-inv-accent); }
 body > footer.closing .footer__legal { border-top: 1px solid rgb(255 255 255 / 0.14); color: var(--p-inv-muted); }
 body > footer.closing .footer__legal a { color: var(--p-inv-muted); text-decoration: none; }
-body > footer.closing .footer__legal a:hover { color: var(--p-inv-ink); }
+body > footer.closing .footer__legal a:hover { color: var(--p-inv-accent); }
 body > footer.closing .socials a { color: var(--p-inv-ink); }
-body > footer.closing .socials a:hover { color: var(--p-inv-muted); }
+body > footer.closing .socials a:hover { color: var(--p-inv-accent); }
+body > footer.closing .nav__logo:hover { color: var(--p-inv-accent); }
+
+/*
+  The header nav bar is the brand's dark surface, like the footer band (issue #171):
+  deep safari green ground and the ground-inverse token pattern, carried by outranking
+  selectors (globals.css loads before the kit — see docs/agents/design-gate.md).
+  The bar, the phone sheet and the toggle all read as one dark surface; the words and
+  the champagne button read as light-on-green; every link turns gold on hover.
+*/
+body > header.nav {
+  --bg: var(--p-inv-bg);
+  --surface: var(--p-inv-surface);
+  --ink: var(--p-inv-ink);
+  --muted: var(--p-inv-muted);
+  --accent: var(--p-inv-accent);
+  --accent-ink: var(--p-inv-accent-ink);
+  --action: var(--p-inv-action);
+  --action-ink: var(--p-inv-action-ink);
+  --card: var(--p-inv-surface);
+  --line: color-mix(in oklab, var(--p-inv-ink) 14%, transparent);
+  --line-strong: color-mix(in oklab, var(--p-inv-ink) 26%, transparent);
+  background: var(--p-inv-bg);
+  color: var(--p-inv-ink);
+  border-bottom: 1px solid var(--line);
+}
+body > header.nav .nav__logo { color: var(--p-inv-ink); text-decoration: none; }
+body > header.nav .nav__logo:hover,
+body > header.nav .nav__logo:focus-visible { color: var(--p-inv-accent); }
+body > header.nav .nav__link { color: var(--p-inv-ink); }
+body > header.nav .nav__link:hover,
+body > header.nav .nav__link:focus-visible { color: var(--p-inv-accent); }
+body > header.nav .nav__toggle { color: var(--p-inv-ink); border-color: var(--line-strong); }
+
+/* the bar's Enquire button: the kit pins the bar button to the full button
+   height (44px) — the small action instead (#184: the champagne look, at the
+   --sm height, so it does not read as a second button size on the dark surface) */
+body > header.nav .nav__actions .btn { height: var(--btn-h-sm); padding-inline: var(--s-4); font-size: var(--t-small); }
+@media (max-width: 639px) {
+  body > header.nav:not(.is-open) .nav__actions .btn { height: var(--btn-h-sm); padding-inline: var(--s-3); font-size: var(--t-small); }
+}
 
 /*
   The one component the kit has no recipe for: the persistent WhatsApp element
@@ -152,6 +192,32 @@ body > footer.closing .socials a:hover { color: var(--p-inv-muted); }
   font-size: var(--t-body, 17px);
   line-height: 1.5;
 }
+/* tour detail — the inclusions list: one honest icon per item, laid out in a row
+   beside the text, the icon in the same .how__ic badge the booking steps carry.
+   Scoped by the section id so the same .checklist class elsewhere (highlights,
+   exclusions) is untouched (globals.css loads before the kit). */
+#inclusions .inclusions li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+#inclusions .inclusions__icon {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+}
+/* cap the icon at 40px (the phone treatment) so a list item's line reads as
+   icon-led — the mark before the words — not text set 60px in from the margin */
+#inclusions .inclusions__icon svg {
+  width: 19px;
+  height: 19px;
+}
+/* the home page's why-RECAP promise points: the three leads carry 700 weight,
+   outranking anything the kit might set, scoped by the section so the same class
+   on other pages is untouched (globals.css loads before the kit). */
+main > section#why-recap .checklist li {
+  font-weight: 700;
+}
 .deposit-line {
   margin: var(--s-5) 0 var(--s-4);
   font-size: var(--t-lead, 20px);
@@ -183,19 +249,30 @@ section.split > .wrap.grid > .split-photo { height: 100%; }
 /* tours index — the tour card: the kit's plain .card carried by the tour's own
    spec lines. The price is the one accent touch (proposals: CTAs, prices, active
    states); the facts are small muted labels over their values, not a second card style. */
-.tour-card { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); }
+.tour-card { position: relative; display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); }
 .tour-card__head { display: grid; gap: 6px; }
 .tour-card__photo {
   display: block;
-  flex: 1 1 0;
-  min-height: 120px;
+  /* the photo sizes to the source — never a forced or clamped height that cuts it off (issue #184) */
+  flex: 0 0 auto;
+  min-height: 0;
   width: 100%;
   height: auto;
+  max-height: none;
   object-fit: cover;
   border-radius: var(--r-md, 12px);
   background: var(--surface);
 }
 .tour-card .card__link { margin-top: auto; }
+/* whole card link (issue #177): the visible "View" link stretches its ::after over the whole
+   card, so any surface of the card navigates; focus keeps a visible ring on the link */
+.tour-card__view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.tour-card__view:focus-visible { outline: 2px solid var(--action, var(--accent)); outline-offset: 2px; }
 .tour-card__price {
   margin: 0;
   font-size: var(--t-body);
@@ -237,11 +314,11 @@ section.split > .wrap.grid > .split-photo { height: 100%; }
 }
 
 /* the .g2 category section (two groups): row 1 is the head and the photograph,
-   the photograph fills the row; row 2 is the tour cards, stretched to the row so
-   both rows end on the same line */
+   the photograph renders at its source's aspect ratio — never a forced or clamped
+   height, which crops it; row 2 is the tour cards */
 main > section.g2.section > .wrap > .group { align-self: stretch; display: flex; flex-direction: column; gap: var(--head-gap); min-height: 0; }
-main > section.g2.section > .wrap > .group > .fill { flex: 1 1 0; min-height: 0; }
-main > section.g2.section > .wrap > .group > .fill > .split-photo { display: block; width: 100%; height: 100%; }
+main > section.g2.section > .wrap > .group > .fill { flex: 0 0 auto; min-height: 0; }
+main > section.g2.section > .wrap > .group > .fill > .split-photo { display: block; width: 100%; height: auto; max-height: none; }
 /* the card row stretches to the row's foot on phones, where the kit's own
    ≥1024px rule for the same declaration does not apply (the kit wins there) */
 @media (max-width: 1023px) {
@@ -257,15 +334,12 @@ main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex
 @media (max-width: 639px) {
   .split > .wrap.grid > .cat-col,
   .split > .wrap.grid > .cat-photo { grid-column: 1 / -1; }
-  /* give the two-group section's photograph a defined height on a phone, so
-     its band covers the first part of the section instead of pinching to a sliver */
-  main > section.g2.section > .wrap > .group > .fill > .split-photo { height: 320px; max-height: none; }
 }
 /* below desktop the section is auto-taller (a phone stacks the groups), so the
-   .fill's height does not resolve: let the photograph size naturally instead */
+   .fill sizes to the source's aspect ratio: the photo renders whole */
 @media (max-width: 1023px) {
   main > section.g2.section > .wrap > .group > .fill { flex: none; }
-  main > section.g2.section > .wrap > .group > .fill > .split-photo { height: auto; max-height: 480px; }
+  main > section.g2.section > .wrap > .group > .fill > .split-photo { height: auto; max-height: none; }
 }
 
 /* the footer's one credit line (the full list lives on /credits): a small muted
@@ -359,6 +433,20 @@ main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex
 }
 .credential--future .credential__name { color: var(--muted); font-weight: 500; }
 .credential--future .credential__state { color: var(--muted); line-height: 1.5; }
+
+/* about: separate the credential slots with a solid rule so the strip reads as three distinct slots, not a wall of text. The dashed future slot keeps its own dashed frame as the separator (no solid rule against it). Stacked below the desktop breakpoint the rule becomes a top rule. Scoped to .credentials--about so the home page's Why RECAP strip is unchanged. */
+@media (min-width: 1024px) {
+  .credentials--about .credential + .credential:not(.credential--future) {
+    border-left: 1px solid var(--line-strong);
+    padding-left: var(--s-4);
+  }
+}
+@media (max-width: 1023px) {
+  .credentials--about .credential + .credential:not(.credential--future) {
+    border-top: 1px solid var(--line);
+    padding-top: var(--s-3);
+  }
+}
 
 /* the legal page — the terms on the left, the builder credit on the right */
 main > section#legal > .wrap.grid > .legal__main { grid-column: 1 / span 7; }
@@ -504,6 +592,23 @@ main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) au
 }
 .enquiry input[type="date"]:disabled { opacity: 0.55; }
 .enquiry textarea { min-height: 120px; padding: 10px 12px; }
+/* enquiry select: the native widget is dropped so the dropdown reads as a themed control,
+   not an OS chrome box — border, background, text and focus stay the form's own tokens.
+   The selector carries specificity above the kit's .field recipe (globals.css loads first).
+   The chevron is currentColor so it inherits the ink, not a literal palette value. */
+main .enquiry select {
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--ink);
+  background-color: var(--card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm, 8px);
+  padding-right: 36px;
+}
 .enquiry input:focus-visible,
 .enquiry select:focus-visible,
 .enquiry textarea:focus-visible {
@@ -612,27 +717,63 @@ body > footer.closing .closing__links { gap: var(--s-5); }
 body > footer.closing .footer__legal { gap: var(--s-3) var(--s-4); padding-top: var(--s-4); }
 main > section.section.statement { height: auto; min-height: 0; padding-block: var(--s-8) var(--s-6); }
 
-/* the homepage cookie/usage banner (issue #134): an in-flow informational band at the
-   bottom of <main>, above the footer — no fixed pill over the content. Subtle,
-   text-center-free (the left line, like the rest of the page's text). */
-main .cookie-banner {
-  padding-block: var(--s-4);
-  border-top: 1px solid var(--line);
-  background: var(--p-surface);
+/* the homepage cookie/usage toast (issue #134, #173): a framed overlay, not an in-flow band —
+   pinned to the bottom of the viewport over the closing section, above the kit's nav/CTA
+   layers (nav is z-50, phone sticky bar z-51). Subtle surface, bordered, shadowed.
+   The selector is main > section.cookie-banner (not main .cookie-banner) because the kit's
+   `main > :is(section, .section) { position: relative; padding: ... }` sits later in the
+   cascade at equal-or-higher-organized specificity; here we outrank it on the exact element. */
+main > section.cookie-banner {
+  position: fixed;
+  /* the frame spans from the wrap's line inward by its own padding, so the text starts on the wrap's left line */
+  left: calc(var(--gut) - var(--s-4));
+  right: calc(var(--gut) - var(--s-4));
+  bottom: var(--s-4);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.3);
 }
-.cookie-banner[data-visible="false"] {
-  opacity: 0;
-  pointer-events: none;
-}
+/* the toast is a fixed bar at the foot of the viewport, so the footer — the last in-flow
+   content — reserves its room; the legal row never stays under the toast */
+:root:has(main > section.cookie-banner) footer.closing { padding-bottom: 150px; }
 .cookie-banner__text {
   margin: 0;
   font-size: var(--t-small, 13px);
   color: var(--muted);
   line-height: 1.45;
   text-align: left;
+  flex: 1 1 auto;
 }
 .cookie-banner__text a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .cookie-banner__text a:hover { text-decoration-color: var(--p-accent); }
+.cookie-banner__ok {
+  flex: 0 0 auto;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  font: inherit;
+  font-size: var(--t-small, 13px);
+  font-weight: 700;
+  color: var(--action-ink);
+  background: var(--action);
+  border: 0;
+  border-radius: var(--r-btn);
+  padding: var(--s-2) var(--s-4);
+  cursor: pointer;
+  line-height: 1;
+}
+.cookie-banner__ok:hover { background: color-mix(in oklab, var(--action) 86%, var(--ink)); }
+.cookie-banner__ok:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
 
 /* phone hero: the tour detail's hero runs ~20px past the first screen; keep it
    inside by shaving the media's minimum height (the words column matters more) */
