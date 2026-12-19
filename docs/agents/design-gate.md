@@ -18,6 +18,20 @@ Keep the gate in the foreground (one run at a time, 10-minute timeout) — never
 The gate takes ~8–10 minutes per run. Iterate to a stable state first — fill the layout
 problems, the closing-section split, the copy, the moment — and do not restart the gate mid-fix. Killing and restarting on a half-changed page burns 10 minutes per round for a verdict that describes a build that doesn't exist. That means one gate run per page change: after all fixes settle, not one per edit. Batch the fixes, then rebuild (`rm -rf .next && npm run build`), then one gate run — never gate mid-fix, never re-gate between a CSS fix and a copy fix. Before the gate, confirm the built stylesheet serves the new rule (`curl` the served CSS and grep the changed class; if it doesn't, rebuild with `rm -rf .next && npm run build`) — the built bundle can be stale even when you just built, and `npm run smoke`'s built-CSS guard will also fail with "built stylesheet is stale" if it is.
 
+## Rounds
+
+`--start` arms a build with 3 rounds (`--rounds N` overrides). Each manual run of the gate on a page whose
+content or waivers changed since the last round is one round — the first run by hand in the build counts
+round 1 of 3, and exiting 1 on a FAIL after round 1 is correct, not fatal.
+
+A hook stop before the gate's first run by hand in the build is not a round — it lists the FAILs and blocks
+once. After the first manual run, a hook block on an unchanged page allows the next stop once without a round
+(a question to the user); further stops on the unchanged page block twice, then each counts as one.
+
+At the last round (rounds used up) the gate exits with `GATE: OPEN` (exit 1), the open FAILs go in the report,
+and the build is closed (`build.done.json` renamed over `build.json`) like a pass — every later stop is allowed.
+Waivers and the FAILs in the final report come from `.taste-skill/gate.json` and `gate.log` as usual.
+
 ## Diagnosis map — where a FAIL comes from
 
 Read the FAIL's `check` id, not the message. Every check is a self-contained function with a
