@@ -37,6 +37,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-radius="soft"
       data-buttons="solid"
       data-motion
+      // The inline <head> script adds .m-enter/.m-enter-done to <html> before
+      // first paint; the client DOM intentionally differs from SSR here.
+      suppressHydrationWarning
     >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
