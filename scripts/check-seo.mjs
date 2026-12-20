@@ -134,7 +134,11 @@ function walkHtml(dir) {
       const p = join(d, entry);
       const st = statSync(p);
       if (st.isDirectory()) {
-        if (relative(dir, p) === "admin" || relative(dir, p).startsWith("admin/")) continue;
+        const rel = relative(dir, p);
+        // /admin/ is the SPA panel and /assets/ holds the design-kit demo files —
+        // neither is a built route page.
+        if (rel === "admin" || rel.startsWith("admin/")) continue;
+        if (rel === "assets" || rel.startsWith("assets/")) continue;
         walk(p);
       } else if (st.isFile() && entry.endsWith(".html")) out.push(p);
     }
@@ -147,7 +151,8 @@ const htmlFiles = walkHtml(OUT);
 let canonicalCount = 0;
 let canonicalFailures = 0;
 for (const file of htmlFiles) {
-  const html = readFileSync(file, "utf8");
+  // strip comments before matching: a commented-out placeholder is not a tag
+  const html = readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->/g, "");
   for (const m of html.matchAll(/<link[^>]*rel="canonical"[^>]*>/gi)) {
     canonicalCount += 1;
     const href = m[0].match(/href="([^"]*)"/i)?.[1];
