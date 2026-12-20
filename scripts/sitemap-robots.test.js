@@ -26,10 +26,12 @@ test("the sitemap derives everything from the content module and SITE_URL", () =
   assert.doesNotMatch(src, /https?:\/\//, "the sitemap must not hardcode a domain");
 });
 
-test("the sitemap lists the real public routes and nothing else", () => {
+test("the sitemap lists the real public routes via the shared route list", () => {
   const src = read(sitemapSrc);
+  assert.match(src, /from ["']@\/lib\/routes["']|from ["']\.\.?[/\\]lib[/\\]routes["']/, "the sitemap must import the shared public route list");
+  const routesSrc = read("../lib/routes.ts");
   for (const route of ["/", "/about", "/contact", "/destinations", "/travel-information", "/tours", "/credits", "/legal"]) {
-    assert.ok(src.includes(`"${route}"`) || src.includes(`'${route}'`), `the sitemap must list ${route}`);
+    assert.ok(routesSrc.includes(`"${route}"`) || routesSrc.includes(`'${route}'`), `the shared route list must list ${route}`);
   }
   assert.match(src, /\/tours\//, "the sitemap must list tour detail routes");
   assert.match(src, /\.map\(/, "tour slugs must be derived by mapping TOURS, not hand-listed");

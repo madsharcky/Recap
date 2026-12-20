@@ -5,7 +5,7 @@
  *
  *   1. robots.txt exists and disallows /admin/.
  *   2. sitemap.xml exists and lists EXACTLY the public routes (static routes
- *      from app/sitemap.ts + one entry per tour slug from lib/content.ts's TOURS)
+ *      from lib/routes.ts + one entry per tour slug from lib/content.ts's TOURS)
  *      — no /admin route, no extra route.
  *   3. llms.txt exists and contains the business name and tagline from
  *      lib/content.ts.
@@ -13,7 +13,7 @@
  *      SITE_URL (when NEXT_PUBLIC_SITE_URL is set); when it is unset, no
  *      canonical may appear at all.
  *
- * Everything is derived from the repo itself (lib/content.ts + app/sitemap.ts +
+ * Everything is derived from the repo itself (lib/content.ts + lib/routes.ts +
  * the built output), never from a hand-maintained list. Fail loudly with the
  * offending file and value named. Fail = non-zero exit.
  *
@@ -41,18 +41,18 @@ const SITE_URL = readSiteUrl();
 
 // --- Derived facts: business name, tagline, tour slugs, static routes ---
 const contentSrc = readFileSync(join(ROOT, "lib", "content.ts"), "utf8");
-const sitemapSrc = readFileSync(join(ROOT, "app", "sitemap.ts"), "utf8");
+const routesSrc = readFileSync(join(ROOT, "lib", "routes.ts"), "utf8");
 
 const businessName = contentSrc.match(/businessName:\s*"([^"]+)"/)?.[1];
 const tagline = contentSrc.match(/tagline:\s*"([^"]+)"/)?.[1];
 const slugs = [...contentSrc.matchAll(/slug:\s*"([^"]+)"/g)].map((m) => m[1]);
-const staticBlock = sitemapSrc.match(/staticRoutes\s*=\s*\[([\s\S]*?)\]/)?.[1] ?? "";
-const staticRoutes = [...staticBlock.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+const routeBlock = routesSrc.match(/PUBLIC_ROUTES\s*=\s*\[([\s\S]*?)\]/)?.[1] ?? "";
+const staticRoutes = [...routeBlock.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 
 if (!businessName) fail("lib/content.ts: businessName not found — cannot verify llms.txt");
 if (!tagline) fail("lib/content.ts: tagline not found — cannot verify llms.txt");
 if (slugs.length === 0) fail("lib/content.ts: no tour slugs found — cannot verify sitemap.xml");
-if (staticRoutes.length === 0) fail("app/sitemap.ts: staticRoutes not found — cannot verify sitemap.xml");
+if (staticRoutes.length === 0) fail("lib/routes.ts: PUBLIC_ROUTES not found — cannot verify sitemap.xml");
 
 const expectedRoutes = [...staticRoutes, ...slugs.map((slug) => `/tours/${slug}`)];
 

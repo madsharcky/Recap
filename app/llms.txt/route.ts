@@ -12,19 +12,9 @@
 
 import { SITE, CATEGORIES, TOURS, CONTACTS } from "@/lib/content";
 import { SITE_URL } from "@/lib/site-url";
+import { PUBLIC_ROUTES } from "@/lib/routes";
 
 export const dynamic = "force-static";
-
-const PUBLIC_ROUTES = [
-  "/",
-  "/about",
-  "/destinations",
-  "/tours",
-  "/contact",
-  "/credits",
-  "/legal",
-  "/travel-information",
-] as const;
 
 export function GET() {
   const lines: string[] = [
@@ -36,7 +26,7 @@ export function GET() {
     "",
     "## What it offers",
     "",
-    `Four kinds of trip — every one planned around your schedule and your budget:`,
+    `${CATEGORIES.length} kinds of trip — every one planned around your schedule and your budget:`,
     ...CATEGORIES.map((c) => `- ${c.name}: ${c.blurb}`),
     "",
     "Tours in the catalogue:",

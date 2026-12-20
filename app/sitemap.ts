@@ -14,20 +14,12 @@
 import type { MetadataRoute } from "next";
 import { TOURS } from "@/lib/content";
 import { SITE_URL } from "@/lib/site-url";
+import { PUBLIC_ROUTES } from "@/lib/routes";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const staticRoutes = [
-    "/",
-    "/about",
-    "/contact",
-    "/destinations",
-    "/travel-information",
-    "/tours",
-    "/credits",
-    "/legal",
-  ];
+  const staticRoutes = PUBLIC_ROUTES;
 
   const tourRoutes = TOURS.map((tour) => `/tours/${tour.slug}`);
 

@@ -36,12 +36,20 @@ test("llms.txt emits the business summary, the offer (categories + tours) and th
   assert.match(src, /CONTACTS/, "llms.txt must carry contact/location info");
 });
 
-test("llms.txt links every public route", () => {
+test("llms.txt links every public route via the shared route list", () => {
   const src = read(routeSrc);
+  assert.match(src, /from ["']@\/lib\/routes["']|from ["']\.\.?[/\\]lib[/\\]routes["']/, "llms.txt must import the shared public route list");
+  const routesSrc = read("../lib/routes.ts");
   for (const route of ["/", "/about", "/destinations", "/tours", "/contact", "/credits", "/legal", "/travel-information"]) {
-    assert.ok(src.includes(`"${route}"`) || src.includes(`'${route}'`) || src.includes(`\`${route}\``), `llms.txt must link ${route}`);
+    assert.ok(routesSrc.includes(`"${route}"`) || routesSrc.includes(`'${route}'`), `the shared route list must list ${route}`);
   }
   assert.match(src, /TOURS/, "tour detail links must be derived from TOURS");
   assert.match(src, /tours\//, "llms.txt must link tour detail pages");
   assert.doesNotMatch(src, /["'`]\/admin/, "llms.txt must never link an /admin route");
+});
+
+test("llms.txt derives the trip-kind count from the categories — no hardcoded literal", () => {
+  const src = read(routeSrc);
+  assert.match(src, /CATEGORIES\.length[^a-z]*?kinds of trip/, "the trip-kind count must come from CATEGORIES.length");
+  assert.doesNotMatch(src, /Four kinds of trip/, "no hardcoded count — derive it from the categories");
 });
