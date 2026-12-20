@@ -14,6 +14,8 @@ import {
   HERO_PHOTO,
   SITE,
 } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
+
 
 /*
   Home — the seven sections (#6): the hero, the four Categories, the featured Tours, Why RECAP
@@ -29,7 +31,11 @@ import {
   the one booking surface of the page.
 */
 
-export const metadata = { title: "RECAP Tours and Travel" };
+export const metadata = pageMetadata({
+  title: SITE.businessName,
+  description: COPY.home.lead,
+  path: "/",
+});
 
 const IMAGE_STYLE = {
   "--ly-pos": "50% 50%",

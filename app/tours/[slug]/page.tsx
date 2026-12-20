@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import Moments from "@/components/moments";
 import { COPY, CONTACTS, CATEGORIES, TOURS, getTour } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 
 /*
   Tour detail — the two archetypes (#4) render from the content module, the single
@@ -21,7 +22,26 @@ export function generateStaticParams() {
   return TOURS.map((t) => ({ slug: t.slug }));
 }
 
-export const metadata = { title: "Tour — RECAP Tours and Travel" };
+export async function generateMetadata({ params }: PageProps<"/tours/[slug]">) {
+  const { slug } = await params;
+  const tour = getTour(slug);
+
+  if (!tour) {
+    return pageMetadata({
+      title: "Tour not found",
+      description: "The tour is not in the catalogue yet — ask a driver-guide on WhatsApp for the current options.",
+      path: `/tours/${slug}`,
+    });
+  }
+
+  const shortName = tour.name.replace(/\s+Package$/, "").trim();
+  return pageMetadata({
+    title: tour.headline,
+    description: `${shortName} — ${tour.duration}. From ${tour.referencePrice.from}${tour.referencePrice.perPerson ? " per person" : ""} (reference).`,
+    path: `/tours/${tour.slug}`,
+    photo: tour.photo,
+  });
+}
 
 function categoryName(slug: string) {
   const tour = TOURS.find((t) => t.slug === slug);

@@ -8,8 +8,14 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import Moments from "@/components/moments";
 import { COPY, CATEGORIES, CONTACTS } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Tours across Kenya — RECAP Tours and Travel" };
+
+export const metadata = pageMetadata({
+  title: "Tours across Kenya",
+  description: COPY.destinations.lead,
+  path: "/destinations",
+});
 
 const IMAGE_STYLE = {
   "--ly-pos": "50% 50%",

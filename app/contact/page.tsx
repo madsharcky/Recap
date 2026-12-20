@@ -17,8 +17,14 @@ import type { CSSProperties } from "react";
 import Moments from "@/components/moments";
 import EnquiryForm from "@/components/enquiry-form";
 import { COPY, FAQ, CONTACTS, HERO_PHOTO, PHOTOS } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Contact — RECAP Tours and Travel" };
+
+export const metadata = pageMetadata({
+  title: "Contact",
+  description: COPY.contact.lead,
+  path: "/contact",
+});
 
 const IMAGE_STYLE = {
   "--ly-pos": "50% 50%",

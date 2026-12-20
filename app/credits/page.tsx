@@ -1,9 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- the design kit is plain files from public/assets, not next/image; the hero photograph is kit-rendered. */
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import type { Metadata } from "next";
 import Moments from "@/components/moments";
 import { PHOTOS, HERO_PHOTO, COPY } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
+
 
 /*
   Photograph credits — the stand-in frames the pages carry, credited to their
@@ -12,10 +13,11 @@ import { PHOTOS, HERO_PHOTO, COPY } from "@/lib/content";
   the other public pages: the hero, the credits list and the closing call.
 */
 
-export const metadata: Metadata = {
-  title: "Photograph credits — RECAP Tours and Travel",
-  description: "The photographers, licences and source pages of the stand-in photographs on the RECAP Tours and Travel website.",
-};
+export const metadata = pageMetadata({
+  title: "Photograph credits",
+  description: COPY.credits.lead,
+  path: "/credits",
+});
 
 const IMAGE_STYLE = {
   "--ly-pos": "50% 50%",
