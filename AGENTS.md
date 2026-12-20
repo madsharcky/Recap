@@ -54,6 +54,8 @@ A project rule that sets a property a kit rule sets must carry strictly higher s
 
 Visual quality gate for pages: see `docs/agents/design-gate.md` (workflow, verdict trust order, waivers).
 
+Gate state is transient and repo-unshippable: `.taste-skill/waivers.json`, `gate.json` and friends live in the main checkout only (gitignored) — a worktree cannot see them. A waiver cited as "kept" is a decision, not a repo artifact; a fresh gate run resurfaces the finding. Cite the transient ledger, don't copy it into repo files.
+
 ### Pre-commit hook
 
 Not installed by default. Run `npm run setup:hooks` once after cloning — it installs a local pre-commit hook (refuses direct commits to main/master, then lint + the class contract) that runs offline before every commit. Hook is a local file in `.git/hooks/`, never committed; CI re-runs the full lint + build + test on every PR.

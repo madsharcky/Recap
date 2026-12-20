@@ -26,7 +26,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 3. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
 
-4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
+4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. The worktree is created AT DISPATCH TIME, from the CURRENT integration branch tip — never up-front from a stale base (a worktree created before an earlier ticket landed drops that ticket from the integration branch on the next fast-forward). Before prompting, the parent asserts: the worktree's HEAD matches the integration branch's current tip; if it does not (the base moved mid-session or the worktree was created early), reset the worktree branch onto the integration tip (re-checkout the tip, re-symlink node_modules) and only then prompt. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - calls the Skill tool with `tdd` to build the ticket;
    - merges the integration branch tip into its own branch before reporting done
