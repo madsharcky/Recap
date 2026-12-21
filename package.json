@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint --max-warnings 0",
     "smoke": "node scripts/smoke.mjs",
-    "test": "npm run check:classes && npm run check:brand && npm run check:overrides && npm run check:hooks && npm run check:workflows && npm run check:migrations && npm run check:admin && npm run check:kit && npm run check:payment-seam && npm run check:seo && node --test \"worker/test/*.test.js\" \"scripts/*.test.js\" && node scripts/smoke.mjs",
+    "test": "npm run check:classes && npm run check:content-exports && npm run check:brand && npm run check:overrides && npm run check:hooks && npm run check:workflows && npm run check:migrations && npm run check:admin && npm run check:kit && npm run check:payment-seam && npm run check:seo && node --test \"worker/test/*.test.js\" \"scripts/*.test.js\" && node scripts/smoke.mjs",
     "test:worker": "node --test \"worker/test/*.test.js\"",
     "check:admin": "node scripts/admin-export.mjs",
     "check:workflows": "node scripts/check-workflows.mjs",
@@ -23,7 +23,8 @@
     "harness": "node harness/run.mjs",
     "check:kit": "node scripts/check-kit.mjs",
     "check:payment-seam": "node scripts/check-payment-seam.mjs",
-    "check:seo": "node scripts/check-seo.mjs"
+    "check:seo": "node scripts/check-seo.mjs",
+    "check:content-exports": "node scripts/check-content-exports.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

@@ -537,12 +537,10 @@ export const COPY = {
     highlightsPlaceholder: "Highlights are being confirmed per package — ask a driver-guide on WhatsApp.",
     practicalNotesHeading: "Practical notes",
     practicalNotesPlaceholder: "Departure point, luggage, accessibility, age limits, weather and what to bring are set per package — ask a driver-guide on WhatsApp.",
-    itineraryHeading: "Itinerary",
     itinerarySub: {
       day: "The trip runs 3 days and 2 nights — the day-by-day rhythm is set per customer.",
       time: "The trip runs about 5 hours — the schedule is set per customer.",
     },
-    inclusionsHeading: "What is included",
     exclusionsHeading: "What is not included",
     exclusionsPending: "None are listed for this package yet — exclusions are set per customer.",
     detailsHeading: "Price and details",
@@ -626,7 +624,6 @@ export const COPY = {
       phoneNote: "Phone — being confirmed by the business",
       emailNote: "Email — being confirmed by the business",
     },
-    faqHeading: "Frequently asked questions",
   },
   legal: {
     h1: "Legal — RECAP",
@@ -657,9 +654,6 @@ export const COPY = {
     lead: "Four kinds of trip across Kenya — every one planned around your schedule and your budget.",
     heroActions: { tours: "See the tours", quote: "Enquire" },
     sectionHeading: "The four kinds of trip",
-    sectionSub:
-      "Every category lists its destinations. If your place is not on the list, ask a driver-guide — every tour is tailored.",
-    destinationsSub: "Place names in this list come straight from the business brief.",
     closingHeading: "Ready to plan it with us?",
     closingText: "Tell us your dates and your budget — we reply on WhatsApp.",
     closingDeposit:
