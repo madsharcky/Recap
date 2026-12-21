@@ -2,13 +2,13 @@
 /*
   Contact / Get a quote (issue #8, spec #1) — the enquiry form (client-side
   validation, lead capture with a confirmation state), the contact block
-  (WhatsApp primary, phone and email placeholders) and the FAQ answering every
-  pre-booking question. In v1 the form is lead capture, not a booking engine
-  (ADR 0002): it is not sent anywhere yet — the live inbox is a pre-launch open
+  (WhatsApp primary, phone and email placeholders). The FAQ answering every
+  pre-booking question lives on the Travel Information page. In v1 the form is lead
+  capture, not a booking engine (ADR 0002): it is not sent anywhere yet — the live inbox is a pre-launch open
   item, and WhatsApp is the fastest route until then.
 
   The page is the standard skeleton: the hero (split), the form section, the
-  contact block, the FAQ (two screens) and the closing call. All copy comes from
+  contact block and the closing call. All copy comes from
   the content module; nothing is invented.
 */
 
@@ -16,9 +16,8 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import Moments from "@/components/moments";
 import EnquiryForm from "@/components/enquiry-form";
-import { COPY, FAQ, CONTACTS, HERO_PHOTO, PHOTOS } from "@/lib/content";
+import { COPY, CONTACTS, HERO_PHOTO, PHOTOS } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
-import { buildFaqJsonLd, serializeJsonLd } from "@/lib/jsonld";
 
 
 export const metadata = pageMetadata({
@@ -39,11 +38,6 @@ export default function Contact() {
 
   return (
     <>
-      {/* JSON-LD: FAQPage for the real (non-placeholder) answers, derived from the content module */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildFaqJsonLd()) }}
-      />
       {/* the hero — the words on the left, the photograph on the right */}
       <section className="hero hero--split" data-enter aria-labelledby="hero-h">
         <div className="wrap">
@@ -122,23 +116,6 @@ export default function Contact() {
               loading="lazy"
             />
           </div>
-        </div>
-      </section>
-
-      {/* the FAQ — the pre-booking questions */}
-      <section className="section" id="faq" data-faq="" aria-labelledby="faq-h">
-        <div className="wrap">
-          <div className="section-head">
-            <h2 id="faq-h">{c.faqHeading}</h2>
-          </div>
-          <dl className="faq__list">
-            {FAQ.map((item) => (
-              <div className="faq__item" key={item.q}>
-                <dt className="faq__q">{item.q}</dt>
-                <dd className="faq__a" data-placeholder={item.placeholder ? "" : undefined}>{item.a}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
       </section>
 

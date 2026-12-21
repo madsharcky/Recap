@@ -14,8 +14,9 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import BookingSteps from "@/components/booking-steps";
 import Moments from "@/components/moments";
-import { COPY, CONTACTS, PHOTOS } from "@/lib/content";
+import { COPY, CONTACTS, FAQ, PHOTOS } from "@/lib/content";
 import { pageMetadata } from "@/lib/seo";
+import { buildFaqJsonLd, serializeJsonLd } from "@/lib/jsonld";
 
 
 export const metadata = pageMetadata({
@@ -33,6 +34,11 @@ export default function TravelInformation() {
   const c = COPY.travelInformation;
   return (
     <>
+      {/* JSON-LD: FAQPage for the real (non-placeholder) answers, derived from the content module */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildFaqJsonLd()) }}
+      />
       {/* the hero — the words on the left, the photograph on the right */}
       <section className="hero hero--split" data-enter aria-labelledby="hero-h">
         <div className="wrap">
@@ -97,6 +103,23 @@ export default function TravelInformation() {
               loading="lazy"
             />
           </div>
+        </div>
+      </section>
+
+      {/* the FAQ — the pre-booking questions, after the practical sections */}
+      <section className="section" id="faq" data-faq="" aria-labelledby="faq-h">
+        <div className="wrap">
+          <div className="section-head">
+            <h2 id="faq-h">{COPY.faq.h1}</h2>
+          </div>
+          <dl className="faq__list">
+            {FAQ.map((item) => (
+              <div className="faq__item" key={item.q}>
+                <dt className="faq__q">{item.q}</dt>
+                <dd className="faq__a" data-placeholder={item.placeholder ? "" : undefined}>{item.a}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 

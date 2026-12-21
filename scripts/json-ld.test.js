@@ -12,6 +12,7 @@ const libSrc = "../lib/jsonld.ts";
 const homeSrc = "../app/page.tsx";
 const tourSrc = "../app/tours/[slug]/page.tsx";
 const contactSrc = "../app/contact/page.tsx";
+const travelSrc = "../app/travel-information/page.tsx";
 
 test("lib/jsonld.ts exists and exports the JSON-LD builders", () => {
   assert.ok(existsSync(new URL(libSrc, import.meta.url)), "lib/jsonld.ts must exist");
@@ -61,22 +62,28 @@ test("the tour JSON-LD carries name, description, image and an honest offer", ()
   assert.match(src, /priceCurrency/, "the offer must carry the currency from the content module");
 });
 
-test("the contact page renders FAQPage JSON-LD via the shared builder", () => {
+test("the travel-information page renders FAQPage JSON-LD via the shared builder", () => {
+  const src = read(travelSrc);
+  assert.match(src, /application\/ld\+json/, "the travel-information page must render a JSON-LD script");
+  assert.match(src, /buildFaqJsonLd/, "the travel-information JSON-LD must come from the shared builder");
+});
+
+test("the contact page renders no JSON-LD", () => {
   const src = read(contactSrc);
-  assert.match(src, /application\/ld\+json/, "the contact page must render a JSON-LD script");
-  assert.match(src, /buildFaqJsonLd/, "the contact JSON-LD must come from the shared builder");
+  assert.doesNotMatch(src, /application\/ld\+json/, "the contact page must not render a JSON-LD script");
+  assert.doesNotMatch(src, /buildFaqJsonLd/, "the contact page must not emit FAQ JSON-LD");
 });
 
 test("FAQPage structured data covers only real (non-placeholder) answers", () => {
   const src = read(libSrc);
-  assert.match(src, /FAQPage/, "the contact JSON-LD must be an FAQPage");
+  assert.match(src, /FAQPage/, "the FAQ JSON-LD must be an FAQPage");
   assert.match(src, /FAQ/, "the FAQPage must read from the FAQ entries");
   assert.match(src, /placeholder/, "placeholder answers must be excluded");
   assert.match(src, /filter/, "placeholder answers must be filtered out");
 });
 
 test("no reviews or testimonials structured data anywhere", () => {
-  for (const path of [libSrc, homeSrc, tourSrc, contactSrc]) {
+  for (const path of [libSrc, homeSrc, tourSrc, contactSrc, travelSrc]) {
     const src = read(path);
     assert.doesNotMatch(src, /aggregateRating|reviewCount/i, `${path} must not emit review markup`);
   }

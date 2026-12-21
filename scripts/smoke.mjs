@@ -30,9 +30,9 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 const ROUTES = [
   { path: "/", must: ["<html", "beacon.min.js", "data-cf-beacon", 'href="/admin"'] },
   { path: "/about", must: ["<html", "credentials", 'data-moment="word-highlight"'] },
-  { path: "/contact", must: ["<html", 'data-enquiry-form=""', 'data-contact-block=""', 'data-faq=""'] },
+  { path: "/contact", must: ["<html", 'data-enquiry-form=""', 'data-contact-block=""'] },
   { path: "/destinations", must: ["<html", 'data-moment="word-highlight"'] },
-  { path: "/travel-information", must: ["<html", 'data-moment="word-highlight"'] },
+  { path: "/travel-information", must: ["<html", 'data-moment="word-highlight"', 'data-faq=""'] },
   { path: "/tours", must: ["<html"] },
   { path: "/credits", must: ["<html"] },
   { path: "/legal", must: ["<html", "Made by Hailight", "info@hailight.ch", "www.hailight.ch", "not responsible", 'data-moment="word-highlight"', 'href="/legal"'] },

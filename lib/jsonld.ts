@@ -4,7 +4,7 @@
 
   - buildHomeJsonLd()  — TravelAgency + Organization on the root page
   - buildTourJsonLd()  — a TouristTrip on every tour page
-  - buildFaqJsonLd()   — FAQPage on the contact page (non-placeholder answers only)
+  - buildFaqJsonLd()   — FAQPage on the travel-information page (non-placeholder answers only)
   - serializeJsonLd()  — the shared escape ('<' → \\u003c) for the script tag
 
   No reviews or testimonials markup anywhere: no real reviews exist.
