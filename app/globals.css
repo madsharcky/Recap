@@ -50,7 +50,10 @@ body > footer.closing .footer__lede {
 body > footer.closing .footer__col h3 { color: var(--p-inv-ink); font-weight: 600; }
 body > footer.closing .footer__col ul { color: var(--p-inv-ink); }
 body > footer.closing .footer__col a { color: var(--p-inv-ink); text-decoration: none; }
-body > footer.closing .footer__col a:hover { color: var(--p-inv-accent); }
+/* The kit's motion.css carries .footer ul a:hover at (0,3,3) — a class-only
+   selector ties it and loses (globals.css loads first). The ul in the path
+   outranks it at (0,3,4): gold on hover for column links. */
+body > footer.closing .footer__col ul a:hover { color: var(--p-inv-accent); }
 body > footer.closing .footer__legal { border-top: 1px solid rgb(255 255 255 / 0.14); color: var(--p-inv-muted); }
 body > footer.closing .footer__legal a { color: var(--p-inv-muted); text-decoration: none; }
 body > footer.closing .footer__legal a:hover { color: var(--p-inv-accent); }
