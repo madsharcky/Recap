@@ -24,6 +24,7 @@
     "check:kit": "node scripts/check-kit.mjs",
     "check:payment-seam": "node scripts/check-payment-seam.mjs",
     "check:seo": "node scripts/check-seo.mjs",
+    "visual-smoke": "node scripts/visual-smoke.mjs",
     "check:content-exports": "node scripts/check-content-exports.mjs"
   },
   "dependencies": {

@@ -18,14 +18,24 @@
  * those classes. If a kit rule has >= specificity AND sets a property the project
  * rule declares, the project rule is silently inert and this check fails.
  *
- * A conservative matcher — only same-last-class rules are compared, and only the
- * properties the project rule actually declares are checked. Project-only classes
- * are exempt (the kit does not define them).
+ * A conservative matcher — only same-last-class rules (or, for the footer band,
+ * the same tail element) are compared, and only the properties the project rule
+ * actually declares are checked. Project-only classes are exempt (the kit does not
+ * define them).
+ *
+ * classless-tail extension (issue #196): project rules whose last compound has no
+ * class — e.g. `.footer__col ul a:hover` — are skipped entirely by the
+ * class-based matcher, and the footer gold-hover bug class died there. For rules
+ * targeting the footer band, the check compares the rule against every kit rule
+ * with the identical tail element and shadows a `ul`-scoped prefix. Rules in the
+ * footer band WITHOUT `ul` in their prefix (e.g. .socials, .footer__links) may
+ * not match the kit's ul-scoped rule and are flagged UNVERIFIED rather than
+ * silently passed — the checker cannot prove markup structure statically.
  *
  * Known limit — a kit rule whose selector carries a guard this script cannot
- * evaluate statically (:has(...), :not(...), an attribute selector, :nth-child(),
- * :matches(), nested :is() with non-plain arguments) is skipped and every project
- * rule that ties with it passes silently. The gap is flagged, not hidden: the run
+ * evaluate statically (:has(...), :nth-child(), :matches(), :lang(), :layer(),
+ * complex :not()/:is() with non-attribute/plain arguments, naked attribute
+ * selectors) is skipped and every project rule that ties with it passes silently. The gap is flagged, not hidden: the run
  * prints an UNVERIFIED summary (and the full list with CO_VERBOSE=1) and the
  * script says so at the end of the report.:where(...) selectors evaluate normally —
  * :where contributes zero specificity and its arguments count nothing.
@@ -33,14 +43,18 @@
  * Run with: npm run check:overrides (wired into npm test; CI runs npm test)
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkGate } from "./check-gate.mjs";
 
 const gate = checkGate("check:overrides");
 const { fail } = gate;
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+// CSS_OVERRIDES_ROOT is a test-only seam: the real default is the repo root.
+// Tests pass a scratch tree to avoid mutating the working tree.
+const ROOT = process.env.CSS_OVERRIDES_ROOT
+  ? resolve(process.env.CSS_OVERRIDES_ROOT)
+  : join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir)) {
@@ -307,11 +321,16 @@ for (const file of kitSheets) {
 // --- check
 const markup = markupClasses();
 
-const GUARD_RE = /(?:\[|:has\(|:not\(|:matches\(|:nth|:match\(|:lang\(|:layer\()/i;
+const GUARD_RE = /(?::has\(|:matches\(|:nth|:match\(|:lang\(|:layer\()/i;
 
 function kitCheckable(selector) {
   // unverifiable kit rules are skipped, never silently passed
   if (GUARD_RE.test(selector)) return false;
+  // :not() is only verifiable for attribute arguments (the kit's guard idiom);
+  // specificityOf() already handles those — anything else is unverifiable
+  for (const m of selector.matchAll(/:not\(([^)]*)\)/g)) {
+    if (!/^\[[^\]]+\]$/.test(m[1].trim())) return false;
+  }
   // :is() must contain only plain type/class arguments (the kit's idiom)
   for (const m of selector.matchAll(/:is\(([^)]*)\)/g)) {
     for (const arg of m[1].split(",")) {
@@ -320,6 +339,18 @@ function kitCheckable(selector) {
     }
   }
   return true;
+}
+
+function tailState(tail) {
+  const idx = tail.indexOf(":");
+  return idx < 0 ? "" : tail.slice(idx);
+}
+
+function prefixLastElement(selector) {
+  const parts = splitByCombinators(selector).slice(0, -1);
+  const last = parts.pop() || "";
+  const m = last.match(/([a-z][\w-]*)/i);
+  return m ? m[1] : "";
 }
 
 function prefixClasses(selector) {
@@ -339,18 +370,38 @@ for (const project of projectRules) {
   if (!project.selector) continue;
   const last = lastCompound(project.selector);
   const lastClasses = classesOf(last);
-  if (lastClasses.length === 0) {
-    projectOnly++;
-    continue;
-  }
+  const isClasslessTail = lastClasses.length === 0;
   const projectClassSet = new Set(
     [...project.selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map((m) => m[1]),
   );
-  const kitMatches = kitRules.filter((k) => {
-    const kLast = lastCompound(k.selector);
-    const kClasses = classesOf(kLast);
-    return kClasses.some((c) => lastClasses.includes(c));
-  });
+  let kitMatches;
+  if (isClasslessTail) {
+    if (/footer\.closing/.test(project.selector)) {
+      // Footer band (issue #196): globals.css loads before the kit, so a tie
+      // on the same tail element silently hides the gold hover. The kit's
+      // .footer ul a:hover rule only matches anchors inside a <ul> — a project
+      // rule with "ul" in its prefix matches the same targets and is checked
+      // statically. A footer-band rule without "ul" may not match the kit's
+      // targets, which this checker cannot prove without a DOM — flag it
+      // UNVERIFIED rather than claim it passes.
+      if (project.selector.includes("ul")) {
+        kitMatches = kitRules.filter((k) => lastCompound(k.selector) === last && /\.footer\b/.test(k.selector));
+      } else {
+        unevaluable.push([project.selector, "(footer band, ul-scoped kit hover rule)", "public/assets"]);
+        continue;
+      }
+    } else {
+      kitMatches = kitRules.filter(
+        (k) => lastCompound(k.selector) === last && prefixLastElement(k.selector) === prefixLastElement(project.selector),
+      );
+    }
+  } else {
+    kitMatches = kitRules.filter((k) => {
+      const kLast = lastCompound(k.selector);
+      const kClasses = classesOf(kLast);
+      return kClasses.some((c) => lastClasses.includes(c));
+    });
+  }
   if (kitMatches.length === 0) {
     projectOnly++;
     continue; // nothing in the kit touches the last compound — nothing to lose to
@@ -363,13 +414,16 @@ for (const project of projectRules) {
   checked++;
   const projectSpec = specificityOf(project.selector);
   for (const kit of kitMatches) {
+    if (tailState(last) !== tailState(lastCompound(kit.selector))) continue; // static vs stateful rules never collide
     if (!kitCheckable(kit.selector)) {
       guardSkipped++;
       unevaluable.push([project.selector, kit.selector, kit.file]);
-      continue; // guards we cannot evaluate statically (:has, :not, [data-*], nested :is)
+      continue; // guards we cannot evaluate statically (:has, :nth, :matches, complex :not()/:is())
     }
     const pfx = prefixClasses(kit.selector);
-    const unreachable = [...pfx].some((pc) => !projectClassSet.has(pc) || !markup.has(pc));
+    const unreachable = [...pfx].some(
+      (pc) => !markup.has(pc) || (!isClasslessTail && !projectClassSet.has(pc)),
+    );
     if (unreachable) {
       prefixSkipped++;
       continue; // kit rule can only match when its prefix matches — we cannot verify it
@@ -398,7 +452,7 @@ if (unevaluable.length) {
   }
   const lines = [...unique.entries()].map(([k, n]) => `  - ${k}  (x${n})`);
   console.log(
-    `\nUNVERIFIED (${unevaluable.length} project rule x kit rule tie(s), ${unique.size} distinct): a kit rule with an unevaluable guard (:has/:not/[attribute]/:nth-child) can tie or beat the project rule and cannot be verified statically.\n${lines.slice(0, 12).join("\n")}${lines.length > 12 ? `\n  … and ${lines.length - 12} more (run with CO_VERBOSE=1 for the full list)` : ""}\n  Give the project rule specificity the kit cannot outrank, or verify in the browser with getComputedStyle.`,
+    `\nUNVERIFIED (${unevaluable.length} project rule x kit rule tie(s), ${unique.size} distinct): a kit rule this script cannot evaluate statically (an unevaluable guard — :has/:nth/:matches/complex :not()/:is() — or ul-scoped reachability it cannot prove) can tie or beat the project rule and cannot be verified statically.\n${lines.slice(0, 12).join("\n")}${lines.length > 12 ? `\n  … and ${lines.length - 12} more (run with CO_VERBOSE=1 for the full list)` : ""}\n  Give the project rule specificity the kit cannot outrank, or verify in the browser with getComputedStyle.`,
   );
   if (process.env.CO_VERBOSE) console.log(lines.slice(12).join("\n"));
 }

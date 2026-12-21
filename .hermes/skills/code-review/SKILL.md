@@ -1,9 +1,9 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "Review the changes since a fixed point (commit, branch, tag, or merge-base): two axes (Standards + Spec) run as parallel sub-agents plus a visual verification when the diff touches visuals (rebuild, render in headless Chrome, assert computed styles). Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 ---
 
-Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
+Three-surface review of the diff between `HEAD` and a fixed point the user supplies: two standards/spec axes plus a visual check when the diff touches visuals.
 
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
@@ -75,9 +75,31 @@ Issue both sub-agent calls together, in the foreground, and aggregate the report
 
 If the spec is missing, skip the Spec sub-agent and note this in the final report.
 
-### 5. Aggregate
+### 5. Visual verification (when the diff touches visuals)
 
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
+Visual changes can pass every text-level check while breaking the cascade —
+globals.css loads before the kit, so a project rule silently loses and the
+rendered page is wrong with the source looking right (issue #196). If the diff
+touches any visual surface — `app/`, `components/`, `styles/`, `globals.css`,
+`public/assets/`, `public/admin/`, or anything the design gate judges — do a
+visual check in the main session before aggregating:
+
+1. `npm run build`
+2. `npm run visual-smoke` — renders the built export in headless Chrome and
+   asserts the computed styles of the footer band (dark background, ivory base
+   link color, italic links, the legal-row separator) plus a 390px horizontal
+   overflow check. Screenshot artifact is saved to a scratch path; read it if
+   the vision tool is available.
+3. If visual-smoke is insufficient, add a focused in-browser check (computed
+   styles on the affected surfaces, 390px phone view) — do not hand-wave it.
+
+Report the result as its own `## Visual` section — do NOT fold the verdict
+into Standards or Spec. A green visual check does not clear a standards or
+spec finding; a red one is a real finding, not a waiver.
+
+### 6. Aggregate
+
+Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned, plus the `## Visual` section from step 5. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
 
