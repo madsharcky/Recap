@@ -14,7 +14,9 @@
  *     (the token is hardcoded in app/layout.tsx — the built copy is what Cloudflare serves),
  *   - the statement section falling back to a full-screen dead band before the footer
  *     (a statement rule with height: auto in the built stylesheet — the dead band is what
- *     issue #132 removes) and the footer disappearing (every public route renders one).
+ *     issue #132 removes) and the footer disappearing (every public route renders one);
+ *   - the persistent WhatsApp button disappearing (the .wa element every public
+ *     route renders — issue #197 keeps it in the DOM on every page).
  *
  * The route list is explicit on purpose: the site has ten routes and a URL added
  * by mistake should be caught here, not silently skipped.
@@ -150,6 +152,8 @@ try {
         }
         // every public route closes on its own statement section and renders the footer
         if (!route.admin && !body.includes('class="footer closing"')) failures.push(`${route.path}: missing marker class="footer closing"`);
+        // every public route renders the persistent WhatsApp button (issue #197)
+        if (!route.admin && !body.includes('class="wa"')) failures.push(`${route.path}: missing persistent WhatsApp button (class="wa")`);
         // Admin pages must serve with the security headers from _headers (the
         // same headers the Pages project serves in production).
         if (route.admin) {
