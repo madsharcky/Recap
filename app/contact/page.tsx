@@ -17,8 +17,15 @@ import type { CSSProperties } from "react";
 import Moments from "@/components/moments";
 import EnquiryForm from "@/components/enquiry-form";
 import { COPY, FAQ, CONTACTS, HERO_PHOTO, PHOTOS } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
+import { buildFaqJsonLd, serializeJsonLd } from "@/lib/jsonld";
 
-export const metadata = { title: "Contact — RECAP Tours and Travel" };
+
+export const metadata = pageMetadata({
+  title: "Contact",
+  description: COPY.contact.lead,
+  path: "/contact",
+});
 
 const IMAGE_STYLE = {
   "--ly-pos": "50% 50%",
@@ -32,6 +39,11 @@ export default function Contact() {
 
   return (
     <>
+      {/* JSON-LD: FAQPage for the real (non-placeholder) answers, derived from the content module */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildFaqJsonLd()) }}
+      />
       {/* the hero — the words on the left, the photograph on the right */}
       <section className="hero hero--split" data-enter aria-labelledby="hero-h">
         <div className="wrap">

@@ -14,6 +14,9 @@ import {
   HERO_PHOTO,
   SITE,
 } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
+import { buildHomeJsonLd, serializeJsonLd } from "@/lib/jsonld";
+
 
 /*
   Home — the seven sections (#6): the hero, the four Categories, the featured Tours, Why RECAP
@@ -29,7 +32,11 @@ import {
   the one booking surface of the page.
 */
 
-export const metadata = { title: "RECAP Tours and Travel" };
+export const metadata = pageMetadata({
+  title: SITE.businessName,
+  description: COPY.home.lead,
+  path: "/",
+});
 
 const IMAGE_STYLE = {
   "--ly-pos": "50% 50%",
@@ -72,6 +79,11 @@ export default function Home() {
 
   return (
     <>
+      {/* JSON-LD: TravelAgency + Organization, derived from the content module */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildHomeJsonLd()) }}
+      />
       {/* the hero — the words on the left, the photograph on the right */}
       <section className="hero hero--split" data-enter aria-labelledby="hero-h">
         <div className="wrap">

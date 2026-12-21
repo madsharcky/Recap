@@ -10,14 +10,16 @@
 */
 
 import Link from "next/link";
-import type { Metadata } from "next";
 import Moments from "@/components/moments";
 import { COPY } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Legal — RECAP Tours and Travel",
-  description: "Who is responsible for what on this website, how its content is presented, and what RECAP Tours and Travel does and does not guarantee.",
-};
+
+export const metadata = pageMetadata({
+  title: "Legal",
+  description: COPY.legal.lead,
+  path: "/legal",
+});
 
 export default function LegalPage() {
   const c = COPY.legal;

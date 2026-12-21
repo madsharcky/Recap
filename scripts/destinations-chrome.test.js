@@ -11,8 +11,10 @@ const page = readFileSync(new URL("../app/destinations/page.tsx", import.meta.ur
 const content = readFileSync(new URL("../lib/content.ts", import.meta.url), "utf8");
 
 test("the metadata title does not name the page 'Destinations'", () => {
-  const title = page.match(/export const metadata = \{ title: "([^"]+)" \}/);
-  assert.ok(title, "the page must export a metadata title");
+  const meta = page.match(/pageMetadata\(\{[\s\S]*?\)/);
+  assert.ok(meta, "the page must export metadata via the shared helper");
+  const title = meta[0].match(/title:\s*"([^"]+)"/);
+  assert.ok(title, "the helper must carry a title");
   assert.doesNotMatch(title[1], /Destinations/i, "the metadata title must not name the page Destinations");
 });
 

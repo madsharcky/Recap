@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import Moments from "@/components/moments";
 import { COPY, CONTACTS, CATEGORIES, TOURS, getTour } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
+import { buildTourJsonLd, serializeJsonLd } from "@/lib/jsonld";
 
 /*
   Tour detail — the two archetypes (#4) render from the content module, the single
@@ -21,7 +23,26 @@ export function generateStaticParams() {
   return TOURS.map((t) => ({ slug: t.slug }));
 }
 
-export const metadata = { title: "Tour — RECAP Tours and Travel" };
+export async function generateMetadata({ params }: PageProps<"/tours/[slug]">) {
+  const { slug } = await params;
+  const tour = getTour(slug);
+
+  if (!tour) {
+    return pageMetadata({
+      title: "Tour not found",
+      description: "The tour is not in the catalogue yet — ask a driver-guide on WhatsApp for the current options.",
+      path: `/tours/${slug}`,
+    });
+  }
+
+  const shortName = tour.name.replace(/\s+Package$/, "").trim();
+  return pageMetadata({
+    title: tour.headline,
+    description: `${shortName} — ${tour.duration}. From ${tour.referencePrice.from}${tour.referencePrice.perPerson ? " per person" : ""} (reference).`,
+    path: `/tours/${tour.slug}`,
+    photo: tour.photo,
+  });
+}
 
 function categoryName(slug: string) {
   const tour = TOURS.find((t) => t.slug === slug);
@@ -166,6 +187,7 @@ export default async function TourDetail({ params }: PageProps<"/tours/[slug]">)
     );
   }
 
+  const jsonLd = serializeJsonLd(buildTourJsonLd(tour));
   const wa = CONTACTS.whatsapp;
   const d = COPY.tourDetail;
   const imageStyle = { "--ly-pos": "50% 50%", "--ly-pos-phone": "50% 50%" } as CSSProperties;
@@ -174,6 +196,11 @@ export default async function TourDetail({ params }: PageProps<"/tours/[slug]">)
 
   return (
     <>
+      {/* JSON-LD: the tour, derived from the content module */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
       {/* the hero (split): the photograph on the right, the words on the left */}
       <section className="hero hero--split" data-enter aria-labelledby="hero-h">
         <div className="wrap">

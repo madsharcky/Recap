@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import SiteHeader from "@/components/site-header";
 import SiteFooter from "@/components/site-footer";
+import { SITE, COPY } from "@/lib/content";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 /*
@@ -20,9 +22,18 @@ import "./globals.css";
 */
 
 export const metadata: Metadata = {
-  title: "RECAP Tours and Travel",
-  description:
-    "Explore. Experience. Create Memories — tours and travel from Nairobi, Kenya.",
+  // metadataBase is set only when SITE_URL is configured — the site never
+  // claims a domain it does not have (canonical/OG URLs are omitted at build).
+  ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
+  title: SITE.businessName,
+  // the default description — every page sets its own from the content module
+  description: COPY.home.lead,
+  openGraph: {
+    siteName: SITE.businessName,
+    type: "website",
+    locale: "en_US",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

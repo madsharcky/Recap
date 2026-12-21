@@ -15,8 +15,14 @@ import type { CSSProperties } from "react";
 import BookingSteps from "@/components/booking-steps";
 import Moments from "@/components/moments";
 import { COPY, CONTACTS, PHOTOS } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "Travel Information — RECAP Tours and Travel" };
+
+export const metadata = pageMetadata({
+  title: "Travel Information",
+  description: COPY.travelInformation.lead,
+  path: "/travel-information",
+});
 
 const IMAGE_STYLE = {
   "--ly-pos": "50% 50%",
