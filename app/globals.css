@@ -54,6 +54,10 @@ body > footer.closing .footer__col a:hover { color: var(--p-inv-accent); }
 body > footer.closing .footer__legal { border-top: 1px solid rgb(255 255 255 / 0.14); color: var(--p-inv-muted); }
 body > footer.closing .footer__legal a { color: var(--p-inv-muted); text-decoration: none; }
 body > footer.closing .footer__legal a:hover { color: var(--p-inv-accent); }
+/* italic footer links (issue #196): the column links and the legal row read as
+   italics; the brand logo/tagline row is untouched. Hover treatment (gold) is kept. */
+body > footer.closing .footer__col a,
+body > footer.closing .footer__legal a { font-style: italic; }
 body > footer.closing .socials a { color: var(--p-inv-ink); }
 body > footer.closing .socials a:hover { color: var(--p-inv-accent); }
 body > footer.closing .nav__logo:hover { color: var(--p-inv-accent); }
