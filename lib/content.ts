@@ -454,6 +454,21 @@ export const FAQ: Faq[] = [
   },
 ];
 
+/* ------------------------------------------------------ testimonials */
+
+/**
+  A testimonial is name + description only — no quote text, per the meeting note
+  (2026-12-19: "just name and description, still open. Hide untill something is there").
+  The list ships empty: the homepage renders the testimonials section only when at
+  least one real testimonial is configured. No quote is ever invented.
+*/
+export type Testimonial = {
+  name: string;
+  description: string;
+};
+
+export const TESTIMONIALS: Testimonial[] = [];
+
 /* ----------------------------------------------------------- copy */
 
 /**
@@ -495,9 +510,6 @@ export const COPY = {
       { step: "Confirm with a deposit", line: "A deposit is required to confirm — the amount and your payment link follow by WhatsApp." },
     ],
     testimonialsHeading: "Testimonials",
-    testimonialsLine:
-      "There are no verified reviews yet — RECAP is still building its collection. Verified reviews will appear here as they arrive.",
-    testimonialsFollow: "Follow RECAP",
     closingHeading: "Ready to plan it with us?",
     closingDeposit:
       "A deposit is required to confirm — the amount and your payment link follow by WhatsApp.",

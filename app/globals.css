@@ -475,52 +475,22 @@ main > section#legal > .wrap.grid > .legal__builder { grid-column: 8 / -1; align
   main > section#legal > .wrap.grid > .legal__builder { grid-column: 1 / -1; align-self: auto; margin-top: var(--s-4); }
 }
 
-/* the testimonials empty state: the honest words on the left, the follow-along card on the right */
-main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr) auto; align-content: start; }
-.testimonials__mark {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(190px, 19vw, 270px);
-  line-height: 0.55;
-  color: var(--surface);
-  font-weight: 400;
-}
-.testimonials__main { display: flex; flex-direction: column; justify-content: space-between; align-self: stretch; }
-.testimonials__main h2 { margin: var(--s-4) 0 0; }
-.testimonials__main > p:not(.testimonials__mark) { color: var(--muted); max-width: 520px; }
-.testimonials__follow {
+/* the testimonials section (only rendered once at least one real testimonial
+   is configured): a simple list of name + description, no quote mark, no aside */
+main > section.testimonials > .wrap > .testimonials__list {
   display: flex;
   flex-direction: column;
   gap: var(--s-4);
-  padding: var(--s-6);
+  margin-top: var(--s-6);
+}
+.testimonial {
+  padding: var(--s-5);
   border: 1px solid var(--line);
   border-radius: var(--r-md, 12px);
   background: var(--card);
 }
-.testimonials__links { display: flex; flex-wrap: wrap; gap: var(--s-3); }
-.testimonials__link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  height: 44px;
-  padding: 0 var(--s-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm, 8px);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: var(--t-body, 17px);
-  font-weight: 500;
-  text-decoration: none;
-  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
-}
-.testimonials__link:hover { border-color: var(--accent); transform: translateY(-2px); }
-.testimonials__link svg { width: 24px; height: 24px; }
-@media (min-width: 900px) {
-  main > section.testimonials > .wrap.grid { grid-template-rows: minmax(0, 1fr); }
-  main > section.testimonials > .wrap.grid > .testimonials__main { grid-column: 1 / span 6; }
-  main > section.testimonials > .wrap.grid > .testimonials__follow { grid-column: 7 / -1; align-self: stretch; }
-}
-
+.testimonial__name { font-weight: 600; font-size: var(--t-h4, 18px); margin: 0; }
+.testimonial__description { color: var(--muted); margin: var(--s-1) 0 0; max-width: 64ch; }
 
 /* the featured tours section is two screens on a phone: the cards fill the slack, so the
    second screen is not a short row over empty ground */
@@ -692,10 +662,6 @@ main > #details .rows > li { padding-block: var(--s-3); }
    only — the grid wrap is a 2-column layout, a different rhythm) */
 main > section.statement > .wrap:not(.grid) { justify-content: center; gap: var(--s-3); }
 main > section.statement > .wrap.grid { align-content: center; }
-/* the testimonials follow card hugs its content at the top of the cell: no
-   stretched empty band inside the card (the gate's hole check reads a card
-   filled with an empty middle as a gap, not a feature). */
-main > section.testimonials > .wrap.grid > .testimonials__follow { align-self: start; }
 
 /* the footer carries no closing call on any page (every page closes on its own
    statement section): keep the footer compact — the directory and the legal row
