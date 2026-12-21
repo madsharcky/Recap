@@ -55,12 +55,17 @@ body > footer.closing .footer__col a { color: var(--p-inv-ink); text-decoration:
    outranks it at (0,3,4): gold on hover for column links. */
 body > footer.closing .footer__col ul a:hover { color: var(--p-inv-accent); }
 body > footer.closing .footer__legal { border-top: 1px solid rgb(255 255 255 / 0.14); color: var(--p-inv-muted); }
+/* the upper links row: credits/legal/admin sit above the separator line */
+body > footer.closing .footer__links { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-4); }
 body > footer.closing .footer__legal a { color: var(--p-inv-muted); text-decoration: none; }
+body > footer.closing .footer__links a { color: var(--p-inv-muted); font-size: var(--t-small, 13px); text-decoration: none; }
 body > footer.closing .footer__legal a:hover { color: var(--p-inv-accent); }
-/* italic footer links (issue #196): the column links and the legal row read as
+body > footer.closing .footer__links a:hover { color: var(--p-inv-accent); }
+/* italic footer links (issue #196): the column links and the legal rows read as
    italics; the brand logo/tagline row is untouched. Hover treatment (gold) is kept. */
 body > footer.closing .footer__col a,
-body > footer.closing .footer__legal a { font-style: italic; }
+body > footer.closing .footer__legal a,
+body > footer.closing .footer__links a { font-style: italic; }
 body > footer.closing .socials a { color: var(--p-inv-ink); }
 body > footer.closing .socials a:hover { color: var(--p-inv-accent); }
 body > footer.closing .nav__logo:hover { color: var(--p-inv-accent); }
@@ -348,17 +353,6 @@ main > section.g2.section > .wrap > .group > .grid > .span-6 > .tour-card { flex
   main > section.g2.section > .wrap > .group > .fill { flex: none; }
   main > section.g2.section > .wrap > .group > .fill > .split-photo { height: auto; max-height: none; }
 }
-
-/* the footer's one credit line (the full list lives on /credits): a small muted
-   line in the legal row, never a caption under a photograph */
-.footer__legal .credits { font-size: var(--t-small, 13px); color: var(--muted); text-decoration: none; }
-.footer__legal .credits:hover { color: var(--ink); text-decoration: underline; }
-.footer__legal .legal { font-size: var(--t-small, 13px); color: var(--muted); text-decoration: none; }
-.footer__legal .legal:hover { color: var(--ink); text-decoration: underline; }
-
-/* the small admin entry in the legal row: same quiet treatment as the credit line */
-.footer__legal .admin-link { font-size: var(--t-small, 13px); color: var(--muted); text-decoration: none; }
-.footer__legal .admin-link:hover { color: var(--ink); text-decoration: underline; }
 
 /* the photograph credits page: one list, one line per frame, source and licence linked */
 .credits-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
