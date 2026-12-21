@@ -36,6 +36,17 @@ Plain-static SPA in `public/admin/` (no framework, no imports from the public bu
 
 `public/_headers` carries the admin panel's security headers (self-only CSP with no inline scripts/styles, frame-ancestors, HSTS, nosniff) — the SPA must stay external-file-only; `check:admin` enforces both the inline-script ban and header presence.
 
+### SEO / metadata
+
+Every SEO fact derives from `lib/content.ts` (the content module) — never invented, never hardcoded elsewhere. When the client wires the real domain (issue #198), everything follows from one constant.
+
+- `lib/site-url.ts` — `NEXT_PUBLIC_SITE_URL` (build-time, static export). Null when unset: no canonical, no sitemap URLs, no OG/JSON-LD image URLs, no absolute llms.txt links — the site never claims a fake domain.
+- `lib/seo.ts` — `pageMetadata()` builds per-page title/description/OG+Twitter card/canonical; every page uses it (tour pages via `generateMetadata`).
+- `lib/routes.ts` — the public route list (single source; `app/sitemap.ts` and `app/llms.txt/route.ts` import it; `scripts/check-seo.mjs` derives the expected routes from it).
+- `lib/jsonld.ts` — JSON-LD builders (TravelAgency + Organization on home; TouristTrip per tour; FAQPage non-placeholder on contact). No reviews markup.
+- `app/sitemap.ts`, `app/robots.ts`, `app/llms.txt/route.ts` — build-time outputs. Admin panel excluded: robots disallows /admin/.
+- `scripts/check-seo.mjs` — verifies the built output (robots, sitemap, llms.txt, canonicals). Wired into npm test and the pre-commit hook; needs `npm run build` first.
+
 ### Cloudflare
 
 `cf` is installed (beta) and `cf auth` is signed in to the Jonathan account. This repo has a Wrangler configuration file (`worker/wrangler.toml`) — keep `npx wrangler` for dev/build/deploy of the Worker; use `cf` only for resource commands (DNS, storage, zones) that Wrangler does not cover. Before running any `cf` command, load the `cf-cli` skill and use `cf schema <command>` (or `cf cli search`) for the required-field shape — don't discover required fields by iterative error. `--dry-run` before any create. For the Worker deploy path (token, secrets, secret-store vs `.dev.vars`), see `docs/worker-deploy.md`.
