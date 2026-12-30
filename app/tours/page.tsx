@@ -11,6 +11,8 @@ import {
   HERO_PHOTO,
   type Category,
 } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
+
 
 /*
   Tours index — the four categories, every one of them, drawn from the content
@@ -24,7 +26,11 @@ import {
   "coming soon" listings, no dead links.
 */
 
-export const metadata = { title: "Tours — RECAP Tours and Travel" };
+export const metadata = pageMetadata({
+  title: "Tours",
+  description: COPY.toursIndex.lead,
+  path: "/tours",
+});
 
 const IMAGE_STYLE = {
   "--ly-pos": "50% 50%",

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { CONTACTS } from "@/lib/content";
+import { CONTACTS, SITE } from "@/lib/content";
 
 /*
   The kit's closing footer (assets/system.css .footer.closing): the directory and
-  the legal row, which carries the footer's credit line: a single link to
-  /credits, the full credit list (the report lands once the photographs land —
-  docs/content-module-report.md), plus a /legal link ahead of the admin entry.
+  the legal row. The credits, /legal and admin links sit in their own .footer__links
+  row directly above the separator line; below the line the legal row carries the
+  copyright line and the social links.
 
   There is no closing call here on purpose: every page closes on its own
   statement section (Tell us your dates...), and a second wide "Get a quote"
@@ -15,9 +15,8 @@ import { CONTACTS } from "@/lib/content";
   Placeholder contacts (brief Q18: the official contacts arrive before launch):
   the social links and the WhatsApp element are stand-ins, marked data-placeholder,
   never a real-format number or address (CODING_STANDARDS). The values come from
-  the content module. The legal row carries the brand, the year, the credit
-  line, the /legal link, the small admin entry and the social links — no line about the placeholder state.
-  The admin entry is the owner's tool, same quiet treatment as the credit line.
+  the content module. The legal row carries the year and the social links — no line about the placeholder state.
+  The credits/legal/admin links carry the small muted treatment, the same quiet voice as the credit line.
 */
 
 const YEAR = new Date().getFullYear();
@@ -26,33 +25,24 @@ type FooterLink = { href: string; label: string; placeholder?: boolean };
 
 const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
-    title: "Tours",
-    links: [{ href: "/tours", label: "All tours" }],
+    title: "Tours & Experiences",
+    links: [
+      { href: "/tours", label: "All tours" },
+      { href: "/destinations", label: "Every destination" },
+    ],
   },
   {
-    title: "About",
-    links: [{ href: "/about", label: "About RECAP" }],
+    title: "Travel Information",
+    links: [
+      { href: "/travel-information", label: "Travel Information" },
+      { href: "/about", label: "About RECAP" },
+    ],
   },
   {
     title: "Contact",
     links: [
       { href: "/contact", label: "Contact us" },
-      { href: "/contact", label: "Get a quote" },
-    ],
-  },
-  {
-    title: "Follow",
-    links: [
-      {
-        href: CONTACTS.instagram.href,
-        label: "Instagram",
-        placeholder: true,
-      },
-      {
-        href: CONTACTS.facebook.href,
-        label: "Facebook",
-        placeholder: true,
-      },
+      { href: "/contact", label: "Enquire" },
     ],
   },
 ];
@@ -66,17 +56,16 @@ export default function SiteFooter() {
       <div className="wrap">
         <div className="closing__links">
           <div className="grid">
-            <div className="span-4 stack-4">
+            <div className="span-3 stack-4">
               <Link className="nav__logo" href="/">
                 RECAP
               </Link>
               <p className="footer__lede">
-                Tours and travel from Nairobi, planned around your schedule and
-                your budget.
+                {SITE.tagline}
               </p>
             </div>
             {COLUMNS.map((column) => (
-              <div className="span-2 footer__col" key={column.title}>
+              <div className="span-3 footer__col" key={column.title}>
                 <h3>{column.title}</h3>
                 <ul>
                   {column.links.map((link) => (
@@ -93,11 +82,13 @@ export default function SiteFooter() {
               </div>
             ))}
           </div>
+          <div className="footer__links">
+            <Link href="/credits">Photographs via Wikimedia Commons</Link>
+            <Link href="/legal">Legal</Link>
+            <Link href="/admin/">Admin</Link>
+          </div>
           <div className="footer__legal">
             <span>&copy; {YEAR} RECAP Tours and Travel</span>
-            <Link className="credits" href="/credits">Photographs via Wikimedia Commons</Link>
-            <Link className="legal" href="/legal">Legal</Link>
-            <Link className="admin-link" href="/admin/">Admin</Link>
             <div className="socials">
               <a
                 href={CONTACTS.instagram.href}

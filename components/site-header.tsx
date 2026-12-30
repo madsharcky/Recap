@@ -3,18 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import WhatsAppButton from "./whatsapp-button";
-import PaletteSwitcher from "./palette-switcher";
 
 /*
   The kit's nav (assets/system.css .nav, assets/system.js): fixed bar, the logo on
   the left line, the main action ending on the right one. Under 640 system.js opens
   .nav__links as a full-screen sheet and flips aria-expanded on .nav__toggle — no
   script of our own.
+
+  The five-section structure (RECAP brand guideline): Destinations, Tours &
+  Experiences, About, Travel Information, Contact/Enquire. Brand voice — no
+  discount or "best" framing.
 */
 
 const LINKS = [
-  { href: "/tours", label: "Tours" },
+  { href: "/destinations", label: "Destinations" },
+  { href: "/tours", label: "Tours & Experiences" },
   { href: "/about", label: "About" },
+  { href: "/travel-information", label: "Travel Information" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -36,7 +41,7 @@ export default function SiteHeader() {
               <Link
                 className="nav__link"
                 href={link.href}
-                aria-current={pathname === link.href ? "page" : undefined}
+                aria-current={pathname === link.href || (link.href === "/tours" && pathname.startsWith("/tours")) ? "page" : undefined}
               >
                 {link.label}
               </Link>
@@ -45,7 +50,7 @@ export default function SiteHeader() {
         </nav>
         <div className="nav__actions">
           <Link className="btn btn--primary" href="/contact">
-            Get a quote
+            Enquire
           </Link>
         </div>
         <button
@@ -65,7 +70,6 @@ export default function SiteHeader() {
         </button>
       </div>
       <WhatsAppButton />
-      <PaletteSwitcher />
     </header>
   );
 }

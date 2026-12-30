@@ -17,11 +17,14 @@
 
 export const SITE = {
   businessName: "RECAP Tours and Travel",
-  tagline: "Tours and travel from Nairobi, planned around your schedule and your budget.",
+  // the brand signature (RECAP brand guideline, Edition 1.0) — script accent, never body text
+  tagline: "Explore. Experience. Create Memories",
   locatedIn: "Nairobi, Kenya",
-  // The client brief names no logo, colours or real contact values yet.
-  // The logo is the wordmark "RECAP" in the header (spec, branding); logo and
-  // colour proposals follow once the client picks a palette.
+  // Support line — used selectively (hero, footer lede), never as a second signature
+  supportLine: "Journeys thoughtfully planned. Memories made to last.",
+  // The client brief names no logo yet. The logo is the wordmark "RECAP" in the
+  // header (spec, branding) — logo artwork is owed by the client, so the literal
+  // placeholder stays.
   logoPlaceholder: true,
 } as const;
 
@@ -65,8 +68,6 @@ export const PHOTOS = {
   },
   wildlife: {
     src: "/assets/photos/photo-f124793824.webp",
-    srcSet:
-      "/assets/photos/photo-f124793824-500.webp 500w, /assets/photos/photo-f124793824-960.webp 960w, /assets/photos/photo-f124793824.webp 1280w",
     width: 1280,
     height: 837,
     alt: "Masai Mara landscape",
@@ -278,6 +279,10 @@ export type Tour = {
   groupSize: string;
   vehicle: string;
   languages: string[];
+  /** route description — null until the client confirms it (placeholder in the page) */
+  route: string | null;
+  /** honest highlights — empty until the client confirms them (placeholder in the page) */
+  highlights: string[];
   /** the client has not provided a meeting point — always marked pending */
   meetingPoint: null;
   itinerary: ItineraryBlock[];
@@ -296,7 +301,7 @@ export const TOURS: Tour[] = [
   {
     slug: "3-day-masai-mara-safari",
     name: "3-Day Masai Mara Safari Package",
-    headline: "3-Day Masai Mara Safari Tour from Nairobi",
+    headline: "3-Day Masai Mara Safari Tours",
     archetype: "multi-day safari Package",
     category: "wildlife",
     duration: "3 days / 2 nights",
@@ -304,6 +309,8 @@ export const TOURS: Tour[] = [
       "No fixed group size — solo, private family and joining tours depend on vehicle capacity",
     vehicle: "4x4 Land Cruiser or Safari Van",
     languages: ["English", "Swahili"],
+    route: null,
+    highlights: [],
     meetingPoint: null,
     // Three day rows (the safari runs 3 days / 2 nights, stated in the duration); each is an honest
     // placeholder — the itinerary is confirmed per customer on WhatsApp, not invented here.
@@ -346,6 +353,8 @@ export const TOURS: Tour[] = [
       "No fixed group size — solo, private family and joining tours depend on vehicle capacity",
     vehicle: "Toyota Noah / Voxy for city tours",
     languages: ["English", "Swahili"],
+    route: null,
+    highlights: [],
     meetingPoint: null,
     itinerary: [
       { kind: "time", time: "About 6:00 AM", text: "Depart Nairobi" },
@@ -445,6 +454,21 @@ export const FAQ: Faq[] = [
   },
 ];
 
+/* ------------------------------------------------------ testimonials */
+
+/**
+  A testimonial is name + description only — no quote text, per the meeting note
+  (2026-12-19: "just name and description, still open. Hide untill something is there").
+  The list ships empty: the homepage renders the testimonials section only when at
+  least one real testimonial is configured. No quote is ever invented.
+*/
+export type Testimonial = {
+  name: string;
+  description: string;
+};
+
+export const TESTIMONIALS: Testimonial[] = [];
+
 /* ----------------------------------------------------------- copy */
 
 /**
@@ -467,7 +491,7 @@ export const COPY = {
     fact: "From Nairobi, Kenya — where every tour starts",
     kicker: "RECAP Tours and Travel",
     primary: { label: "Explore our tours", href: "/tours" },
-    secondary: { label: "Get a quote", href: "/contact" },
+    secondary: { label: "Enquire", href: "/contact" },
     categoriesHeading: "The four kinds of trip",
     categoriesSub:
       "RECAP covers the whole country — four kinds of trip, every one planned around your schedule and your budget.",
@@ -486,9 +510,6 @@ export const COPY = {
       { step: "Confirm with a deposit", line: "A deposit is required to confirm — the amount and your payment link follow by WhatsApp." },
     ],
     testimonialsHeading: "Testimonials",
-    testimonialsLine:
-      "There are no verified reviews yet — RECAP is still building its collection. Verified reviews will appear here as they arrive.",
-    testimonialsFollow: "Follow RECAP",
     closingHeading: "Ready to plan it with us?",
     closingDeposit:
       "A deposit is required to confirm — the amount and your payment link follow by WhatsApp.",
@@ -497,7 +518,7 @@ export const COPY = {
     h1: "Tours and travel from Nairobi",
     lead: "RECAP Tours and Travel plans safaris, nature escapes, coastal stays and cultural experiences around Kenya — every tour tailored to your schedule and your budget.",
     kicker: "RECAP Tours and Travel",
-    heroActions: { quote: "Get a quote", whatsapp: "Ask on WhatsApp" },
+    heroActions: { quote: "Enquire", whatsapp: "Ask on WhatsApp" },
     comingSoon:
       "No tours in this category are live yet. Ask a driver-guide on WhatsApp for the current options.",
     card: {
@@ -516,19 +537,22 @@ export const COPY = {
     h1: "Credited photographs — RECAP Tours",
     kicker: "Photographs",
     lead: "Nine frames, all from Wikimedia Commons — each credited to its photographer and licence.",
-    heroActions: { tours: "Explore tours", quote: "Get a quote" },
+    heroActions: { tours: "Explore tours", quote: "Enquire" },
     listHeading: "The frames and their sources",
     closingHeading: "Ready to plan it with us?",
   },
   tourDetail: {
-    kickerSuffix: "Reference price — final cost set per customer",
-    heroActions: { quote: "Get a quote", whatsapp: "Ask on WhatsApp" },
-    itineraryHeading: "Itinerary",
+    heroActions: { quote: "Enquire", whatsapp: "Ask on WhatsApp" },
+    routeHeading: "Route",
+    routePlaceholder: "Route and drive estimates are set per package — ask a driver-guide on WhatsApp.",
+    highlightsHeading: "Highlights",
+    highlightsPlaceholder: "Highlights are being confirmed per package — ask a driver-guide on WhatsApp.",
+    practicalNotesHeading: "Practical notes",
+    practicalNotesPlaceholder: "Departure point, luggage, accessibility, age limits, weather and what to bring are set per package — ask a driver-guide on WhatsApp.",
     itinerarySub: {
       day: "The trip runs 3 days and 2 nights — the day-by-day rhythm is set per customer.",
       time: "The trip runs about 5 hours — the schedule is set per customer.",
     },
-    inclusionsHeading: "What is included",
     exclusionsHeading: "What is not included",
     exclusionsPending: "None are listed for this package yet — exclusions are set per customer.",
     detailsHeading: "Price and details",
@@ -543,7 +567,7 @@ export const COPY = {
     kicker: "RECAP Tours and Travel",
     lead: "RECAP Tours and Travel is a professional tour operator based near Nairobi, built on a passion for travel, tourism and hospitality — and on a desire to connect people with meaningful experiences.",
     fact: "From Nairobi, Kenya — where every tour starts",
-    heroActions: { quote: "Get a quote", tours: "See the tours" },
+    heroActions: { quote: "Enquire", tours: "See the tours" },
     storyHeading: "Our history",
     story:
       "The business was born out of a passion for travel, tourism and hospitality and the desire to connect people with meaningful experiences. It is shaped by academic training, hospitality-industry experience and practical exposure to travel operations — including a tourism attachment in Rwanda, where tour operations, destination experiences, cultural tourism and hospitality were learned hands on with international travellers.",
@@ -564,10 +588,10 @@ export const COPY = {
   },
   contact: {
     h1: "Tours and travel from Nairobi",
-    kicker: "Get a quote",
-    lead: "Get a quote from RECAP Tours and Travel. WhatsApp is the fastest way to reach a driver-guide — send your dates and your budget.",
+    kicker: "Enquire",
+    lead: "Enquire with RECAP Tours and Travel. WhatsApp is the fastest way to reach a driver-guide — send your dates and your budget.",
     fact: "From Nairobi, Kenya — where every tour starts",
-    heroActions: { quote: "Get a quote", tours: "Ask on WhatsApp" },
+    heroActions: { quote: "Enquire", tours: "Ask on WhatsApp" },
     note: "Official contacts are being confirmed — the WhatsApp number shown in the corner is a placeholder.",
     closingHeading: "Ready to plan it with us?",
     closingDeposit:
@@ -612,14 +636,13 @@ export const COPY = {
       phoneNote: "Phone — being confirmed by the business",
       emailNote: "Email — being confirmed by the business",
     },
-    faqHeading: "Frequently asked questions",
   },
   legal: {
     h1: "Legal — RECAP",
     kicker: "Legal",
     lead: "Who is responsible for what on this website, how its content is presented, and what RECAP Tours and Travel does and does not guarantee.",
     fact: "Based near Nairobi, Kenya — where every tour starts",
-    heroActions: { quote: "Get a quote", tours: "See the tours" },
+    heroActions: { quote: "Enquire", tours: "See the tours" },
     sectionHeading: "Legal and site information",
     purposeHeading: "About this website",
     purpose: "This website is RECAP Tours and Travel's public presence — a general source of information about its tours and services. Nothing here is a binding offer or a confirmation.",
@@ -636,6 +659,50 @@ export const COPY = {
     builderWebsite: "www.hailight.ch",
     closingHeading: "Ready to plan it with us?",
     closingText: "Tell us your dates and your budget — we reply on WhatsApp.",
+  },
+  destinations: {
+    h1: "Tours across Kenya",
+    kicker: "Where RECAP goes",
+    lead: "Four kinds of trip across Kenya — every one planned around your schedule and your budget.",
+    heroActions: { tours: "See the tours", quote: "Enquire" },
+    sectionHeading: "The four kinds of trip",
+    closingHeading: "Ready to plan it with us?",
+    closingText: "Tell us your dates and your budget — we reply on WhatsApp.",
+    closingDeposit:
+      "A deposit is required to confirm — the amount and your payment link follow by WhatsApp.",
+  },
+  travelInformation: {
+    h1: "Travel details for RECAP tours",
+    kicker: "Travel Information",
+    lead: "The practical details for your journey from Nairobi — honest about what is set out today and what is confirmed per customer.",
+    heroActions: { tours: "See the tours", quote: "Enquire" },
+    sections: [
+      {
+        heading: "Starting point",
+        body: "Every RECAP journey starts from Nairobi, Kenya — the vehicle meets you where you are.",
+      },
+      {
+        heading: "How bookings run",
+        body: "Pick a tour, share your dates and budget on WhatsApp, and confirm with a deposit — the amount and your payment link follow on WhatsApp.",
+      },
+      {
+        heading: "What is not final yet",
+        body: "Departure points, drive estimates, accessibility, luggage, age limits, weather and what to bring are confirmed per package — ask a driver-guide on WhatsApp before you book.",
+      },
+    ],
+    // The three honest booking steps, rendered as the numbered step-by-step
+    // list on both / and /travel-information. The copy lives here (single source of
+    // truth); the icons and the render live in the shared booking-steps component.
+    // Nothing is invented beyond the client's own three steps.
+    bookingSteps: [
+      { label: "Pick a tour", sub: "Standard or Custom" },
+      { label: "Chat on WhatsApp", sub: "Dates and budget" },
+      { label: "Confirm with a deposit", sub: "Payment link on WhatsApp" },
+    ],
+    closingHeading: "Ready to plan it with us?",
+    closingText: "Tell us your dates and your budget — we reply on WhatsApp.",
+    closingDeposit:
+      "A deposit is required to confirm — the amount and your payment link follow by WhatsApp.",
   },
   faq: {
     h1: "Frequently asked questions",

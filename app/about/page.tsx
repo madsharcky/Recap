@@ -12,8 +12,14 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import Moments from "@/components/moments";
 import { COPY, PHOTOS } from "@/lib/content";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = { title: "About — RECAP Tours and Travel" };
+
+export const metadata = pageMetadata({
+  title: "About",
+  description: COPY.about.lead,
+  path: "/about",
+});
 
 const IMAGE_STYLE = {
   "--ly-pos": "50% 50%",

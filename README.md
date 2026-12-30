@@ -17,7 +17,7 @@ experiences.
 ## Repository structure
 
 ```
-app/            Next.js App Router pages (tours, about, contact, legal)
+app/           Next.js App Router pages (tours, about, contact, legal)
 components/    Shared React components
 lib/           Client-side helpers
 public/        Static assets, design kit, admin panel (plain SPA, see below)
@@ -77,4 +77,6 @@ in `docs/worker-deploy.md`.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT for the code — see [LICENSE](LICENSE). The logo, photographs, images,
+contact information (email, phone, WhatsApp) and the "RECAP Tours and Travel"
+name and mark are not covered and remain © RECAP Tours and Travel.

@@ -4,18 +4,21 @@
  * the SSR-visible markup the layout promises. Catches the three failures this repo
  * has actually hit:
  *   - a page that 500s (runtime error / failed prerender),
- *   - the m-enter class going missing from the SSR <html> (the class the layout
- *     renders and the entrance animation depends on — a mismatch with the client
- *     is a hydration break, caught here as a straight SSR assertion),
+ *   - the m-enter contract going missing (the head inline script that adds m-enter
+ *     before first paint — a mismatch with the client is a hydration break, and a
+ *     missing script leaves the hero hidden with scripts off, caught here as a
+ *     straight SSR assertion),
  *   - a tour page whose dealt moment marker never renders (data-moment on the
  *     closing section), which silently breaks the word-highlight moment,
  *   - the Cloudflare Web Analytics beacon disappearing from the built home page
  *     (the token is hardcoded in app/layout.tsx — the built copy is what Cloudflare serves),
  *   - the statement section falling back to a full-screen dead band before the footer
  *     (a statement rule with height: auto in the built stylesheet — the dead band is what
- *     issue #132 removes) and the footer disappearing (every public route renders one).
+ *     issue #132 removes) and the footer disappearing (every public route renders one);
+ *   - the persistent WhatsApp button disappearing (the .wa element every public
+ *     route renders — issue #197 keeps it in the DOM on every page).
  *
- * The route list is explicit on purpose: the site has eight routes and a URL added
+ * The route list is explicit on purpose: the site has ten routes and a URL added
  * by mistake should be caught here, not silently skipped.
  *
  * Run with: npm run smoke   (needs `npm run build` first — it serves the build).
@@ -27,7 +30,9 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 const ROUTES = [
   { path: "/", must: ["<html", "beacon.min.js", "data-cf-beacon", 'href="/admin"'] },
   { path: "/about", must: ["<html", "credentials", 'data-moment="word-highlight"'] },
-  { path: "/contact", must: ["<html", 'data-enquiry-form=""', 'data-contact-block=""', 'data-faq=""'] },
+  { path: "/contact", must: ["<html", 'data-enquiry-form=""', 'data-contact-block=""'] },
+  { path: "/destinations", must: ["<html", 'data-moment="word-highlight"'] },
+  { path: "/travel-information", must: ["<html", 'data-moment="word-highlight"', 'data-faq=""'] },
   { path: "/tours", must: ["<html"] },
   { path: "/credits", must: ["<html"] },
   { path: "/legal", must: ["<html", "Made by Hailight", "info@hailight.ch", "www.hailight.ch", "not responsible", 'data-moment="word-highlight"', 'href="/legal"'] },
@@ -130,9 +135,12 @@ try {
         const body = await res.text();
         if (res.status !== 200) failures.push(`${route.path}: expected 200, got ${res.status}`);
         else if (!body.includes('<html')) failures.push(`${route.path}: no <html> tag`);
-        // m-enter is a public-site invariant (entrance animation); the admin
-        // SPA is a separate bundle and doesn't use the design kit.
-        else if (!route.admin && !body.includes('class="m-enter"')) failures.push(`${route.path}: m-enter class missing from <html> (SSR/client divergence)`);
+        // The entrance contract (issue #183): m-enter is added by the head inline
+        // script before first paint, never by the SSR <html> class — with scripts
+        // off the hero must show as written. The admin SPA is a separate bundle
+        // and doesn't use the design kit.
+        else if (!route.admin && !body.includes("classList.add('m-enter')")) failures.push(`${route.path}: m-enter contract missing from the head inline script`);
+        else if (!route.admin && /<html[\s>][^>]*class="[^"]*m-enter/.test(body)) failures.push(`${route.path}: SSR <html> carries m-enter — the entrance must start from a script, not the SSR markup`);
         for (const marker of route.must) {
           if (!body.includes(marker)) failures.push(`${route.path}: missing marker ${marker}`);
         }
@@ -144,6 +152,8 @@ try {
         }
         // every public route closes on its own statement section and renders the footer
         if (!route.admin && !body.includes('class="footer closing"')) failures.push(`${route.path}: missing marker class="footer closing"`);
+        // every public route renders the persistent WhatsApp button (issue #197)
+        if (!route.admin && !body.includes('class="wa"')) failures.push(`${route.path}: missing persistent WhatsApp button (class="wa")`);
         // Admin pages must serve with the security headers from _headers (the
         // same headers the Pages project serves in production).
         if (route.admin) {
